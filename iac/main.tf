@@ -533,7 +533,7 @@ resource "aws_sns_topic" "alarms_us_east1" {
 }
 
 resource "aws_sns_topic_subscription" "alarms_email" {
-  count     = local.alarm_email != "" ? 1 : 0
+  count     = nonsensitive(local.alarm_email != "") ? 1 : 0
   topic_arn = aws_sns_topic.alarms.arn
   protocol  = "email"
   endpoint  = local.alarm_email
@@ -541,14 +541,14 @@ resource "aws_sns_topic_subscription" "alarms_email" {
 
 resource "aws_sns_topic_subscription" "alarms_us_east1_email" {
   provider  = aws.us_east_1
-  count     = local.alarm_email != "" ? 1 : 0
+  count     = nonsensitive(local.alarm_email != "") ? 1 : 0
   topic_arn = aws_sns_topic.alarms_us_east1.arn
   protocol  = "email"
   endpoint  = local.alarm_email
 }
 
 resource "aws_sns_topic_subscription" "ses_events_email" {
-  count     = local.alarm_email != "" && local.ses_configuration_set_name != "" ? 1 : 0
+  count     = nonsensitive(local.alarm_email != "") && local.ses_configuration_set_name != "" ? 1 : 0
   topic_arn = aws_sns_topic.ses_events[0].arn
   protocol  = "email"
   endpoint  = local.alarm_email

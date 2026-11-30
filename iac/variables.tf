@@ -270,6 +270,7 @@ variable "alarm_email" {
   description = "Optional email address to subscribe to CloudWatch alarm and SES event SNS topics (free tier: 1,000 emails/month)"
   type        = string
   default     = null
+  sensitive   = true
 
   validation {
     condition     = var.alarm_email == null || trimspace(var.alarm_email) == "" || can(regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$", trimspace(var.alarm_email)))
