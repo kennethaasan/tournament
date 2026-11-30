@@ -67,7 +67,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",
-    "@electric-sql/pglite": "^0.3.14",
+    "@electric-sql/pglite": "^0.6.1",
     "@playwright/test": "^1.65.1",
     "@stoplight/spectral-cli": "^6.11.0",
     "@stoplight/spectral-owasp-ruleset": "^2.0.1",
