@@ -27,7 +27,7 @@ A modern football tournament administration platform built with Next.js 16, Reac
 
 ### Prerequisites
 
-- Node.js 24 (see `.nvmrc`)
+- Node.js 26 (see `.nvmrc`)
 - PostgreSQL 17
 - Docker (optional, for local database)
 
