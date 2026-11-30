@@ -1,7 +1,15 @@
+import { and, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { removeTeamMember, updateTeamMember } from "@/modules/teams/service";
 import { assertTeamAccess } from "@/server/api/access";
 import { createApiHandler } from "@/server/api/handler";
+import {
+  assertCanModifyTeamOrSquad,
+  getTeamEditPolicy,
+} from "@/server/api/team-edit-policy";
+import { db } from "@/server/db/client";
+import { persons, teamMemberships } from "@/server/db/schema";
+import { notifyAdminsOfTeamManagerChange } from "@/server/notifications/team-manager-changes";
 
 type RouteParams = {
   teamId: string;
@@ -26,6 +34,10 @@ export const PATCH = createApiHandler<RouteParams>(
       : params.membershipId;
 
     await assertTeamAccess(teamId, auth);
+    const policy = auth ? await getTeamEditPolicy(teamId, auth) : null;
+    if (policy) {
+      assertCanModifyTeamOrSquad(policy);
+    }
 
     const payload = (await request.json()) as UpdateRequestBody;
 
@@ -41,12 +53,28 @@ export const PATCH = createApiHandler<RouteParams>(
       },
     });
 
+    const fullName = formatPersonName(member.person);
+    if (auth) {
+      await notifyAdminsOfTeamManagerChange({
+        auth,
+        teamId,
+        action: "roster_member_updated",
+        summary: `Oppdaterte spiller i stall: ${fullName} (${member.role})`,
+        duringLockedTournament: policy?.isLockedForManager ?? false,
+        details: {
+          membership_id: member.membershipId,
+          person_name: fullName,
+          role: member.role,
+        },
+      });
+    }
+
     return NextResponse.json(
       {
         membership_id: member.membershipId,
         person: {
           id: member.person.id,
-          full_name: formatPersonName(member.person),
+          full_name: fullName,
           first_name: member.person.firstName,
           last_name: member.person.lastName,
           preferred_name: member.person.preferredName,
@@ -75,11 +103,49 @@ export const DELETE = createApiHandler<RouteParams>(
       : params.membershipId;
 
     await assertTeamAccess(teamId, auth);
+    const policy = auth ? await getTeamEditPolicy(teamId, auth) : null;
+    if (policy) {
+      assertCanModifyTeamOrSquad(policy);
+    }
+
+    const existingRows = await db
+      .select({
+        firstName: persons.firstName,
+        lastName: persons.lastName,
+        preferredName: persons.preferredName,
+      })
+      .from(teamMemberships)
+      .innerJoin(persons, eq(teamMemberships.personId, persons.id))
+      .where(
+        and(
+          eq(teamMemberships.id, membershipId),
+          eq(teamMemberships.teamId, teamId),
+        ),
+      )
+      .limit(1);
 
     await removeTeamMember({
       teamId,
       membershipId,
     });
+
+    if (auth) {
+      const removedPerson = existingRows[0];
+      const removedName = removedPerson
+        ? formatPersonName(removedPerson)
+        : membershipId;
+      await notifyAdminsOfTeamManagerChange({
+        auth,
+        teamId,
+        action: "roster_member_removed",
+        summary: `Fjernet spiller fra stall: ${removedName}`,
+        duringLockedTournament: policy?.isLockedForManager ?? false,
+        details: {
+          membership_id: membershipId,
+          person_name: removedName,
+        },
+      });
+    }
 
     return new NextResponse(null, { status: 204 });
   },

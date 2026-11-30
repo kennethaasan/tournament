@@ -20,6 +20,7 @@ export type ScoreboardEdition = {
   format: components["schemas"]["Edition"]["format"];
   timezone: string;
   publishedAt: Date | null;
+  startsAt?: Date | null;
   registrationWindow: {
     opensAt: Date | null;
     closesAt: Date | null;
@@ -164,6 +165,7 @@ export function toApiScoreboardPayload(
         secondary_color: data.edition.scoreboardTheme.secondaryColor,
         background_image_url: data.edition.scoreboardTheme.backgroundImageUrl,
       },
+      starts_at: data.edition.startsAt?.toISOString() ?? null,
       published_at: data.edition.publishedAt?.toISOString() ?? null,
     } as components["schemas"]["Edition"],
     matches: data.matches.map((match) => ({
@@ -257,6 +259,9 @@ export function fromApiScoreboardPayload(
       timezone: "Europe/Oslo",
       publishedAt: payload.edition.published_at
         ? new Date(payload.edition.published_at)
+        : null,
+      startsAt: payload.edition.starts_at
+        ? new Date(payload.edition.starts_at)
         : null,
       registrationWindow: {
         opensAt: payload.edition.registration_window?.opens_at

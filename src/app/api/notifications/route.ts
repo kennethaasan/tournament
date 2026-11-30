@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { createApiHandler } from "@/server/api/handler";
 import { db } from "@/server/db/client";
@@ -21,7 +21,7 @@ export const GET = createApiHandler(
       .select()
       .from(notifications)
       .where(eq(notifications.userId, auth.user.id))
-      .orderBy(notifications.createdAt);
+      .orderBy(desc(notifications.createdAt));
 
     return NextResponse.json(
       {

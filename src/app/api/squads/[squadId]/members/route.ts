@@ -1,4 +1,6 @@
+import { and, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
+import { createProblem } from "@/lib/errors/problem";
 import {
   addSquadMember,
   createAndAddSquadMember,
@@ -6,7 +8,13 @@ import {
 } from "@/modules/entries/service";
 import { assertSquadAccess } from "@/server/api/access";
 import { createApiHandler } from "@/server/api/handler";
-import type { SquadMember } from "@/server/db/schema";
+import {
+  getSquadEditPolicy,
+  serializeEditPolicy,
+} from "@/server/api/team-edit-policy";
+import { db } from "@/server/db/client";
+import { type SquadMember, squadMembers } from "@/server/db/schema";
+import { notifyAdminsOfTeamManagerChange } from "@/server/notifications/team-manager-changes";
 
 type RouteParams = {
   squadId: string;
@@ -35,7 +43,10 @@ export const GET = createApiHandler<RouteParams>(
       : params.squadId;
     await assertSquadAccess(squadId, auth);
 
-    const rows = await listSquadMembers(squadId);
+    const [rows, policy] = await Promise.all([
+      listSquadMembers(squadId),
+      auth ? getSquadEditPolicy(squadId, auth) : Promise.resolve(null),
+    ]);
 
     return NextResponse.json(
       {
@@ -56,6 +67,8 @@ export const GET = createApiHandler<RouteParams>(
             preferred_name: row.person.preferredName,
           },
         })),
+        locked_at: policy?.lockedAt?.toISOString() ?? null,
+        edit_policy: policy ? serializeEditPolicy(policy) : undefined,
       },
       { status: 200 },
     );
@@ -72,6 +85,7 @@ export const POST = createApiHandler<RouteParams>(
       ? params.squadId[0]
       : params.squadId;
     await assertSquadAccess(squadId, auth);
+    const policy = auth ? await getSquadEditPolicy(squadId, auth) : null;
     const payload = (await request.json()) as RequestBody;
 
     let member: SquadMember;
@@ -103,6 +117,26 @@ export const POST = createApiHandler<RouteParams>(
           { status: 400 },
         );
       }
+
+      if (policy && !policy.canModify) {
+        const existingSquadMember = await db.query.squadMembers.findFirst({
+          columns: { id: true },
+          where: and(
+            eq(squadMembers.squadId, squadId),
+            eq(squadMembers.membershipId, payload.membership_id),
+          ),
+        });
+        if (existingSquadMember) {
+          throw createProblem({
+            type: "https://tournament.app/problems/roster/modification-locked",
+            title: "Endringer er låst",
+            status: 403,
+            detail:
+              "Spilleren er allerede i troppen og kan ikke endres av lagleder mens turneringen er i gang.",
+          });
+        }
+      }
+
       member = await addSquadMember({
         squadId,
         membershipId: payload.membership_id,
@@ -123,6 +157,29 @@ export const POST = createApiHandler<RouteParams>(
         { title: "Failed to fetch updated member" },
         { status: 500 },
       );
+    }
+
+    if (auth && policy) {
+      const fullName = `${updatedMember.person.firstName} ${updatedMember.person.lastName}`;
+      const jerseySuffix =
+        updatedMember.jerseyNumber !== null
+          ? ` (drakt #${updatedMember.jerseyNumber})`
+          : "";
+      await notifyAdminsOfTeamManagerChange({
+        auth,
+        teamId: policy.teamId,
+        editionId: policy.editionId,
+        action: "squad_member_added",
+        summary: `La til spiller i tropp: ${fullName}${jerseySuffix}`,
+        duringLockedTournament: policy.isLockedForManager,
+        details: {
+          squad_id: squadId,
+          member_id: updatedMember.id,
+          person_name: fullName,
+          jersey_number: updatedMember.jerseyNumber,
+          position: updatedMember.position,
+        },
+      });
     }
 
     return NextResponse.json(

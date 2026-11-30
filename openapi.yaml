@@ -98,6 +98,30 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '410':
           $ref: '#/components/responses/ProblemDetails'
+  /api/auth/set-password:
+    post:
+      tags:
+        - auth
+      summary: Set initial password for an auto-created account
+      description: Allows an authenticated user whose account was auto-created without a password to set their password for future sign-ins.
+      operationId: set_account_password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetPasswordRequest'
+      responses:
+        <<: *standardErrorResponses
+        '200':
+          description: Password set
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetPasswordResponse'
+          headers: *standardResponseHeaders
+        '409':
+          $ref: '#/components/responses/ProblemDetails'
   /api/competitions:
     get:
       tags:
@@ -1139,6 +1163,56 @@ paths:
                 $ref: '#/components/schemas/ScoreboardPayload'
         '404':
           $ref: '#/components/responses/ProblemDetails'
+  /api/public/competitions/{competition_slug}/editions/{edition_slug}/registration:
+    get:
+      tags:
+        - public
+      summary: Fetch public edition registration metadata
+      description: Returns competition and edition details along with registration window status for public team registration pages.
+      operationId: get_public_registration
+      parameters:
+        - $ref: '#/components/parameters/CompetitionSlug'
+        - $ref: '#/components/parameters/EditionSlug'
+      responses:
+        <<: *standardErrorResponses
+        '200':
+          description: Public registration information
+          headers: *standardResponseHeaders
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicRegistrationInfoResponse'
+        '404':
+          $ref: '#/components/responses/ProblemDetails'
+  /api/public/competitions/{competition_slug}/editions/{edition_slug}/register:
+    post:
+      tags:
+        - public
+      summary: Submit a public team registration for an edition
+      description: Registers a team for a published edition. Automatically creates a user account when the email is new, or verifies the password when the email already has an account, and grants team_manager access to the team.
+      operationId: submit_public_registration
+      parameters:
+        - $ref: '#/components/parameters/CompetitionSlug'
+        - $ref: '#/components/parameters/EditionSlug'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublicRegistrationRequest'
+      responses:
+        <<: *standardErrorResponses
+        '201':
+          description: Team registered and entry submitted
+          headers: *standardResponseHeaders
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicRegistrationResponse'
+        '404':
+          $ref: '#/components/responses/ProblemDetails'
+        '409':
+          $ref: '#/components/responses/ProblemDetails'
   /api/public/events:
     get:
       tags:
@@ -1647,6 +1721,12 @@ components:
           format: date-time
           nullable: true
           maxLength: 30
+        starts_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+          maxLength: 30
         published_at:
           type: string
           format: date-time
@@ -1674,6 +1754,12 @@ components:
             - round_robin
             - knockout
             - hybrid
+        starts_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+          maxLength: 30
         registration_window:
           $ref: '#/components/schemas/RegistrationWindow'
         scoreboard_theme:
@@ -1704,6 +1790,12 @@ components:
         timezone:
           type: string
           maxLength: 64
+        starts_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+          maxLength: 30
         registration_window:
           $ref: '#/components/schemas/RegistrationWindow'
         contact_email:
@@ -2529,6 +2621,29 @@ components:
           format: int32
           minimum: 0
           maximum: 2147483647
+    TeamEditPolicy:
+      type: object
+      additionalProperties: false
+      required:
+        - is_admin
+        - is_locked_for_manager
+        - can_add
+        - can_modify
+      properties:
+        is_admin:
+          type: boolean
+        is_locked_for_manager:
+          type: boolean
+        can_add:
+          type: boolean
+        can_modify:
+          type: boolean
+        reason:
+          type:
+            - string
+            - 'null'
+          maxLength: 500
+          pattern: ^[\s\S]{0,500}$
     TeamRoster:
       type: object
       required:
@@ -2542,6 +2657,8 @@ components:
           items:
             $ref: '#/components/schemas/TeamMember'
           maxItems: 200
+        edit_policy:
+          $ref: '#/components/schemas/TeamEditPolicy'
     CompetitionSummary:
       type: object
       required:
@@ -2800,6 +2917,14 @@ components:
           items:
             $ref: '#/components/schemas/SquadMember'
           maxItems: 200
+        locked_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+          maxLength: 30
+        edit_policy:
+          $ref: '#/components/schemas/TeamEditPolicy'
     AddSquadMemberRequest:
       type: object
       properties:
@@ -3372,6 +3497,324 @@ components:
         payload:
           type: object
           additionalProperties: true
+    SetPasswordRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - new_password
+      properties:
+        new_password:
+          type: string
+          format: password
+          minLength: 8
+          maxLength: 128
+          description: Password to set for the authenticated account
+    SetPasswordResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - status
+      properties:
+        status:
+          type: boolean
+    PublicRegistrationInfoResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - competition
+        - edition
+      properties:
+        competition:
+          type: object
+          additionalProperties: false
+          required:
+            - id
+            - name
+            - slug
+          properties:
+            id:
+              type: string
+              format: uuid
+              maxLength: 36
+            name:
+              type: string
+              maxLength: 160
+              pattern: ^.{1,160}$
+            slug:
+              type: string
+              maxLength: 160
+              pattern: ^[a-z0-9-]+$
+            description:
+              type:
+                - string
+                - 'null'
+              maxLength: 2000
+              pattern: ^[\s\S]{0,2000}$
+        edition:
+          type: object
+          additionalProperties: false
+          required:
+            - id
+            - label
+            - slug
+            - format
+            - timezone
+            - status
+            - registration_window
+            - registration_status
+          properties:
+            id:
+              type: string
+              format: uuid
+              maxLength: 36
+            label:
+              type: string
+              maxLength: 160
+              pattern: ^.{1,160}$
+            slug:
+              type: string
+              maxLength: 160
+              pattern: ^[a-z0-9-]+$
+            format:
+              type: string
+              enum:
+                - round_robin
+                - knockout
+                - hybrid
+            timezone:
+              type: string
+              maxLength: 64
+              pattern: ^[A-Za-z0-9_/+.-]+$
+            status:
+              type: string
+              enum:
+                - draft
+                - published
+                - archived
+            registration_window:
+              type: object
+              additionalProperties: false
+              properties:
+                opens_at:
+                  type:
+                    - string
+                    - 'null'
+                  format: date-time
+                  maxLength: 30
+                closes_at:
+                  type:
+                    - string
+                    - 'null'
+                  format: date-time
+                  maxLength: 30
+            contact_email:
+              type:
+                - string
+                - 'null'
+              format: email
+              maxLength: 254
+            contact_phone:
+              type:
+                - string
+                - 'null'
+              maxLength: 40
+              pattern: ^.{0,40}$
+            entries_locked_at:
+              type:
+                - string
+                - 'null'
+              format: date-time
+              maxLength: 30
+            starts_at:
+              type:
+                - string
+                - 'null'
+              format: date-time
+              maxLength: 30
+            registration_status:
+              type: string
+              enum:
+                - open
+                - not_open_yet
+                - closed
+                - locked
+    PublicRegistrationRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - team_name
+        - contact_email
+      properties:
+        team_name:
+          type: string
+          minLength: 2
+          maxLength: 120
+          pattern: ^.{2,120}$
+        contact_name:
+          type:
+            - string
+            - 'null'
+          maxLength: 160
+          pattern: ^.{0,160}$
+        contact_email:
+          type: string
+          format: email
+          maxLength: 254
+        contact_phone:
+          type:
+            - string
+            - 'null'
+          maxLength: 40
+          pattern: ^.{0,40}$
+        notes:
+          type:
+            - string
+            - 'null'
+          maxLength: 1000
+          pattern: ^[\s\S]{0,1000}$
+        password:
+          type:
+            - string
+            - 'null'
+          format: password
+          minLength: 8
+          maxLength: 128
+    PublicRegistrationResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - team
+        - entry
+        - squad
+        - account
+        - dashboard_urls
+      properties:
+        team:
+          type: object
+          additionalProperties: false
+          required:
+            - id
+            - name
+            - slug
+          properties:
+            id:
+              type: string
+              format: uuid
+              maxLength: 36
+            name:
+              type: string
+              maxLength: 160
+              pattern: ^.{1,160}$
+            slug:
+              type: string
+              maxLength: 160
+              pattern: ^[a-z0-9-]+$
+            contact_email:
+              type:
+                - string
+                - 'null'
+              format: email
+              maxLength: 254
+            contact_phone:
+              type:
+                - string
+                - 'null'
+              maxLength: 40
+              pattern: ^.{0,40}$
+        entry:
+          type: object
+          additionalProperties: false
+          required:
+            - id
+            - edition_id
+            - team_id
+            - status
+          properties:
+            id:
+              type: string
+              format: uuid
+              maxLength: 36
+            edition_id:
+              type: string
+              format: uuid
+              maxLength: 36
+            team_id:
+              type: string
+              format: uuid
+              maxLength: 36
+            status:
+              type: string
+              enum:
+                - pending
+                - approved
+                - rejected
+                - withdrawn
+            submitted_at:
+              type:
+                - string
+                - 'null'
+              format: date-time
+              maxLength: 30
+        squad:
+          type: object
+          additionalProperties: false
+          required:
+            - id
+            - entry_id
+          properties:
+            id:
+              type: string
+              format: uuid
+              maxLength: 36
+            entry_id:
+              type: string
+              format: uuid
+              maxLength: 36
+            locked_at:
+              type:
+                - string
+                - 'null'
+              format: date-time
+              maxLength: 30
+        account:
+          type: object
+          additionalProperties: false
+          required:
+            - email
+            - created
+            - authenticated
+            - has_custom_password
+          properties:
+            email:
+              type: string
+              format: email
+              maxLength: 254
+            created:
+              type: boolean
+            authenticated:
+              type: boolean
+            has_custom_password:
+              type: boolean
+        dashboard_urls:
+          type: object
+          additionalProperties: false
+          required:
+            - squad
+            - roster
+            - dashboard
+          properties:
+            squad:
+              type: string
+              maxLength: 512
+              pattern: ^/.*$
+            roster:
+              type: string
+              maxLength: 512
+              pattern: ^/.*$
+            dashboard:
+              type: string
+              maxLength: 512
+              pattern: ^/.*$
   securitySchemes:
     bearerAuth:
       type: http

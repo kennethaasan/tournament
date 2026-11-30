@@ -2,6 +2,12 @@ import { NextResponse } from "next/server";
 import { listTeamRoster, updateTeam } from "@/modules/teams/service";
 import { assertTeamAccess } from "@/server/api/access";
 import { createApiHandler } from "@/server/api/handler";
+import {
+  assertCanModifyTeamOrSquad,
+  getTeamEditPolicy,
+  serializeEditPolicy,
+} from "@/server/api/team-edit-policy";
+import { notifyAdminsOfTeamManagerChange } from "@/server/notifications/team-manager-changes";
 
 type RouteParams = {
   teamId: string;
@@ -13,7 +19,10 @@ export const GET = createApiHandler<RouteParams>(
       ? params.teamId[0]
       : params.teamId;
     await assertTeamAccess(teamId, auth);
-    const roster = await listTeamRoster(teamId);
+    const [roster, policy] = await Promise.all([
+      listTeamRoster(teamId),
+      auth ? getTeamEditPolicy(teamId, auth) : Promise.resolve(null),
+    ]);
 
     return NextResponse.json(
       {
@@ -38,6 +47,7 @@ export const GET = createApiHandler<RouteParams>(
           joined_at: member.joinedAt?.toISOString() ?? null,
           left_at: member.leftAt?.toISOString() ?? null,
         })),
+        edit_policy: policy ? serializeEditPolicy(policy) : undefined,
       },
       { status: 200 },
     );
@@ -62,6 +72,11 @@ export const PATCH = createApiHandler<RouteParams>(
       : params.teamId;
     await assertTeamAccess(teamId, auth);
 
+    const policy = auth ? await getTeamEditPolicy(teamId, auth) : null;
+    if (policy) {
+      assertCanModifyTeamOrSquad(policy);
+    }
+
     const body = (await request.json()) as UpdateTeamBody;
 
     const team = await updateTeam(teamId, {
@@ -70,6 +85,21 @@ export const PATCH = createApiHandler<RouteParams>(
       contactEmail: body.contact_email,
       contactPhone: body.contact_phone,
     });
+
+    if (auth) {
+      await notifyAdminsOfTeamManagerChange({
+        auth,
+        teamId: team.id,
+        action: "team_updated",
+        summary: `Oppdaterte lagdetaljer for ${team.name}`,
+        duringLockedTournament: policy?.isLockedForManager ?? false,
+        details: {
+          name: body.name ?? null,
+          contact_email: body.contact_email ?? null,
+          contact_phone: body.contact_phone ?? null,
+        },
+      });
+    }
 
     return NextResponse.json(
       {

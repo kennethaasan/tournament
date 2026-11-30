@@ -1,9 +1,10 @@
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { NextResponse } from "next/server";
-import { assertEditionAdminAccess } from "@/server/api/edition-access";
+import { createProblem } from "@/lib/errors/problem";
 import { createApiHandler } from "@/server/api/handler";
+import { userHasRole } from "@/server/auth";
 import { db } from "@/server/db/client";
-import { entries, teams } from "@/server/db/schema";
+import { editions, entries, teams } from "@/server/db/schema";
 
 type RouteParams = {
   editionId: string;
@@ -15,7 +16,79 @@ export const GET = createApiHandler<RouteParams>(
       ? params.editionId[0]
       : params.editionId;
 
-    const edition = await assertEditionAdminAccess(editionId, auth);
+    if (!editionId) {
+      throw createProblem({
+        type: "https://httpstatuses.com/400",
+        title: "Ugyldig forespørsel",
+        status: 400,
+        detail: "EditionId mangler i URLen.",
+      });
+    }
+
+    if (!auth) {
+      throw createProblem({
+        type: "https://httpstatuses.com/401",
+        title: "Autentisering kreves",
+        status: 401,
+        detail: "Du må være innlogget for å hente påmeldinger.",
+      });
+    }
+
+    const edition = await db.query.editions.findFirst({
+      columns: {
+        id: true,
+        competitionId: true,
+      },
+      where: eq(editions.id, editionId),
+    });
+
+    if (!edition) {
+      throw createProblem({
+        type: "https://httpstatuses.com/404",
+        title: "Utgave finnes ikke",
+        status: 404,
+        detail: "Vi fant ikke utgaven du forespurte.",
+      });
+    }
+
+    const isGlobalAdmin = userHasRole(auth, "global_admin");
+    const isCompetitionAdmin = auth.user.roles.some(
+      (assignment) =>
+        assignment.role === "competition_admin" &&
+        assignment.scopeType === "competition" &&
+        assignment.scopeId === edition.competitionId,
+    );
+
+    const teamManagerScopeIds = auth.user.roles
+      .filter(
+        (assignment) =>
+          assignment.role === "team_manager" &&
+          assignment.scopeType === "team" &&
+          typeof assignment.scopeId === "string" &&
+          assignment.scopeId.length > 0,
+      )
+      .map((assignment) => assignment.scopeId as string);
+
+    if (
+      !isGlobalAdmin &&
+      !isCompetitionAdmin &&
+      teamManagerScopeIds.length === 0
+    ) {
+      throw createProblem({
+        type: "https://httpstatuses.com/403",
+        title: "Ingen tilgang",
+        status: 403,
+        detail: "Du har ikke tilgang til påmeldinger for denne utgaven.",
+      });
+    }
+
+    const whereClause =
+      isGlobalAdmin || isCompetitionAdmin
+        ? eq(entries.editionId, edition.id)
+        : and(
+            eq(entries.editionId, edition.id),
+            inArray(entries.teamId, teamManagerScopeIds),
+          );
 
     const rows = await db
       .select({
@@ -32,7 +105,7 @@ export const GET = createApiHandler<RouteParams>(
       })
       .from(entries)
       .innerJoin(teams, eq(entries.teamId, teams.id))
-      .where(eq(entries.editionId, edition.id))
+      .where(whereClause)
       .orderBy(asc(entries.submittedAt));
 
     const payload = rows.map((row) => {
@@ -64,6 +137,6 @@ export const GET = createApiHandler<RouteParams>(
   },
   {
     requireAuth: true,
-    roles: ["global_admin", "competition_admin"],
+    roles: ["global_admin", "competition_admin", "team_manager"],
   },
 );

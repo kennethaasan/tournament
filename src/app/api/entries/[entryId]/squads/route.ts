@@ -1,8 +1,10 @@
 import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
+import { createProblem } from "@/lib/errors/problem";
 import { ensureSquad } from "@/modules/entries/service";
 import { assertEntryAccess } from "@/server/api/access";
 import { createApiHandler } from "@/server/api/handler";
+import { isCompetitionOrGlobalAdmin } from "@/server/api/team-edit-policy";
 import { db } from "@/server/db/client";
 import { squads } from "@/server/db/schema";
 
@@ -20,7 +22,19 @@ export const PUT = createApiHandler<RouteParams>(
       ? params.entryId[0]
       : params.entryId;
     const payload = (await request.json()) as RequestBody;
-    await assertEntryAccess(entryId, auth);
+    const access = await assertEntryAccess(entryId, auth);
+
+    if (
+      typeof payload.lock === "boolean" &&
+      !isCompetitionOrGlobalAdmin(auth, access.competitionId)
+    ) {
+      throw createProblem({
+        type: "https://tournament.app/problems/squad/lock-forbidden",
+        title: "Ingen tilgang",
+        status: 403,
+        detail: "Kun turneringsadministrator kan låse eller låse opp troppen.",
+      });
+    }
 
     const squad = await ensureSquad(entryId);
 

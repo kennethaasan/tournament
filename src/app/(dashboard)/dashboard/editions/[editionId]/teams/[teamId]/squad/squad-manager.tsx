@@ -9,8 +9,9 @@ import {
   addSquadMember,
   ensureEntrySquad,
   entrySquadQueryKey,
-  fetchSquadMembers,
+  fetchSquadDetails,
   removeSquadMember,
+  setEntrySquadLock,
   updateSquadMember,
 } from "@/lib/api/squads-client";
 import { fetchTeamRoster, teamRosterQueryKey } from "@/lib/api/teams-client";
@@ -70,7 +71,13 @@ export function SquadManager({ editionId, teamId }: SquadManagerProps) {
       ? ["squad", squadId, "members"]
       : ["squad", "none", "members"],
     queryFn: ({ signal }) =>
-      squadId ? fetchSquadMembers(squadId, { signal }) : Promise.resolve([]),
+      squadId
+        ? fetchSquadDetails(squadId, { signal })
+        : Promise.resolve({
+            members: [],
+            locked_at: null,
+            edit_policy: undefined,
+          }),
     enabled: !!squadId,
   });
 
@@ -82,11 +89,48 @@ export function SquadManager({ editionId, teamId }: SquadManagerProps) {
 
   const roster =
     rosterQuery.data?.members.filter((m) => m.status === "active") ?? [];
-  const squadMembers = squadMembersQuery.data ?? [];
+  const squadMembers = squadMembersQuery.data?.members ?? [];
+  const editPolicy = squadMembersQuery.data?.edit_policy;
+  const isAdmin = editPolicy?.is_admin ?? false;
+  const isLockedForManager = editPolicy?.is_locked_for_manager ?? false;
+  const canModifyExisting = editPolicy ? editPolicy.can_modify : true;
+  const squadLockedAt =
+    squadMembersQuery.data?.locked_at ?? squadQuery.data?.locked_at ?? null;
+  const isManuallyLocked = Boolean(squadLockedAt);
 
   const membersInSquadIds = new Set(squadMembers.map((m) => m.membership_id));
 
   // Mutations
+  const toggleLockMutation = useMutation({
+    mutationFn: (nextLock: boolean) => {
+      if (!entryId) {
+        return Promise.reject(new Error("Mangler påmeldings-ID."));
+      }
+      return setEntrySquadLock(entryId, nextLock);
+    },
+    onSuccess: (_data, nextLock) => {
+      if (entryId) {
+        void queryClient.invalidateQueries({
+          queryKey: entrySquadQueryKey(entryId),
+        });
+      }
+      if (squadId) {
+        void queryClient.invalidateQueries({
+          queryKey: ["squad", squadId, "members"],
+        });
+      }
+      toast.success(
+        nextLock
+          ? "Troppen er låst for lagleder-endringer."
+          : "Troppen er låst opp.",
+      );
+    },
+    onError: (err) => {
+      toast.error(
+        err instanceof Error ? err.message : "Kunne ikke endre låsestatus.",
+      );
+    },
+  });
   const addMutation = useMutation({
     mutationFn: (membershipId: string) =>
       /* biome-ignore lint/style/noNonNullAssertion: squadId is checked by isLoading */
@@ -215,11 +259,11 @@ export function SquadManager({ editionId, teamId }: SquadManagerProps) {
   }
 
   /* biome-ignore lint/suspicious/noExplicitAny: typed routes are too strict for dynamic paths */
-  const path = `/dashboard/editions/${editionId}/teams/${teamId}/squad` as any;
+  const rosterPath = `/dashboard/teams/${teamId}/roster` as any;
 
   return (
     <div className="space-y-8">
-      <header className="flex items-start justify-between">
+      <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
           <p className="text-xs font-semibold uppercase tracking-widest text-primary">
             {entry?.team.name ?? "Laster..."}
@@ -229,10 +273,42 @@ export function SquadManager({ editionId, teamId }: SquadManagerProps) {
             Velg spillere fra stallen og tildel draktnummer for denne utgaven.
           </p>
         </div>
-        <Button variant="outline" size="sm" asChild>
-          <Link href={path}>Tilbake til lagoversikt</Link>
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          {isAdmin && entryId ? (
+            <Button
+              type="button"
+              variant={isManuallyLocked ? "secondary" : "outline"}
+              size="sm"
+              disabled={toggleLockMutation.isPending}
+              onClick={() => toggleLockMutation.mutate(!isManuallyLocked)}
+            >
+              {toggleLockMutation.isPending
+                ? "Oppdaterer..."
+                : isManuallyLocked
+                  ? "Lås opp tropp"
+                  : "Lås tropp"}
+            </Button>
+          ) : null}
+          <Button variant="outline" size="sm" asChild>
+            <Link href={rosterPath}>Gå til stall</Link>
+          </Button>
+        </div>
       </header>
+
+      {isLockedForManager ? (
+        <div
+          role="status"
+          className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-900 dark:text-amber-200"
+        >
+          <p className="font-semibold">Endringer er låst for lagleder</p>
+          <p className="mt-1 text-xs opacity-90">
+            {editPolicy?.reason ??
+              "Turneringen er i gang. Du kan fortsatt legge til nye spillere, men eksisterende spillere og detaljer kan kun endres av turneringsadministrator."}{" "}
+            Turneringsadministrator varsles automatisk når nye spillere legges
+            til.
+          </p>
+        </div>
+      ) : null}
 
       <div className="grid gap-8 lg:grid-cols-2">
         {/* Current Squad */}
@@ -324,25 +400,27 @@ export function SquadManager({ editionId, teamId }: SquadManagerProps) {
                                 {m.position || "Ingen posisjon"}
                               </p>
                             </div>
-                            <div className="flex items-center gap-2">
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                className="h-8"
-                                onClick={() => handleStartEdit(m)}
-                              >
-                                Endre
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="h-8 text-destructive hover:bg-destructive/10"
-                                onClick={() => removeMutation.mutate(m.id)}
-                                disabled={removeMutation.isPending}
-                              >
-                                Fjern
-                              </Button>
-                            </div>
+                            {canModifyExisting ? (
+                              <div className="flex items-center gap-2">
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  className="h-8"
+                                  onClick={() => handleStartEdit(m)}
+                                >
+                                  Endre
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-8 text-destructive hover:bg-destructive/10"
+                                  onClick={() => removeMutation.mutate(m.id)}
+                                  disabled={removeMutation.isPending}
+                                >
+                                  Fjern
+                                </Button>
+                              </div>
+                            ) : null}
                           </>
                         )}
                       </div>

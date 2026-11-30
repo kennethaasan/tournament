@@ -148,6 +148,17 @@ export function ScoreboardScreen({
     () => deriveScheduleSummary(data.matches),
     [data.matches],
   );
+  const startsAtSummary = useMemo(() => {
+    const startsAt = data.edition.startsAt;
+    if (!startsAt || !Number.isFinite(startsAt.getTime())) {
+      return null;
+    }
+    return new Intl.DateTimeFormat("nb-NO", {
+      dateStyle: "medium",
+      timeStyle: "short",
+      timeZone: data.edition.timezone || "Europe/Oslo",
+    }).format(startsAt);
+  }, [data.edition.startsAt, data.edition.timezone]);
   const venueSummary = useMemo(
     () => deriveVenueSummary(data.matches),
     [data.matches],
@@ -156,12 +167,14 @@ export function ScoreboardScreen({
     const parts: string[] = [];
     if (scheduleSummary) {
       parts.push(`Dato: ${scheduleSummary}`);
+    } else if (startsAtSummary) {
+      parts.push(`Turneringsstart: ${startsAtSummary}`);
     }
     if (venueSummary) {
       parts.push(`Arena: ${venueSummary}`);
     }
     return parts.length > 0 ? parts.join(" · ") : null;
-  }, [scheduleSummary, venueSummary]);
+  }, [scheduleSummary, startsAtSummary, venueSummary]);
 
   const hasHighlight = Boolean(
     data.overlayMessage || data.matches.find((match) => match.highlight),
