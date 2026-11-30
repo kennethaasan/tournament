@@ -39,11 +39,11 @@ jobs:
     steps:
       - &node-checkout
         name: Checkout repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - &node-setup
         name: Setup Node.js
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
 
@@ -78,11 +78,11 @@ jobs:
     steps:
       - &tf-checkout
         name: Checkout repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - &tf-setup
         name: Setup Terraform
-        uses: hashicorp/setup-terraform@v3
+        uses: hashicorp/setup-terraform@v4
         with:
           terraform_version: ${{ env.TERRAFORM_VERSION }}
           cli_config_credentials_token: ${{ secrets.TF_API_TOKEN }}
@@ -101,7 +101,7 @@ jobs:
         run: terraform validate
 
       - name: Setup TFLint
-        uses: terraform-linters/setup-tflint@v4
+        uses: terraform-linters/setup-tflint@v6
 
       - name: Run TFLint
         working-directory: iac
@@ -147,7 +147,7 @@ jobs:
       - *node-install-dependencies
       - &next-cache
         name: Cache Next.js build artifacts
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: .next/cache
           key: ${{ runner.os }}-next-cache-${{ hashFiles('package-lock.json') }}
@@ -169,7 +169,7 @@ jobs:
         run: npm run test:e2e
 
       - name: Upload Playwright report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-report
           path: reports/playwright/
@@ -177,7 +177,7 @@ jobs:
 
       - name: Dependency Review
         if: github.event_name == 'pull_request'
-        uses: actions/dependency-review-action@v4
+        uses: actions/dependency-review-action@v5
 
   # accessibility:
   #   name: Accessibility
@@ -210,7 +210,7 @@ jobs:
 
   #     - name: Upload Pa11y logs
   #       if: always()
-  #       uses: actions/upload-artifact@v4
+  #       uses: actions/upload-artifact@v7
   #       with:
   #         name: pa11y-server-logs
   #         path: .next-server.log
@@ -243,7 +243,7 @@ jobs:
         run: zip -qr function.zip .
       # Upload build artifacts for deploy (only on push to main)
       - name: Upload Lambda artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: lambda-function
           path: build/function.zip
@@ -262,7 +262,7 @@ jobs:
       - *tf-setup
       - &tf-download-artifact
         name: Download Build Artifacts
-        uses: actions/download-artifact@v5
+        uses: actions/download-artifact@v8
         with:
           name: lambda-function
           path: iac/build
