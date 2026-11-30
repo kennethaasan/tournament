@@ -13,6 +13,7 @@ export const users = pgTable("users", {
   emailVerified: boolean("email_verified").default(false).notNull(),
   hashedPassword: text("hashed_pwd"),
   fullName: text("full_name"),
+  image: text("image"),
   locale: text("locale").notNull().default("nb-NO"),
   createdAt: createdAtColumn(),
   updatedAt: updatedAtColumn(),

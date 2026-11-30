@@ -184,7 +184,8 @@ textarea {
       circle at 90% 20%,
       rgba(95, 224, 193, 0.12),
       transparent 28%
-    ), linear-gradient(180deg, rgba(5, 6, 15, 0.9), rgba(5, 6, 15, 0.96));
+    ),
+    linear-gradient(180deg, rgba(5, 6, 15, 0.9), rgba(5, 6, 15, 0.96));
 }
 
 .page-padding {

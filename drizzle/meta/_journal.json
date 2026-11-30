@@ -29,6 +29,13 @@
       "when": 1768756709040,
       "tag": "0003_wandering_wiccan",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796069762105,
+      "tag": "0004_previous_captain_cross",
+      "breakpoints": true
     }
   ]
 }

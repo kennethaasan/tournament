@@ -20,6 +20,7 @@ locals {
   ses_configuration_set_input = var.ses_configuration_set == null ? "" : trimspace(var.ses_configuration_set)
   ses_event_topic_input       = var.ses_event_topic_name == null ? "" : trimspace(var.ses_event_topic_name)
   ses_dmarc_rua_input         = var.ses_dmarc_rua_email == null ? "" : trimspace(var.ses_dmarc_rua_email)
+  alarm_email                 = var.alarm_email == null ? "" : trimspace(var.alarm_email)
   extra_domains_input         = [for domain in var.extra_domains : trimspace(domain)]
   extra_domain_zone_ids_input = {
     for domain, zone_id in var.extra_domain_zone_ids :

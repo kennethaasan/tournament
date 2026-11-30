@@ -41,6 +41,7 @@ export function createTestUser(overrides?: Partial<User>): User {
     emailVerified: true,
     hashedPassword: null,
     fullName: `Test User ${suffix}`,
+    image: null,
     locale: "nb-NO",
     createdAt: new Date(),
     updatedAt: new Date(),
