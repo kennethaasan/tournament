@@ -263,7 +263,18 @@ variable "package_path" {
 variable "lwa_layer_arn" {
   description = "AWS Lambda Web Adapter Layer ARN"
   type        = string
-  default     = "arn:aws:lambda:eu-north-1:753240598075:layer:LambdaAdapterLayerArm64:25"
+  default     = "arn:aws:lambda:eu-north-1:753240598075:layer:LambdaAdapterLayerArm64:30"
+}
+
+variable "alarm_email" {
+  description = "Optional email address to subscribe to CloudWatch alarm and SES event SNS topics (free tier: 1,000 emails/month)"
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.alarm_email == null || trimspace(var.alarm_email) == "" || can(regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$", trimspace(var.alarm_email)))
+    error_message = "alarm_email must be a valid email address when provided."
+  }
 }
 
 variable "cloudfront_price_class" {

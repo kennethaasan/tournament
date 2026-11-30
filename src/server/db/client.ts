@@ -48,8 +48,8 @@ type TransactionCallback = Parameters<DrizzleDatabase["transaction"]>[0];
 type TransactionOptions = Parameters<DrizzleDatabase["transaction"]>[1];
 type TransactionClient = Parameters<TransactionCallback>[0];
 
-export { db };
 export type { DrizzleDatabase, TransactionClient, TransactionOptions };
+export { db };
 
 export const sqlClient = sql;
 

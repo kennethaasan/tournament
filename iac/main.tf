@@ -334,6 +334,43 @@ data "aws_cloudfront_response_headers_policy" "security_headers" {
   name = "Managed-SecurityHeadersPolicy"
 }
 
+# Cache policy for unauthenticated /api/public/* routes:
+# respects origin Cache-Control headers (max-age=3/5s), ignores cookies/auth so
+# all viewers share cached responses, and preserves query strings (e.g. ?cursor=).
+resource "aws_cloudfront_cache_policy" "public_api" {
+  name        = "${local.stack_name}-public-api"
+  comment     = "Respect origin Cache-Control for public scoreboard and event feed APIs"
+  min_ttl     = 0
+  default_ttl = 0
+  max_ttl     = 60
+
+  parameters_in_cache_key_and_forwarded_to_origin {
+    enable_accept_encoding_brotli = true
+    enable_accept_encoding_gzip   = true
+
+    cookies_config {
+      cookie_behavior = "none"
+    }
+
+    headers_config {
+      header_behavior = "none"
+    }
+
+    query_strings_config {
+      query_string_behavior = "all"
+    }
+  }
+}
+
+# Free-tier CloudFront Function (2M free invocations/month) blocking scanner probes at the edge.
+resource "aws_cloudfront_function" "edge_guard" {
+  name    = "${local.stack_name}-edge-guard"
+  runtime = "cloudfront-js-2.0"
+  comment = "Block common vulnerability scanner probes before invoking Lambda"
+  publish = true
+  code    = file("${path.module}/functions/edge-guard.js")
+}
+
 module "cdn" {
   source  = "terraform-aws-modules/cloudfront/aws"
   version = "5.0.0"
@@ -378,6 +415,11 @@ module "cdn" {
     origin_request_policy_id   = data.aws_cloudfront_origin_request_policy.all_viewer_except_host.id
     response_headers_policy_id = data.aws_cloudfront_response_headers_policy.security_headers.id
     use_forwarded_values       = false
+    function_association = {
+      viewer-request = {
+        function_arn = aws_cloudfront_function.edge_guard.arn
+      }
+    }
   }
 
   ordered_cache_behavior = [
@@ -392,6 +434,49 @@ module "cdn" {
       origin_request_policy_id   = data.aws_cloudfront_origin_request_policy.all_viewer_except_host.id
       response_headers_policy_id = data.aws_cloudfront_response_headers_policy.security_headers.id
       use_forwarded_values       = false
+    },
+    {
+      path_pattern               = "/api/public/*"
+      target_origin_id           = "lambda-url"
+      viewer_protocol_policy     = "redirect-to-https"
+      compress                   = true
+      allowed_methods            = ["GET", "HEAD", "OPTIONS"]
+      cached_methods             = ["GET", "HEAD"]
+      cache_policy_id            = aws_cloudfront_cache_policy.public_api.id
+      origin_request_policy_id   = data.aws_cloudfront_origin_request_policy.all_viewer_except_host.id
+      response_headers_policy_id = data.aws_cloudfront_response_headers_policy.security_headers.id
+      use_forwarded_values       = false
+    },
+    {
+      path_pattern               = "/favicon.ico"
+      target_origin_id           = "lambda-url"
+      viewer_protocol_policy     = "redirect-to-https"
+      compress                   = true
+      allowed_methods            = ["GET", "HEAD", "OPTIONS"]
+      cached_methods             = ["GET", "HEAD"]
+      cache_policy_id            = data.aws_cloudfront_cache_policy.caching_optimized.id
+      origin_request_policy_id   = data.aws_cloudfront_origin_request_policy.all_viewer_except_host.id
+      response_headers_policy_id = data.aws_cloudfront_response_headers_policy.security_headers.id
+      use_forwarded_values       = false
+    },
+    {
+      path_pattern               = "/icon.svg"
+      target_origin_id           = "lambda-url"
+      viewer_protocol_policy     = "redirect-to-https"
+      compress                   = true
+      allowed_methods            = ["GET", "HEAD", "OPTIONS"]
+      cached_methods             = ["GET", "HEAD"]
+      cache_policy_id            = data.aws_cloudfront_cache_policy.caching_optimized.id
+      origin_request_policy_id   = data.aws_cloudfront_origin_request_policy.all_viewer_except_host.id
+      response_headers_policy_id = data.aws_cloudfront_response_headers_policy.security_headers.id
+      use_forwarded_values       = false
+    }
+  ]
+
+  custom_error_response = [
+    {
+      error_code            = 404
+      error_caching_min_ttl = 60
     }
   ]
 
@@ -445,6 +530,28 @@ resource "aws_sns_topic" "alarms_us_east1" {
   name              = "${local.stack_name}-alarms"
   kms_master_key_id = "alias/aws/sns" # AWS-managed key (free tier)
   tags              = local.default_tags
+}
+
+resource "aws_sns_topic_subscription" "alarms_email" {
+  count     = local.alarm_email != "" ? 1 : 0
+  topic_arn = aws_sns_topic.alarms.arn
+  protocol  = "email"
+  endpoint  = local.alarm_email
+}
+
+resource "aws_sns_topic_subscription" "alarms_us_east1_email" {
+  provider  = aws.us_east_1
+  count     = local.alarm_email != "" ? 1 : 0
+  topic_arn = aws_sns_topic.alarms_us_east1.arn
+  protocol  = "email"
+  endpoint  = local.alarm_email
+}
+
+resource "aws_sns_topic_subscription" "ses_events_email" {
+  count     = local.alarm_email != "" && local.ses_configuration_set_name != "" ? 1 : 0
+  topic_arn = aws_sns_topic.ses_events[0].arn
+  protocol  = "email"
+  endpoint  = local.alarm_email
 }
 
 # Alarm 1: Lambda errors
