@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ScoreboardMatch } from "@/ui/components/scoreboard/scoreboard-ui-types";
 import {
   compareMatchesDefault,
@@ -211,6 +211,15 @@ describe("compareMatchesDefault", () => {
 });
 
 describe("formatCountdown", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-06-15T12:00:00Z"));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("returns 'Starter nå' when time has passed", () => {
     const pastDate = new Date(Date.now() - 60000);
     expect(formatCountdown(pastDate)).toBe("Starter nå");

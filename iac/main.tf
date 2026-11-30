@@ -440,7 +440,7 @@ module "cdn" {
       target_origin_id           = "lambda-url"
       viewer_protocol_policy     = "redirect-to-https"
       compress                   = true
-      allowed_methods            = ["GET", "HEAD", "OPTIONS"]
+      allowed_methods            = ["GET", "HEAD", "OPTIONS", "PUT", "POST", "PATCH", "DELETE"]
       cached_methods             = ["GET", "HEAD"]
       cache_policy_id            = aws_cloudfront_cache_policy.public_api.id
       origin_request_policy_id   = data.aws_cloudfront_origin_request_policy.all_viewer_except_host.id

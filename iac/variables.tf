@@ -116,7 +116,7 @@ variable "neon_retention_seconds" {
 variable "lambda_runtime" {
   description = "Runtime for the Lambda function"
   type        = string
-  default     = "nodejs24.x"
+  default     = "nodejs26.x"
 }
 
 variable "lambda_handler" {
