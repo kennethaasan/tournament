@@ -261,6 +261,9 @@ export function RosterManager({ teamId }: RosterManagerProps) {
   const rosterError =
     rosterQuery.error instanceof Error ? rosterQuery.error.message : null;
   const roster = rosterQuery.data;
+  const editPolicy = roster?.edit_policy;
+  const canModifyExisting = editPolicy ? editPolicy.can_modify : true;
+  const isLockedForManager = editPolicy?.is_locked_for_manager ?? false;
 
   // Filter to only show active members
   const activeMembers =
@@ -313,8 +316,23 @@ export function RosterManager({ teamId }: RosterManagerProps) {
           <p className="text-sm text-destructive">{rosterError}</p>
         ) : (
           <>
+            {isLockedForManager ? (
+              <div
+                role="status"
+                className="mb-6 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-900 dark:text-amber-200"
+              >
+                <p className="font-semibold">Endringer er låst for lagleder</p>
+                <p className="mt-1 text-xs opacity-90">
+                  {editPolicy?.reason ??
+                    "Turneringen er i gang. Du kan fortsatt legge til nye spillere, men eksisterende spillere og lagdetaljer kan kun endres av turneringsadministrator."}{" "}
+                  Turneringsadministrator varsles automatisk når nye spillere
+                  legges til.
+                </p>
+              </div>
+            ) : null}
+
             <div className="mb-6 rounded-lg border border-border bg-card/60 px-4 py-3 text-sm text-foreground">
-              {isEditingName ? (
+              {isEditingName && canModifyExisting ? (
                 <form onSubmit={handleSaveName} className="space-y-2">
                   <div className="flex items-center gap-2">
                     <Input
@@ -354,14 +372,16 @@ export function RosterManager({ teamId }: RosterManagerProps) {
                       Team-ID: {roster?.team.id}
                     </p>
                   </div>
-                  <Button
-                    type="button"
-                    onClick={handleStartEditName}
-                    variant="outline"
-                    size="sm"
-                  >
-                    Endre navn
-                  </Button>
+                  {canModifyExisting ? (
+                    <Button
+                      type="button"
+                      onClick={handleStartEditName}
+                      variant="outline"
+                      size="sm"
+                    >
+                      Endre navn
+                    </Button>
+                  ) : null}
                 </div>
               )}
             </div>
@@ -371,7 +391,9 @@ export function RosterManager({ teamId }: RosterManagerProps) {
                 <tr className="text-xs uppercase tracking-wide text-muted-foreground">
                   <th className="px-2 py-2">Navn</th>
                   <th className="px-2 py-2">Rolle</th>
-                  <th className="px-2 py-2 text-right">Handlinger</th>
+                  {canModifyExisting ? (
+                    <th className="px-2 py-2 text-right">Handlinger</th>
+                  ) : null}
                 </tr>
               </thead>
               <tbody>
@@ -383,34 +405,36 @@ export function RosterManager({ teamId }: RosterManagerProps) {
                     <td className="px-2 py-2 text-muted-foreground">
                       {formatRole(member.role)}
                     </td>
-                    <td className="px-2 py-2 text-right">
-                      <div className="flex justify-end gap-2">
-                        <Button
-                          type="button"
-                          onClick={() => handleStartEditMember(member)}
-                          variant="outline"
-                          size="sm"
-                        >
-                          Rediger
-                        </Button>
-                        <Button
-                          type="button"
-                          onClick={() => handleStartRemoveMember(member)}
-                          variant="outline"
-                          size="sm"
-                          className="border-destructive/30 text-destructive hover:bg-destructive/10"
-                        >
-                          Fjern
-                        </Button>
-                      </div>
-                    </td>
+                    {canModifyExisting ? (
+                      <td className="px-2 py-2 text-right">
+                        <div className="flex justify-end gap-2">
+                          <Button
+                            type="button"
+                            onClick={() => handleStartEditMember(member)}
+                            variant="outline"
+                            size="sm"
+                          >
+                            Rediger
+                          </Button>
+                          <Button
+                            type="button"
+                            onClick={() => handleStartRemoveMember(member)}
+                            variant="outline"
+                            size="sm"
+                            className="border-destructive/30 text-destructive hover:bg-destructive/10"
+                          >
+                            Fjern
+                          </Button>
+                        </div>
+                      </td>
+                    ) : null}
                   </tr>
                 ))}
                 {!sortedMembers.length && (
                   <tr>
                     <td
                       className="px-2 py-4 text-center text-sm text-muted-foreground"
-                      colSpan={3}
+                      colSpan={canModifyExisting ? 3 : 2}
                     >
                       Ingen spillere registrert enda.
                     </td>

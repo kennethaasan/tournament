@@ -44,6 +44,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/auth/set-password": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Set initial password for an auto-created account
+     * @description Allows an authenticated user whose account was auto-created without a password to set their password for future sign-ins.
+     */
+    post: operations["set_account_password"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/competitions": {
     parameters: {
       query?: never;
@@ -640,6 +660,46 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/public/competitions/{competition_slug}/editions/{edition_slug}/registration": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Fetch public edition registration metadata
+     * @description Returns competition and edition details along with registration window status for public team registration pages.
+     */
+    get: operations["get_public_registration"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/public/competitions/{competition_slug}/editions/{edition_slug}/register": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Submit a public team registration for an edition
+     * @description Registers a team for a published edition. Automatically creates a user account when the email is new, or verifies the password when the email already has an account, and grants team_manager access to the team.
+     */
+    post: operations["submit_public_registration"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/public/events": {
     parameters: {
       query?: never;
@@ -784,6 +844,8 @@ export interface components {
       /** Format: date-time */
       entries_locked_at?: string | null;
       /** Format: date-time */
+      starts_at?: string | null;
+      /** Format: date-time */
       published_at?: string | null;
     };
     CreateEditionRequest: {
@@ -791,6 +853,8 @@ export interface components {
       slug: string;
       /** @enum {string} */
       format: "round_robin" | "knockout" | "hybrid";
+      /** Format: date-time */
+      starts_at?: string | null;
       registration_window: components["schemas"]["RegistrationWindow"];
       scoreboard_theme?: components["schemas"]["ScoreboardTheme"];
     };
@@ -802,6 +866,8 @@ export interface components {
       /** @enum {string} */
       format?: "round_robin" | "knockout" | "hybrid";
       timezone?: string;
+      /** Format: date-time */
+      starts_at?: string | null;
       registration_window?: components["schemas"]["RegistrationWindow"];
       /** Format: email */
       contact_email?: string | null;
@@ -1104,9 +1170,17 @@ export interface components {
       /** Format: int32 */
       jersey_number?: number | null;
     };
+    TeamEditPolicy: {
+      is_admin: boolean;
+      is_locked_for_manager: boolean;
+      can_add: boolean;
+      can_modify: boolean;
+      reason?: string | null;
+    };
     TeamRoster: {
       team: components["schemas"]["Team"];
       members: components["schemas"]["TeamMember"][];
+      edit_policy?: components["schemas"]["TeamEditPolicy"];
     };
     CompetitionSummary: {
       /** Format: uuid */
@@ -1196,6 +1270,9 @@ export interface components {
     };
     SquadMemberListResponse: {
       members: components["schemas"]["SquadMember"][];
+      /** Format: date-time */
+      locked_at?: string | null;
+      edit_policy?: components["schemas"]["TeamEditPolicy"];
     };
     AddSquadMemberRequest: {
       /** Format: uuid */
@@ -1394,6 +1471,104 @@ export interface components {
         [key: string]: unknown;
       };
     };
+    SetPasswordRequest: {
+      /**
+       * Format: password
+       * @description Password to set for the authenticated account
+       */
+      new_password: string;
+    };
+    SetPasswordResponse: {
+      status: boolean;
+    };
+    PublicRegistrationInfoResponse: {
+      competition: {
+        /** Format: uuid */
+        id: string;
+        name: string;
+        slug: string;
+        description?: string | null;
+      };
+      edition: {
+        /** Format: uuid */
+        id: string;
+        label: string;
+        slug: string;
+        /** @enum {string} */
+        format: "round_robin" | "knockout" | "hybrid";
+        timezone: string;
+        /** @enum {string} */
+        status: "draft" | "published" | "archived";
+        registration_window: {
+          /** Format: date-time */
+          opens_at?: string | null;
+          /** Format: date-time */
+          closes_at?: string | null;
+        };
+        /** Format: email */
+        contact_email?: string | null;
+        contact_phone?: string | null;
+        /** Format: date-time */
+        entries_locked_at?: string | null;
+        /** Format: date-time */
+        starts_at?: string | null;
+        /** @enum {string} */
+        registration_status: "open" | "not_open_yet" | "closed" | "locked";
+      };
+    };
+    PublicRegistrationRequest: {
+      team_name: string;
+      contact_name?: string | null;
+      /** Format: email */
+      contact_email: string;
+      contact_phone?: string | null;
+      notes?: string | null;
+      /** Format: password */
+      password?: string | null;
+    };
+    PublicRegistrationResponse: {
+      team: {
+        /** Format: uuid */
+        id: string;
+        name: string;
+        slug: string;
+        /** Format: email */
+        contact_email?: string | null;
+        contact_phone?: string | null;
+      };
+      entry: {
+        /** Format: uuid */
+        id: string;
+        /** Format: uuid */
+        edition_id: string;
+        /** Format: uuid */
+        team_id: string;
+        /** @enum {string} */
+        status: "pending" | "approved" | "rejected" | "withdrawn";
+        /** Format: date-time */
+        submitted_at?: string | null;
+      };
+      squad: {
+        /** Format: uuid */
+        id: string;
+        /** Format: uuid */
+        entry_id: string;
+        /** Format: date-time */
+        locked_at?: string | null;
+      };
+      account: {
+        /** Format: email */
+        email: string;
+        created: boolean;
+        authenticated: boolean;
+        has_custom_password: boolean;
+      };
+      dashboard_urls: {
+        squad: string;
+        roster: string;
+        dashboard: string;
+      };
+    };
   };
   responses: {
     /** @description Problem Details error payload */
@@ -1538,6 +1713,39 @@ export interface operations {
       404: components["responses"]["ProblemDetails"];
       409: components["responses"]["ProblemDetails"];
       410: components["responses"]["ProblemDetails"];
+      429: components["responses"]["TooManyRequests"];
+      500: components["responses"]["InternalServerError"];
+    };
+  };
+  set_account_password: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SetPasswordRequest"];
+      };
+    };
+    responses: {
+      /** @description Password set */
+      200: {
+        headers: {
+          "Access-Control-Allow-Origin": components["headers"]["Access-Control-Allow-Origin"];
+          "RateLimit-Limit": components["headers"]["RateLimit-Limit"];
+          "RateLimit-Remaining": components["headers"]["RateLimit-Remaining"];
+          "RateLimit-Reset": components["headers"]["RateLimit-Reset"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SetPasswordResponse"];
+        };
+      };
+      400: components["responses"]["ProblemDetails"];
+      401: components["responses"]["ProblemDetails"];
+      409: components["responses"]["ProblemDetails"];
       429: components["responses"]["TooManyRequests"];
       500: components["responses"]["InternalServerError"];
     };
@@ -3029,6 +3237,75 @@ export interface operations {
       400: components["responses"]["ProblemDetails"];
       401: components["responses"]["ProblemDetails"];
       404: components["responses"]["ProblemDetails"];
+      429: components["responses"]["TooManyRequests"];
+      500: components["responses"]["InternalServerError"];
+    };
+  };
+  get_public_registration: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        competition_slug: components["parameters"]["CompetitionSlug"];
+        edition_slug: components["parameters"]["EditionSlug"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Public registration information */
+      200: {
+        headers: {
+          "Access-Control-Allow-Origin": components["headers"]["Access-Control-Allow-Origin"];
+          "RateLimit-Limit": components["headers"]["RateLimit-Limit"];
+          "RateLimit-Remaining": components["headers"]["RateLimit-Remaining"];
+          "RateLimit-Reset": components["headers"]["RateLimit-Reset"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PublicRegistrationInfoResponse"];
+        };
+      };
+      400: components["responses"]["ProblemDetails"];
+      401: components["responses"]["ProblemDetails"];
+      404: components["responses"]["ProblemDetails"];
+      429: components["responses"]["TooManyRequests"];
+      500: components["responses"]["InternalServerError"];
+    };
+  };
+  submit_public_registration: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        competition_slug: components["parameters"]["CompetitionSlug"];
+        edition_slug: components["parameters"]["EditionSlug"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PublicRegistrationRequest"];
+      };
+    };
+    responses: {
+      /** @description Team registered and entry submitted */
+      201: {
+        headers: {
+          "Access-Control-Allow-Origin": components["headers"]["Access-Control-Allow-Origin"];
+          "RateLimit-Limit": components["headers"]["RateLimit-Limit"];
+          "RateLimit-Remaining": components["headers"]["RateLimit-Remaining"];
+          "RateLimit-Reset": components["headers"]["RateLimit-Reset"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PublicRegistrationResponse"];
+        };
+      };
+      400: components["responses"]["ProblemDetails"];
+      401: components["responses"]["ProblemDetails"];
+      404: components["responses"]["ProblemDetails"];
+      409: components["responses"]["ProblemDetails"];
       429: components["responses"]["TooManyRequests"];
       500: components["responses"]["InternalServerError"];
     };

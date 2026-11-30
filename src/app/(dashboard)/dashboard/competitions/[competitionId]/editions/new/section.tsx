@@ -13,6 +13,7 @@ type EditionFormState = {
   format: "round_robin" | "knockout" | "hybrid";
   timezone: string;
   rotationSeconds: number;
+  startsAt: string;
   registrationOpens: string;
   registrationCloses: string;
 };
@@ -23,6 +24,7 @@ const INITIAL_FORM: EditionFormState = {
   format: "round_robin",
   timezone: "Europe/Oslo",
   rotationSeconds: 5,
+  startsAt: "",
   registrationOpens: "",
   registrationCloses: "",
 };
@@ -85,6 +87,9 @@ export function EditionCreateForm({ competitionId }: EditionCreateFormProps) {
             slug: form.slug || generateSlug(form.label),
             format: form.format,
             timezone: form.timezone,
+            starts_at: form.startsAt
+              ? new Date(form.startsAt).toISOString()
+              : null,
             scoreboard_rotation_seconds: form.rotationSeconds,
             scoreboard_theme: {
               primary_color: theme.primaryColor,
@@ -265,23 +270,41 @@ export function EditionCreateForm({ competitionId }: EditionCreateFormProps) {
             </div>
           </div>
 
-          <div className="space-y-2 md:w-1/2">
-            <label
-              htmlFor="registration-closes"
-              className="text-sm font-medium text-foreground"
-            >
-              Påmelding stenger
-            </label>
-            <input
-              id="registration-closes"
-              type="datetime-local"
-              value={form.registrationCloses}
-              onChange={(event) =>
-                updateForm("registrationCloses", event.target.value)
-              }
-              required
-              className="w-full rounded border border-border px-3 py-2 text-sm shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
-            />
+          <div className="grid gap-6 md:grid-cols-2">
+            <div className="space-y-2">
+              <label
+                htmlFor="registration-closes"
+                className="text-sm font-medium text-foreground"
+              >
+                Påmelding stenger
+              </label>
+              <input
+                id="registration-closes"
+                type="datetime-local"
+                value={form.registrationCloses}
+                onChange={(event) =>
+                  updateForm("registrationCloses", event.target.value)
+                }
+                required
+                className="w-full rounded border border-border px-3 py-2 text-sm shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <label
+                htmlFor="tournament-starts-at"
+                className="text-sm font-medium text-foreground"
+              >
+                Turneringsstart (valgfritt)
+              </label>
+              <input
+                id="tournament-starts-at"
+                type="datetime-local"
+                value={form.startsAt}
+                onChange={(event) => updateForm("startsAt", event.target.value)}
+                className="w-full rounded border border-border px-3 py-2 text-sm shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+              />
+            </div>
           </div>
         </section>
 

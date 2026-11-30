@@ -75,6 +75,7 @@ type EditionData = {
     scoreboard_rotation_seconds: number;
     scoreboard_modules: string[];
     entries_locked_at: string | null;
+    starts_at: string | null;
     scoreboard_theme: {
       primary_color: string;
       secondary_color: string;
@@ -517,6 +518,9 @@ function RegistrationSettingsCard({
   onUpdate: () => void;
 }) {
   const [isEditing, setIsEditing] = useState(false);
+  const [startsAt, setStartsAt] = useState(
+    toLocalDatetimeString(edition.starts_at),
+  );
   const [opensAt, setOpensAt] = useState(
     toLocalDatetimeString(edition.registration_window.opens_at),
   );
@@ -529,6 +533,7 @@ function RegistrationSettingsCard({
   // Sync state when edition prop changes (e.g., after refetch)
   useEffect(() => {
     if (!isEditing) {
+      setStartsAt(toLocalDatetimeString(edition.starts_at));
       setOpensAt(toLocalDatetimeString(edition.registration_window.opens_at));
       setClosesAt(toLocalDatetimeString(edition.registration_window.closes_at));
       setContactEmail(edition.contact_email ?? "");
@@ -543,6 +548,7 @@ function RegistrationSettingsCard({
         {
           params: { path: { edition_id: editionId } },
           body: {
+            starts_at: startsAt ? new Date(startsAt).toISOString() : null,
             registration_window: {
               opens_at: opensAt ? new Date(opensAt).toISOString() : undefined,
               closes_at: closesAt
@@ -572,6 +578,7 @@ function RegistrationSettingsCard({
   });
 
   const handleCancel = () => {
+    setStartsAt(toLocalDatetimeString(edition.starts_at));
     setOpensAt(toLocalDatetimeString(edition.registration_window.opens_at));
     setClosesAt(toLocalDatetimeString(edition.registration_window.closes_at));
     setContactEmail(edition.contact_email ?? "");
@@ -595,7 +602,7 @@ function RegistrationSettingsCard({
             Påmeldingsinnstillinger
           </CardTitle>
           <CardDescription>
-            Påmeldingsperiode og kontaktinformasjon.
+            Turneringsstart, påmeldingsperiode og kontaktinformasjon.
           </CardDescription>
         </div>
         {!isEditing && (
@@ -611,6 +618,17 @@ function RegistrationSettingsCard({
       <CardContent className="space-y-4">
         {isEditing ? (
           <>
+            <div className="space-y-2">
+              <Label htmlFor="tournament-starts-at">
+                Turneringsstart (dato og klokkeslett)
+              </Label>
+              <Input
+                id="tournament-starts-at"
+                type="datetime-local"
+                value={startsAt}
+                onChange={(e) => setStartsAt(e.target.value)}
+              />
+            </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="reg-opens">Påmelding åpner</Label>
@@ -680,6 +698,14 @@ function RegistrationSettingsCard({
           </>
         ) : (
           <div className="space-y-3 text-sm">
+            <div>
+              <div className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
+                Turneringsstart
+              </div>
+              <div className="font-semibold text-foreground">
+                {formatDate(edition.starts_at)}
+              </div>
+            </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
                 <div className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
@@ -726,10 +752,76 @@ function RegistrationSettingsCard({
                 </Badge>
               </div>
             )}
+            {edition.competition_slug && (
+              <PublicRegistrationLinkBox
+                competitionSlug={edition.competition_slug}
+                editionSlug={edition.slug}
+                isPublished={edition.status === "published"}
+              />
+            )}
           </div>
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function PublicRegistrationLinkBox({
+  competitionSlug,
+  editionSlug,
+  isPublished,
+}: {
+  competitionSlug: string;
+  editionSlug: string;
+  isPublished: boolean;
+}) {
+  const relativePath = `/competitions/${competitionSlug}/${editionSlug}/register`;
+  const [origin, setOrigin] = useState("");
+
+  useEffect(() => {
+    setOrigin(window.location.origin);
+  }, []);
+
+  const fullUrl = origin ? `${origin}${relativePath}` : relativePath;
+
+  async function handleCopy() {
+    try {
+      await navigator.clipboard.writeText(fullUrl);
+      toast.success("Påmeldingslenke kopiert til utklippstavlen.");
+    } catch {
+      toast.error("Kunne ikke kopiere lenken.");
+    }
+  }
+
+  return (
+    <div className="space-y-2 rounded-xl border border-border/60 bg-background/60 p-3">
+      <div className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
+        Offentlig påmeldingslenke
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <code className="min-w-0 flex-1 truncate rounded bg-muted px-2 py-1 text-xs text-foreground">
+          {fullUrl}
+        </code>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={() => void handleCopy()}
+        >
+          Kopier lenke
+        </Button>
+        <Button type="button" size="sm" variant="ghost" asChild>
+          <a href={relativePath} target="_blank" rel="noopener noreferrer">
+            Åpne
+          </a>
+        </Button>
+      </div>
+      {!isPublished && (
+        <p className="text-xs text-muted-foreground">
+          Utgaven må være publisert for at deltakere skal kunne åpne lenken.
+        </p>
+      )}
+    </div>
   );
 }
 

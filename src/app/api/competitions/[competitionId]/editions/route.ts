@@ -8,6 +8,7 @@ type CreateEditionBody = {
   slug: string;
   format: "round_robin" | "knockout" | "hybrid";
   timezone?: string | null;
+  starts_at?: string | null;
   scoreboard_rotation_seconds?: number | null;
   scoreboard_theme?: {
     primary_color?: string | null;
@@ -62,6 +63,7 @@ export const POST = createApiHandler<RouteParams>(
       label: payload.label,
       slug: payload.slug,
       format: payload.format,
+      startsAt: payload.starts_at ?? null,
       registrationWindow: {
         opensAt: payload.registration_window.opens_at,
         closesAt: payload.registration_window.closes_at,
@@ -79,6 +81,13 @@ export const POST = createApiHandler<RouteParams>(
       timezone: payload.timezone,
     });
 
+    const requirements = (editionResult.editionSettings
+      .registrationRequirements ?? {}) as Record<string, unknown>;
+    const startsAtValue =
+      typeof requirements.tournament_starts_at === "string"
+        ? requirements.tournament_starts_at
+        : null;
+
     return NextResponse.json(
       {
         id: editionResult.edition.id,
@@ -87,6 +96,7 @@ export const POST = createApiHandler<RouteParams>(
         slug: editionResult.edition.slug,
         status: editionResult.edition.status,
         format: editionResult.edition.format,
+        starts_at: startsAtValue,
         registration_window: {
           opens_at: toIsoOrNull(editionResult.edition.registrationOpensAt),
           closes_at: toIsoOrNull(editionResult.edition.registrationClosesAt),

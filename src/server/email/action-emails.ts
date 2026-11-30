@@ -706,6 +706,94 @@ export async function sendInvitationAcceptedEmail(input: {
   }
 }
 
+export async function sendTeamManagerChangeEmails(input: {
+  competitionId: string;
+  competitionName: string;
+  editionId: string;
+  editionLabel: string;
+  teamId: string;
+  teamName: string;
+  actorName: string | null;
+  actorEmail: string;
+  summary: string;
+  duringLockedTournament: boolean;
+}): Promise<EmailSendSummary | null> {
+  try {
+    const adminRecipients = uniqueEmails([
+      ...(await getCompetitionAdminEmails(input.competitionId)),
+      ...(await getGlobalAdminEmails()),
+    ]);
+
+    if (adminRecipients.length === 0) {
+      return null;
+    }
+
+    const actorLabel = input.actorName
+      ? `${input.actorName} (${input.actorEmail})`
+      : input.actorEmail;
+    const subjectPrefix = input.duringLockedTournament
+      ? "Viktig: Lagleder endret under turnering"
+      : "Lagleder gjorde endring";
+    const subject = `${subjectPrefix} – ${input.teamName} (${input.editionLabel})`;
+
+    const squadUrl = baseAppUrl()
+      ? `${baseAppUrl()}/dashboard/editions/${input.editionId}/teams/${input.teamId}/squad`
+      : null;
+
+    const textLines = [
+      "Hei!",
+      "",
+      input.duringLockedTournament
+        ? `En lagleder la til spiller mens turneringen er i gang / låst for ${input.teamName} i ${input.competitionName} ${input.editionLabel}.`
+        : `En lagleder gjorde en endring for ${input.teamName} i ${input.competitionName} ${input.editionLabel}.`,
+      `Endring: ${input.summary}`,
+      `Utført av: ${actorLabel}`,
+      input.duringLockedTournament
+        ? "Sjekk gjerne betaling og detaljer for denne spilleren i administrasjonen."
+        : "",
+      squadUrl ?? "",
+    ].filter(isNonEmptyString);
+
+    const htmlLines = [
+      "<p>Hei!</p>",
+      input.duringLockedTournament
+        ? `<p><strong>Merk:</strong> En lagleder gjorde en oppdatering mens turneringen er i gang / låst for <strong>${escapeHtml(
+            input.teamName,
+          )}</strong> i ${escapeHtml(input.competitionName)} ${escapeHtml(
+            input.editionLabel,
+          )}.</p>`
+        : `<p>En lagleder gjorde en endring for <strong>${escapeHtml(
+            input.teamName,
+          )}</strong> i ${escapeHtml(input.competitionName)} ${escapeHtml(
+            input.editionLabel,
+          )}.</p>`,
+      `<p><strong>Endring:</strong> ${escapeHtml(input.summary)}</p>`,
+      `<p><strong>Utført av:</strong> ${escapeHtml(actorLabel)}</p>`,
+      input.duringLockedTournament
+        ? "<p>Sjekk gjerne betaling og detaljer for spilleren i administrasjonen.</p>"
+        : "",
+      squadUrl
+        ? `<p><a href="${escapeHtml(squadUrl)}">Åpne lagets tropp i administrasjonen</a></p>`
+        : "",
+    ].filter(isNonEmptyString);
+
+    return await sendEmailBatch(adminRecipients, {
+      subject,
+      textBody: textLines.join("\n"),
+      htmlBody: wrapHtml(htmlLines),
+      context: {
+        kind: "team_manager_change",
+        editionId: input.editionId,
+        teamId: input.teamId,
+        duringLockedTournament: input.duringLockedTournament,
+      },
+    });
+  } catch (error) {
+    logger.error("team_manager_change_email_failed", { error, input });
+    return null;
+  }
+}
+
 const ROLE_LABELS: Record<Role, string> = {
   global_admin: "global administrator",
   competition_admin: "konkurranseadministrator",

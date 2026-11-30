@@ -372,6 +372,7 @@ export type EditionScoreboardSummary = {
     scoreboardRotationSeconds: number;
     scoreboardModules: ScoreboardModule[];
     entriesLockedAt: Date | null;
+    startsAt: Date | null;
     scoreboardTheme: EditionScoreboardTheme;
   };
   highlight: {
@@ -387,6 +388,7 @@ type UpdateScoreboardSettingsInput = {
   scoreboardModules?: ScoreboardModule[] | null;
   scoreboardTheme?: ScoreboardThemeInput | null;
   entriesLocked?: boolean | null;
+  startsAt?: Date | null;
 };
 
 type TriggerHighlightInput = {
@@ -431,6 +433,7 @@ export async function getEditionScoreboardSummary(
   const entriesLockedAt = extractEntriesLockedAt(
     settings.registrationRequirements,
   );
+  const startsAt = extractTournamentStartsAt(settings.registrationRequirements);
   const highlight = await fetchActiveHighlight(editionId);
   const now = Date.now();
 
@@ -442,6 +445,7 @@ export async function getEditionScoreboardSummary(
       scoreboardRotationSeconds: settings.scoreboardRotationSeconds,
       scoreboardModules: modules,
       entriesLockedAt,
+      startsAt,
       scoreboardTheme: mapThemeRecordToDto(themeRecord),
     },
     highlight: highlight
@@ -519,10 +523,17 @@ export async function updateEditionScoreboardSettings(
           ? (existingEntriesLockedAt ?? new Date())
           : null;
 
+    const existingStartsAt = extractTournamentStartsAt(
+      settings.registrationRequirements,
+    );
+    const startsAt =
+      input.startsAt === undefined ? existingStartsAt : input.startsAt;
+
     const registrationRequirements = buildRegistrationRequirements(
       settings.registrationRequirements,
       modules,
       entriesLockedAt,
+      startsAt,
     );
 
     await tx
@@ -1009,15 +1020,35 @@ function extractEntriesLockedAt(input: unknown): Date | null {
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
 
+function extractTournamentStartsAt(input: unknown): Date | null {
+  const requirements = normalizeRegistrationRequirements(input);
+  const value =
+    requirements.tournament_starts_at ??
+    requirements.tournamentStartsAt ??
+    requirements.starts_at ??
+    requirements.startsAt ??
+    null;
+
+  if (typeof value !== "string") {
+    return null;
+  }
+
+  const parsed = new Date(value);
+
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
 function buildRegistrationRequirements(
   existing: unknown,
   modules: ScoreboardModule[],
   entriesLockedAt: Date | null,
+  startsAt: Date | null,
 ): Record<string, unknown> {
   return {
     ...normalizeRegistrationRequirements(existing),
     scoreboard_modules: modules,
     entries_locked_at: entriesLockedAt ? entriesLockedAt.toISOString() : null,
+    tournament_starts_at: startsAt ? startsAt.toISOString() : null,
   };
 }
 

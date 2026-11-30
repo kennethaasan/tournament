@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { addRosterMember } from "@/modules/teams/service";
 import { assertTeamAccess } from "@/server/api/access";
 import { createApiHandler } from "@/server/api/handler";
+import { getTeamEditPolicy } from "@/server/api/team-edit-policy";
+import { notifyAdminsOfTeamManagerChange } from "@/server/notifications/team-manager-changes";
 
 type RouteParams = {
   teamId: string;
@@ -22,6 +24,7 @@ export const POST = createApiHandler<RouteParams>(
       ? params.teamId[0]
       : params.teamId;
     await assertTeamAccess(teamId, auth);
+    const policy = auth ? await getTeamEditPolicy(teamId, auth) : null;
     const payload = (await request.json()) as RequestBody;
 
     const member = await addRosterMember({
@@ -36,12 +39,28 @@ export const POST = createApiHandler<RouteParams>(
       role: payload.role ?? "player",
     });
 
+    const fullName = formatPersonName(member.person);
+    if (auth) {
+      await notifyAdminsOfTeamManagerChange({
+        auth,
+        teamId,
+        action: "roster_member_added",
+        summary: `La til spiller i stall: ${fullName} (${member.role})`,
+        duringLockedTournament: policy?.isLockedForManager ?? false,
+        details: {
+          membership_id: member.membershipId,
+          person_name: fullName,
+          role: member.role,
+        },
+      });
+    }
+
     return NextResponse.json(
       {
         membership_id: member.membershipId,
         person: {
           id: member.person.id,
-          full_name: formatPersonName(member.person),
+          full_name: fullName,
           first_name: member.person.firstName,
           last_name: member.person.lastName,
           preferred_name: member.person.preferredName,

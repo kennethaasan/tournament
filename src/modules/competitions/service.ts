@@ -53,6 +53,7 @@ export type CreateEditionInput = {
   label: string;
   slug: string;
   format: EditionFormat;
+  startsAt?: string | Date | null;
   registrationWindow: RegistrationWindowInput;
   scoreboardRotationSeconds?: number | null;
   scoreboardTheme?: ScoreboardThemeInput;
@@ -285,6 +286,17 @@ async function createEditionWithClient(
     });
   }
 
+  const parsedStartsAt =
+    input.startsAt instanceof Date
+      ? input.startsAt
+      : typeof input.startsAt === "string" && input.startsAt.trim().length > 0
+        ? new Date(input.startsAt)
+        : null;
+  const startsAtIso =
+    parsedStartsAt && !Number.isNaN(parsedStartsAt.getTime())
+      ? parsedStartsAt.toISOString()
+      : null;
+
   const settingsRows = await client
     .insert(editionSettings)
     .values({
@@ -294,6 +306,7 @@ async function createEditionWithClient(
       registrationRequirements: {
         scoreboard_modules: [...DEFAULT_SCOREBOARD_MODULES],
         entries_locked_at: null,
+        tournament_starts_at: startsAtIso,
       },
     })
     .returning();

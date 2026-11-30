@@ -80,6 +80,7 @@ type EditionRow = {
   competitionName: string;
   registrationOpensAt: Date | null;
   registrationClosesAt: Date | null;
+  startsAt?: Date | null;
   rotationSeconds: number;
   scoreboardModules: ScoreboardSection[];
   scoreboardTheme: ThemeRecord;
@@ -266,6 +267,7 @@ async function findEditionFromDatabase(
   const rotationSeconds = normalizeRotationSeconds(row.rotationSeconds);
   const theme = normalizeThemeRecord(row.scoreboardTheme);
   const modules = extractScoreboardModules(row.registrationRequirements);
+  const startsAt = extractTournamentStartsAt(row.registrationRequirements);
 
   return {
     id: row.id,
@@ -279,6 +281,7 @@ async function findEditionFromDatabase(
     competitionName: row.competitionName,
     registrationOpensAt: row.registrationOpensAt,
     registrationClosesAt: row.registrationClosesAt,
+    startsAt,
     rotationSeconds,
     scoreboardModules: modules,
     scoreboardTheme: theme,
@@ -682,6 +685,7 @@ function mapEditionRowToDto(row: EditionRow): ScoreboardEdition {
     format: row.format as ScoreboardEdition["format"],
     timezone: row.timezone,
     publishedAt: row.publishedAt,
+    startsAt: row.startsAt ?? null,
     registrationWindow: {
       opensAt: row.registrationOpensAt,
       closesAt: row.registrationClosesAt,
@@ -693,6 +697,27 @@ function mapEditionRowToDto(row: EditionRow): ScoreboardEdition {
       backgroundImageUrl: row.scoreboardTheme.background_image_url,
     },
   };
+}
+
+function extractTournamentStartsAt(input: unknown): Date | null {
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    return null;
+  }
+
+  const record = input as Record<string, unknown>;
+  const value =
+    record.tournament_starts_at ??
+    record.tournamentStartsAt ??
+    record.starts_at ??
+    record.startsAt ??
+    null;
+
+  if (typeof value !== "string") {
+    return null;
+  }
+
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
 
 function normalizeThemeRecord(input: unknown): ThemeRecord {
