@@ -373,7 +373,7 @@ resource "aws_cloudfront_function" "edge_guard" {
 
 module "cdn" {
   source  = "terraform-aws-modules/cloudfront/aws"
-  version = "5.0.0"
+  version = "6.8.0"
 
   aliases         = distinct(compact(concat([var.app_domain], local.extra_domains)))
   enabled         = true
