@@ -92,7 +92,7 @@
     "tailwindcss": "^4.1.18",
     "tsx": "^4.21.0",
     "typescript": "^5",
-    "vite-tsconfig-paths": "^5.1.3",
+    "vite-tsconfig-paths": "^6.1.1",
     "vitest": "^4.1.12",
     "vitest-axe": "^0.1.0",
     "wait-on": "^9.0.3"
