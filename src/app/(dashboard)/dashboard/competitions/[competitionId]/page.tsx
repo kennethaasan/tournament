@@ -13,6 +13,7 @@ import {
 } from "@/ui/components/card";
 import { PageHero } from "@/ui/components/page-hero";
 import { CompetitionArchiveControls } from "./competition-archive-controls";
+import { CompetitionDescriptionCard } from "./competition-description-card";
 
 type PageProps = {
   params: Promise<{
@@ -71,6 +72,11 @@ export default async function CompetitionDetailPage({
             href={`/dashboard/competitions/${competition.id}/venues` as Route}
           >
             Arenaer
+          </Link>
+        </Button>
+        <Button asChild size="sm" variant="outline" className="rounded-full">
+          <Link href={`/competitions/${competition.slug}` as Route}>
+            Offentlig konkurranseside
           </Link>
         </Button>
         <Button asChild size="sm" variant="outline" className="rounded-full">
@@ -297,6 +303,12 @@ export default async function CompetitionDetailPage({
           )}
         </CardContent>
       </Card>
+
+      <CompetitionDescriptionCard
+        competitionId={competition.id}
+        competitionSlug={competition.slug}
+        initialDescription={competition.description}
+      />
 
       <CompetitionArchiveControls
         competitionId={competition.id}

@@ -373,6 +373,7 @@ export type EditionScoreboardSummary = {
     scoreboardModules: ScoreboardModule[];
     entriesLockedAt: Date | null;
     startsAt: Date | null;
+    rulesetNotes: string | null;
     scoreboardTheme: EditionScoreboardTheme;
   };
   highlight: {
@@ -389,6 +390,7 @@ type UpdateScoreboardSettingsInput = {
   scoreboardTheme?: ScoreboardThemeInput | null;
   entriesLocked?: boolean | null;
   startsAt?: Date | null;
+  rulesetNotes?: string | null;
 };
 
 type TriggerHighlightInput = {
@@ -446,6 +448,7 @@ export async function getEditionScoreboardSummary(
       scoreboardModules: modules,
       entriesLockedAt,
       startsAt,
+      rulesetNotes: settings.rulesetNotes ?? null,
       scoreboardTheme: mapThemeRecordToDto(themeRecord),
     },
     highlight: highlight
@@ -536,12 +539,20 @@ export async function updateEditionScoreboardSettings(
       startsAt,
     );
 
+    const rulesetNotes =
+      input.rulesetNotes === undefined
+        ? (settings.rulesetNotes ?? null)
+        : input.rulesetNotes && input.rulesetNotes.trim().length > 0
+          ? input.rulesetNotes.trim()
+          : null;
+
     await tx
       .update(editionSettings)
       .set({
         scoreboardRotationSeconds: rotationSeconds,
         scoreboardTheme: themeRecord,
         registrationRequirements,
+        rulesetNotes,
       })
       .where(eq(editionSettings.editionId, input.editionId));
 

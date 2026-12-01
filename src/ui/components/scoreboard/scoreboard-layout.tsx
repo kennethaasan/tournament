@@ -1,6 +1,8 @@
 "use client";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { Route } from "next";
+import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useScoreboardPoll } from "@/ui/hooks/useScoreboardPoll";
@@ -252,6 +254,26 @@ export function ScoreboardScreen({
                 status={connectionStatus}
                 lastUpdated={lastUpdated}
               />
+              {resolvedCompetitionSlug ? (
+                <div className="flex flex-wrap items-center gap-4 pt-1 text-xs font-medium text-white/85">
+                  <Link
+                    href={`/competitions/${resolvedCompetitionSlug}` as Route}
+                    className="underline-offset-4 hover:text-white hover:underline"
+                  >
+                    Om turneringen &amp; tidligere utgaver →
+                  </Link>
+                  {data.edition.hasRules && resolvedEditionSlug ? (
+                    <Link
+                      href={
+                        `/competitions/${resolvedCompetitionSlug}/${resolvedEditionSlug}/rules` as Route
+                      }
+                      className="underline-offset-4 hover:text-white hover:underline"
+                    >
+                      Kampregler / reglement →
+                    </Link>
+                  ) : null}
+                </div>
+              ) : null}
             </>
           )}
         </div>

@@ -44,6 +44,7 @@ export type PublicRegistrationInfo = {
     contact_phone: string | null;
     entries_locked_at: string | null;
     starts_at: string | null;
+    has_rules: boolean;
     registration_status: RegistrationStatus;
   };
 };
@@ -117,6 +118,7 @@ type EditionLookup = {
   };
   entriesLockedAt: Date | null;
   startsAt: Date | null;
+  hasRules: boolean;
 };
 
 function extractEntriesLockedAt(input: unknown): Date | null {
@@ -201,6 +203,7 @@ async function findPublishedEdition(
       contactEmail: editions.contactEmail,
       contactPhone: editions.contactPhone,
       registrationRequirements: editionSettings.registrationRequirements,
+      rulesetNotes: editionSettings.rulesetNotes,
     })
     .from(editions)
     .innerJoin(competitions, eq(competitions.id, editions.competitionId))
@@ -247,6 +250,7 @@ async function findPublishedEdition(
     },
     entriesLockedAt: extractEntriesLockedAt(row.registrationRequirements),
     startsAt: extractTournamentStartsAt(row.registrationRequirements),
+    hasRules: Boolean(row.rulesetNotes?.trim()),
   };
 }
 
@@ -290,6 +294,7 @@ export async function getPublicRegistrationInfo(options: {
       contact_phone: lookup.edition.contactPhone,
       entries_locked_at: lookup.entriesLockedAt?.toISOString() ?? null,
       starts_at: lookup.startsAt?.toISOString() ?? null,
+      has_rules: lookup.hasRules,
       registration_status: registrationStatus,
     },
   };

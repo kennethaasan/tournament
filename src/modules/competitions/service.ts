@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, desc, eq, isNotNull, ne } from "drizzle-orm";
 import { computeContrastRatio } from "@/lib/colors";
 import { createProblem } from "@/lib/errors/problem";
 import { type TransactionClient, withTransaction } from "@/server/db/client";
@@ -54,6 +54,7 @@ export type CreateEditionInput = {
   slug: string;
   format: EditionFormat;
   startsAt?: string | Date | null;
+  rulesetNotes?: string | null;
   registrationWindow: RegistrationWindowInput;
   scoreboardRotationSeconds?: number | null;
   scoreboardTheme?: ScoreboardThemeInput;
@@ -85,6 +86,11 @@ export type EditionCreationResult = {
 export type SetCompetitionArchivedStateInput = {
   competitionId: string;
   archived: boolean;
+};
+
+export type UpdateCompetitionInput = {
+  competitionId: string;
+  description?: string | null;
 };
 
 export async function createCompetition(
@@ -213,6 +219,53 @@ export async function setCompetitionArchivedState(
   });
 }
 
+export async function updateCompetition(
+  input: UpdateCompetitionInput,
+): Promise<Competition> {
+  return withTransaction(async (tx) => {
+    const competition = await tx.query.competitions.findFirst({
+      where: (table, { eq: eqHelper }) =>
+        eqHelper(table.id, input.competitionId),
+    });
+
+    if (!competition) {
+      throw createProblem({
+        type: "https://tournament.app/problems/competition-not-found",
+        title: "Competition not found",
+        status: 404,
+        detail: "The specified competition does not exist.",
+      });
+    }
+
+    const updates: Partial<typeof competitions.$inferInsert> = {};
+    if (input.description !== undefined) {
+      updates.description = normalizeOptionalText(input.description);
+    }
+
+    if (Object.keys(updates).length === 0) {
+      return competition;
+    }
+
+    const updatedRows = await tx
+      .update(competitions)
+      .set(updates)
+      .where(eq(competitions.id, input.competitionId))
+      .returning();
+
+    const updatedCompetition = updatedRows[0];
+    if (!updatedCompetition) {
+      throw createProblem({
+        type: "https://tournament.app/problems/competition-not-updated",
+        title: "Unable to update competition",
+        status: 500,
+        detail: "The competition could not be updated.",
+      });
+    }
+
+    return updatedCompetition;
+  });
+}
+
 async function createEditionWithClient(
   client: TransactionClient,
   input: CreateEditionInput,
@@ -297,6 +350,32 @@ async function createEditionWithClient(
       ? parsedStartsAt.toISOString()
       : null;
 
+  let resolvedRulesetNotes: string | null =
+    input.rulesetNotes !== undefined
+      ? normalizeOptionalText(input.rulesetNotes)
+      : null;
+
+  if (input.rulesetNotes === undefined) {
+    const previousEditionRules = await client
+      .select({ rulesetNotes: editionSettings.rulesetNotes })
+      .from(editions)
+      .innerJoin(editionSettings, eq(editionSettings.editionId, editions.id))
+      .where(
+        and(
+          eq(editions.competitionId, input.competitionId),
+          ne(editions.id, edition.id),
+          isNotNull(editionSettings.rulesetNotes),
+        ),
+      )
+      .orderBy(desc(editionSettings.updatedAt), desc(editions.createdAt))
+      .limit(1);
+
+    const inherited = previousEditionRules[0]?.rulesetNotes;
+    if (inherited && inherited.trim().length > 0) {
+      resolvedRulesetNotes = inherited;
+    }
+  }
+
   const settingsRows = await client
     .insert(editionSettings)
     .values({
@@ -308,6 +387,7 @@ async function createEditionWithClient(
         entries_locked_at: null,
         tournament_starts_at: startsAtIso,
       },
+      rulesetNotes: resolvedRulesetNotes,
     })
     .returning();
 
