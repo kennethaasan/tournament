@@ -158,6 +158,28 @@ export default async function PublicCompetitionPage({ params }: PageProps) {
                     </strong>
                   </span>
                 ) : null}
+                {activeEdition.contact_email ? (
+                  <span>
+                    Kontakt:{" "}
+                    <a
+                      href={`mailto:${activeEdition.contact_email}`}
+                      className="font-medium text-foreground underline-offset-4 hover:underline"
+                    >
+                      {activeEdition.contact_email}
+                    </a>
+                  </span>
+                ) : null}
+                {activeEdition.contact_phone ? (
+                  <span>
+                    Telefon:{" "}
+                    <a
+                      href={`tel:${activeEdition.contact_phone}`}
+                      className="font-medium text-foreground underline-offset-4 hover:underline"
+                    >
+                      {activeEdition.contact_phone}
+                    </a>
+                  </span>
+                ) : null}
               </div>
               <div className="flex flex-wrap gap-3">
                 {activeEdition.status === "published" &&
@@ -206,7 +228,57 @@ export default async function PublicCompetitionPage({ params }: PageProps) {
             </CardHeader>
             <CardContent>
               <div className="prose prose-slate max-w-none dark:prose-invert prose-headings:scroll-mt-20 prose-a:text-primary">
-                <Markdown>{competition.description}</Markdown>
+                <Markdown
+                  components={{
+                    img: ({ src, alt }) => {
+                      const imageSrc = typeof src === "string" ? src : "";
+                      if (!imageSrc) {
+                        return null;
+                      }
+                      return (
+                        <a
+                          href={imageSrc}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="group my-3 block overflow-hidden rounded-xl border border-border/70 bg-muted/30 no-underline transition hover:border-primary/60 hover:shadow-md"
+                        >
+                          {/* biome-ignore lint/performance/noImgElement: Dynamic Markdown archive images use native img with lazy loading */}
+                          <img
+                            src={imageSrc}
+                            alt={alt ?? ""}
+                            loading="lazy"
+                            className="m-0 max-h-[28rem] w-full object-contain bg-background/60"
+                          />
+                          <span className="flex items-center justify-between gap-2 border-t border-border/60 bg-card/80 px-3 py-2 text-xs text-muted-foreground">
+                            <span className="font-medium text-foreground">
+                              {alt || "Bilde"}
+                            </span>
+                            <span className="shrink-0 text-primary group-hover:underline">
+                              Åpne i full størrelse ↗
+                            </span>
+                          </span>
+                        </a>
+                      );
+                    },
+                    a: ({ href, children, ...rest }) => {
+                      const isExternal =
+                        typeof href === "string" && /^https?:\/\//i.test(href);
+                      return (
+                        <a
+                          href={href}
+                          {...(isExternal
+                            ? { target: "_blank", rel: "noopener noreferrer" }
+                            : {})}
+                          {...rest}
+                        >
+                          {children}
+                        </a>
+                      );
+                    },
+                  }}
+                >
+                  {competition.description}
+                </Markdown>
               </div>
             </CardContent>
           </Card>
@@ -282,6 +354,14 @@ export default async function PublicCompetitionPage({ params }: PageProps) {
                         {edition.approved_team_count > 0 ? (
                           <span className="block">
                             {edition.approved_team_count} godkjente lag
+                            {(edition.registered_team_count ?? 0) >
+                            edition.approved_team_count
+                              ? ` (${edition.registered_team_count} påmeldte totalt)`
+                              : ""}
+                          </span>
+                        ) : (edition.registered_team_count ?? 0) > 0 ? (
+                          <span className="block">
+                            {edition.registered_team_count} påmeldte lag
                           </span>
                         ) : null}
                       </CardDescription>

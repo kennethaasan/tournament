@@ -15,7 +15,10 @@ export function extractMarkdownSummary(
     .map((line) => line.trim())
     .filter(
       (line) =>
-        line.length > 0 && !line.startsWith("#") && !/^[-*_]{3,}$/.test(line),
+        line.length > 0 &&
+        !line.startsWith("#") &&
+        !/^[-*_]{3,}$/.test(line) &&
+        !/^!\[[^\]]*\]\([^)]*\)$/.test(line),
     );
 
   const firstParagraph = lines[0];

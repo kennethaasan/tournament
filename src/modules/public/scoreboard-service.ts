@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray } from "drizzle-orm";
 import { createProblem } from "@/lib/errors/problem";
 import {
   buildBracketRoundMap,
@@ -97,6 +97,7 @@ type ThemeRecord = {
 type EntryRow = {
   id: string;
   name: string;
+  status?: string | null;
 };
 
 type MatchRow = {
@@ -199,6 +200,9 @@ export async function getPublicScoreboard(
   const entryList = Array.from(entryMap.values()).map((entry) => ({
     id: entry.id,
     name: entry.name,
+    ...(entry.status === "approved" || entry.status === "pending"
+      ? { status: entry.status as "approved" | "pending" }
+      : {}),
   }));
 
   return {
@@ -297,10 +301,17 @@ async function listEntriesFromDatabase(editionId: string) {
     .select({
       id: entriesTable.id,
       name: teams.name,
+      status: entriesTable.status,
     })
     .from(entriesTable)
     .innerJoin(teams, eq(entriesTable.teamId, teams.id))
-    .where(eq(entriesTable.editionId, editionId));
+    .where(
+      and(
+        eq(entriesTable.editionId, editionId),
+        inArray(entriesTable.status, ["approved", "pending"]),
+      ),
+    )
+    .orderBy(asc(teams.name));
 }
 
 async function listMatchesFromDatabase(editionId: string) {

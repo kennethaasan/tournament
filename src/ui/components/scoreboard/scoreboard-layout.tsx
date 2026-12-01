@@ -229,6 +229,7 @@ export function ScoreboardScreen({
                 <ConnectionStatusIndicator
                   status={connectionStatus}
                   lastUpdated={lastUpdated}
+                  timeZone={data.edition.timezone || "Europe/Oslo"}
                 />
               </div>
             </>
@@ -253,6 +254,7 @@ export function ScoreboardScreen({
               <ConnectionStatusIndicator
                 status={connectionStatus}
                 lastUpdated={lastUpdated}
+                timeZone={data.edition.timezone || "Europe/Oslo"}
               />
               {resolvedCompetitionSlug ? (
                 <div className="flex flex-wrap items-center gap-4 pt-1 text-xs font-medium text-white/85">

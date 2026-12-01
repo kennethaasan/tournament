@@ -62,30 +62,37 @@ export function formatMatchScore(match: ScoreboardMatch): string {
   return `${homeTotal} – ${awayTotal}${markerLabel}${penaltyLabel}`;
 }
 
-export function formatDateOnly(date: Date): string {
+export function formatDateOnly(date: Date, timeZone = "Europe/Oslo"): string {
   return new Intl.DateTimeFormat("nb-NO", {
     dateStyle: "medium",
+    timeZone,
   }).format(date);
 }
 
-export function formatKickoff(date: Date): string {
+export function formatKickoff(date: Date, timeZone = "Europe/Oslo"): string {
   return new Intl.DateTimeFormat("nb-NO", {
     dateStyle: "medium",
     timeStyle: "short",
+    timeZone,
   }).format(date);
 }
 
-export function formatKickoffTime(date: Date): string {
+export function formatKickoffTime(
+  date: Date,
+  timeZone = "Europe/Oslo",
+): string {
   return new Intl.DateTimeFormat("nb-NO", {
     timeStyle: "short",
+    timeZone,
   }).format(date);
 }
 
-export function formatTimestamp(date: Date): string {
+export function formatTimestamp(date: Date, timeZone = "Europe/Oslo"): string {
   return new Intl.DateTimeFormat("nb-NO", {
     hour: "2-digit",
     minute: "2-digit",
     second: "2-digit",
+    timeZone,
   }).format(date);
 }
 

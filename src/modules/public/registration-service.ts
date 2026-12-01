@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { APIError } from "better-auth";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { createProblem } from "@/lib/errors/problem";
 import { logger } from "@/lib/logger/powertools";
@@ -47,6 +47,12 @@ export type PublicRegistrationInfo = {
     has_rules: boolean;
     registration_status: RegistrationStatus;
   };
+  entries: Array<{
+    id: string;
+    team_name: string;
+    status: "pending" | "approved";
+    submitted_at: string | null;
+  }>;
 };
 
 export type PublicRegistrationInput = {
@@ -277,6 +283,23 @@ export async function getPublicRegistrationInfo(options: {
     now: options.now,
   });
 
+  const registeredRows = await db
+    .select({
+      id: entries.id,
+      teamName: teams.name,
+      status: entries.status,
+      submittedAt: entries.submittedAt,
+    })
+    .from(entries)
+    .innerJoin(teams, eq(teams.id, entries.teamId))
+    .where(
+      and(
+        eq(entries.editionId, lookup.edition.id),
+        inArray(entries.status, ["approved", "pending"]),
+      ),
+    )
+    .orderBy(asc(teams.name));
+
   return {
     competition: lookup.competition,
     edition: {
@@ -297,6 +320,12 @@ export async function getPublicRegistrationInfo(options: {
       has_rules: lookup.hasRules,
       registration_status: registrationStatus,
     },
+    entries: registeredRows.map((entry) => ({
+      id: entry.id,
+      team_name: entry.teamName,
+      status: entry.status === "approved" ? "approved" : "pending",
+      submitted_at: entry.submittedAt?.toISOString() ?? null,
+    })),
   };
 }
 
