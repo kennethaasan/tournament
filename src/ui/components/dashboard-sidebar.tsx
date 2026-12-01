@@ -180,7 +180,7 @@ export function DashboardSidebar({ sections }: DashboardSidebarProps) {
   return (
     <aside className="hidden w-64 shrink-0 flex-col border-r border-border bg-card/60 lg:sticky lg:top-16 lg:flex lg:h-[calc(100dvh-4rem)]">
       <div className="flex-1 space-y-6 overflow-y-auto px-4 py-6">
-        {hasContext && (
+        {(context?.competition || context?.edition) && (
           <div className="space-y-3">
             <p className="px-2 text-xs font-semibold text-muted-foreground">
               Aktiv kontekst
