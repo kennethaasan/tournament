@@ -71,13 +71,10 @@ test.describe("Organizer onboarding", () => {
     ];
 
     for (const shortcut of shortcuts) {
-      const card = page
-        .getByRole("heading", { name: new RegExp(shortcut.title, "i") })
-        .locator("..");
-      await expect(card.getByRole("link", { name: /Åpne/i })).toHaveAttribute(
-        "href",
-        shortcut.href,
-      );
+      const link = page.getByRole("link", {
+        name: new RegExp(shortcut.title, "i"),
+      });
+      await expect(link.first()).toHaveAttribute("href", shortcut.href);
     }
   });
 });

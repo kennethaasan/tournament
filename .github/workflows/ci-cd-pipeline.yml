@@ -169,10 +169,20 @@ jobs:
         run: npm run test:e2e
 
       - name: Upload Playwright report
+        if: always()
         uses: actions/upload-artifact@v7
         with:
           name: playwright-report
           path: reports/playwright/
+          retention-days: 30
+
+      - name: Upload UI screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ui-screenshots
+          path: test-results/ui-screenshots/
+          if-no-files-found: ignore
           retention-days: 30
 
       - name: Dependency Review

@@ -313,26 +313,66 @@ export function ScoreboardControl({ editionId }: ScoreboardControlProps) {
 
             <form onSubmit={handleSettingsSubmit} className="space-y-6">
               <div className="grid gap-6 md:grid-cols-2">
-                <div className="space-y-2">
-                  <label
-                    htmlFor="rotation-seconds"
-                    className="text-sm font-medium text-foreground"
-                  >
-                    Rotasjonstakt (sekunder)
-                  </label>
-                  <input
-                    id="rotation-seconds"
-                    type="number"
-                    min={2}
-                    value={rotationSeconds}
-                    onChange={(event) => setRotationSeconds(event.target.value)}
-                    required
-                    className="w-full rounded border border-border px-3 py-2 text-sm shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    Scoreboarden roterer mellom seksjoner raskere verdier er
-                    ikke tillatt enn 2 sekunder.
-                  </p>
+                <div className="space-y-6">
+                  <div className="space-y-2">
+                    <label
+                      htmlFor="rotation-seconds"
+                      className="text-sm font-medium text-foreground"
+                    >
+                      Rotasjonstakt (sekunder)
+                    </label>
+                    <input
+                      id="rotation-seconds"
+                      type="number"
+                      min={2}
+                      value={rotationSeconds}
+                      onChange={(event) =>
+                        setRotationSeconds(event.target.value)
+                      }
+                      required
+                      className="min-h-10 w-full rounded-lg border border-input bg-card px-3 py-2 text-sm shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Hvor ofte storskjermen roterer mellom seksjoner. Minste
+                      tillatte verdi er 2 sekunder.
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <p className="text-sm font-medium text-foreground">
+                      Aktiv highlight
+                    </p>
+                    <div className="rounded-lg border border-border bg-card/60 px-3 py-3 text-sm text-foreground">
+                      {activeHighlight ? (
+                        <div className="space-y-2">
+                          <p className="font-medium">
+                            {activeHighlight.message}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            Utløper om ca. {highlightCountdown ?? 0} sekunder
+                            (kl.{" "}
+                            {new Date(
+                              activeHighlight.expires_at,
+                            ).toLocaleTimeString("nb-NO")}
+                            ).
+                          </p>
+                          <button
+                            type="button"
+                            onClick={handleHighlightClear}
+                            disabled={isSubmittingHighlight}
+                            className="inline-flex items-center justify-center rounded-md border border-destructive/30 px-3 py-1.5 text-xs font-medium text-destructive transition hover:border-destructive/60 hover:bg-destructive/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-destructive disabled:cursor-not-allowed disabled:opacity-60"
+                          >
+                            Fjern highlight
+                          </button>
+                        </div>
+                      ) : (
+                        <p className="text-xs text-muted-foreground">
+                          Ingen aktiv highlight. Bruk skjemaet nedenfor for å
+                          vise en melding på storskjermen.
+                        </p>
+                      )}
+                    </div>
+                  </div>
                 </div>
 
                 <div className="space-y-2">
@@ -364,39 +404,6 @@ export function ScoreboardControl({ editionId }: ScoreboardControlProps) {
                   <p className="text-xs text-muted-foreground">
                     Velg hvilke seksjoner som skal rotere på storskjermen.
                   </p>
-                </div>
-
-                <div className="space-y-2">
-                  <p className="text-sm font-medium text-foreground">
-                    Aktiv highlight
-                  </p>
-                  <div className="rounded-lg border border-border bg-card/60 px-3 py-3 text-sm text-foreground">
-                    {activeHighlight ? (
-                      <div className="space-y-1">
-                        <p className="font-medium">{activeHighlight.message}</p>
-                        <p className="text-xs text-muted-foreground">
-                          Utløper om ca. {highlightCountdown ?? 0} sekunder (kl.{" "}
-                          {new Date(
-                            activeHighlight.expires_at,
-                          ).toLocaleTimeString("no-NO")}
-                          ).
-                        </p>
-                        <button
-                          type="button"
-                          onClick={handleHighlightClear}
-                          disabled={isSubmittingHighlight}
-                          className="inline-flex items-center justify-center rounded-md border border-destructive/30 px-3 py-1.5 text-xs font-medium text-destructive transition hover:border-destructive/60 hover:bg-destructive/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-destructive disabled:cursor-not-allowed disabled:opacity-60"
-                        >
-                          Fjern highlight
-                        </button>
-                      </div>
-                    ) : (
-                      <p className="text-xs text-muted-foreground">
-                        Ingen aktiv highlight. Bruk skjemaet nedenfor for å vise
-                        en melding på storskjermen.
-                      </p>
-                    )}
-                  </div>
                 </div>
               </div>
 
@@ -464,7 +471,7 @@ export function ScoreboardControl({ editionId }: ScoreboardControlProps) {
                   maxLength={160}
                   rows={3}
                   required
-                  className="w-full rounded border border-border px-3 py-2 text-sm shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+                  className="w-full rounded-lg border border-input bg-card px-3 py-2 text-sm shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
                 />
                 <p className="text-xs text-muted-foreground">
                   Maks 160 tegn. Vises umiddelbart på scoreboarden.
@@ -489,7 +496,7 @@ export function ScoreboardControl({ editionId }: ScoreboardControlProps) {
                       setHighlightDuration(event.target.value)
                     }
                     required
-                    className="w-full rounded border border-border px-3 py-2 text-sm shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+                    className="w-full rounded-lg border border-input bg-card px-3 py-2 text-sm shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
                   />
                   <p className="text-xs text-muted-foreground">
                     Standard er 30 sekunder. Maks 10 minutter.

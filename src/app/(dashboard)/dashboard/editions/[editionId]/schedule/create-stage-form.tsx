@@ -162,7 +162,7 @@ export function CreateStageForm({
                   <FormControl>
                     <select
                       {...field}
-                      className="w-full rounded border border-border px-3 py-2 text-sm shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+                      className="min-h-10 w-full rounded-lg border border-input bg-card px-3.5 py-2 text-sm text-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
                     >
                       <option value="group">Gruppespill</option>
                       <option value="knockout">Sluttspill</option>
@@ -202,7 +202,7 @@ export function CreateStageForm({
                       name={`groups.${index}.code`}
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel className="text-xs uppercase text-muted-foreground">
+                          <FormLabel className="text-sm font-medium text-foreground">
                             Kode
                           </FormLabel>
                           <FormControl>
@@ -224,7 +224,7 @@ export function CreateStageForm({
                       name={`groups.${index}.name`}
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel className="text-xs uppercase text-muted-foreground">
+                          <FormLabel className="text-sm font-medium text-foreground">
                             Navn (valgfritt)
                           </FormLabel>
                           <FormControl>

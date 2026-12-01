@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ScoreboardMatch } from "@/ui/components/scoreboard/scoreboard-ui-types";
 import {
+  buildCompetitionGradient,
   compareMatchesDefault,
   computeMatchStats,
   deriveOverlayMessage,
@@ -595,5 +596,20 @@ describe("computeMatchStats", () => {
     expect(stats.totalMatches).toBe(2);
     expect(stats.completedMatches).toBe(1);
     expect(stats.totalGoals).toBe(3);
+  });
+});
+
+describe("buildCompetitionGradient", () => {
+  it("preserves two-tone gradient when secondary color is dark or saturated", () => {
+    expect(buildCompetitionGradient("#ff0000", "#0000ff")).toBe(
+      "linear-gradient(135deg, #ff0000 0%, #0000ff 100%)",
+    );
+  });
+
+  it("anchors dark backdrop in primary color when secondary color is light foreground text", () => {
+    const result = buildCompetitionGradient("#0B1F3A", "#F2F4FF");
+    expect(result).toContain("radial-gradient");
+    expect(result).toContain("#0B1F3A");
+    expect(result).not.toContain("#F2F4FF 100%");
   });
 });

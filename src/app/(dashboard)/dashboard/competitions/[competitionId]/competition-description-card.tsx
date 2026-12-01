@@ -67,7 +67,7 @@ export function CompetitionDescriptionCard({
   }
 
   return (
-    <Card className="border-border/70 bg-card/70">
+    <Card className="border-border bg-card">
       <CardHeader className="flex flex-row items-start justify-between gap-4">
         <div>
           <CardTitle className="text-lg text-foreground">
@@ -105,7 +105,7 @@ export function CompetitionDescriptionCard({
                 onChange={(event) => setDescription(event.target.value)}
                 placeholder="Skriv informasjon om turneringen, arena, praktisk info og tidligere vinnere i Markdown..."
                 disabled={isSaving}
-                className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 font-mono text-sm shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex w-full rounded-lg border border-input bg-card px-3 py-2 font-mono text-sm shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
               />
             </div>
             {errorMessage ? (

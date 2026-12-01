@@ -1,176 +1,171 @@
-import Link from "next/link";
-import { Badge } from "@/ui/components/badge";
-import { Button } from "@/ui/components/button";
 import {
-  Card,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/ui/components/card";
+  ArrowRight,
+  CalendarClock,
+  MonitorPlay,
+  ShieldCheck,
+  Users,
+} from "lucide-react";
+import Link from "next/link";
+import { Button } from "@/ui/components/button";
+import { LandingScoreboardPreview } from "@/ui/components/landing-scoreboard-preview";
 import { NavigationGrid } from "@/ui/components/navigation-links";
 import { SiteNavbar } from "@/ui/components/site-navbar";
+
+const FEATURES = [
+  {
+    icon: CalendarClock,
+    title: "Kampoppsett uten regneark",
+    description:
+      "Generer terminlister automatisk for gruppespill og utslagsrunder. Arenaer, tider og sluttspillplassholdere holdes synkronisert når noe flyttes.",
+  },
+  {
+    icon: MonitorPlay,
+    title: "Storskjerm i klubbens egne farger",
+    description:
+      "Publikumsvisningen roterer mellom kamper, tabeller og toppscorere automatisk, med egne profilfarger og sesongtemaer som juletema for julecup.",
+  },
+  {
+    icon: Users,
+    title: "Selvbetjent lagledelse og påmelding",
+    description:
+      "Lagledere melder på lag, oppdaterer spillertropper og tildeler draktnummer selv. Arrangører godkjenner med ett klikk.",
+  },
+  {
+    icon: ShieldCheck,
+    title: "Trygg drift fra sidelinja",
+    description:
+      "Før mål, kort og resultater direkte fra mobilen med rollebasert tilgangsstyring og full revisjonslogg på alle endringer.",
+  },
+];
 
 export default function LandingPage() {
   return (
     <div className="page-shell min-h-screen">
-      <SiteNavbar />
+      <SiteNavbar layout="hero" />
 
-      <main className="page-padding">
-        <div className="grid-overlay absolute inset-0" aria-hidden />
-
-        {/* Hero Section */}
-        <section className="relative overflow-hidden rounded-3xl border border-border/70 bg-gradient-to-br from-primary/10 via-transparent to-transparent p-8 shadow-2xl sm:p-12">
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(255,255,255,0.12),transparent_35%),radial-gradient(circle_at_90%_0%,rgba(95,224,193,0.14),transparent_30%)]" />
-          <div className="relative flex flex-col gap-6 text-left">
-            <div className="flex flex-wrap items-center gap-3">
-              <Badge variant="accent" className="uppercase tracking-[0.28em]">
-                Turneringsadmin
-              </Badge>
-              <Badge variant="outline" className="rounded-full font-medium">
-                For arrangører og lagledere
-              </Badge>
+      <main>
+        {/* Full-bleed Nordic Floodlight Hero */}
+        <section className="hero-pitch-bg relative -mt-14 pt-20 pb-16 text-white sm:-mt-16 sm:pt-24 sm:pb-20">
+          <div className="mx-auto max-w-[1440px] px-4 sm:px-6">
+            <div className="mx-auto max-w-4xl text-center">
+              <h1 className="font-display text-[clamp(1.85rem,1rem+3.8vw,4.5rem)] font-bold leading-[1.02] tracking-[-0.03em] text-white">
+                Gjør turneringshverdagen enklere
+              </h1>
+              <p className="mx-auto mt-5 max-w-[54ch] text-base leading-relaxed text-blue-100/90 sm:text-lg">
+                Planlegg kampoppsett, før resultater fra sidelinja og vis live
+                tabeller på storskjerm i én samlet plattform.
+              </p>
+              <div className="mt-7 flex justify-center">
+                <Button
+                  asChild
+                  size="lg"
+                  className="bg-white text-[#0b1936] hover:bg-blue-50"
+                >
+                  <Link href="/dashboard">
+                    <span>Kom i gang</span>
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                </Button>
+              </div>
             </div>
-            <h1 className="max-w-3xl text-balance text-4xl font-semibold leading-tight text-foreground sm:text-6xl">
-              Gjør turneringshverdagen enklere
-            </h1>
-            <p className="max-w-2xl text-lg text-muted-foreground sm:text-xl">
-              En komplett plattform for planlegging og gjennomføring av
-              fotballturneringer. Fra påmelding og kampoppsett til live
-              resultater på storskjerm.
+
+            {/* Wide interactive scoreboard stage visible above/across the fold */}
+            <div className="mx-auto mt-10 max-w-5xl sm:mt-12">
+              <LandingScoreboardPreview />
+            </div>
+          </div>
+        </section>
+
+        {/* Editorial Capabilities Band (structured with dividers, not boxed card cages) */}
+        <section className="mx-auto max-w-[1440px] px-4 py-20 sm:px-6 sm:py-24">
+          <div className="max-w-2xl space-y-3">
+            <h2 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+              Bygget for tempoet på kampdag
+            </h2>
+            <p className="max-w-[60ch] text-base text-muted-foreground">
+              Fra første påmelding til siste finale blåses av har arrangører,
+              dommere, lagledere og publikum alltid oppdaterte tall.
             </p>
-            <div className="flex flex-wrap gap-4 pt-2">
-              <Button asChild size="lg">
-                <Link href="/dashboard">Kom i gang</Link>
-              </Button>
-              <Button
-                asChild
-                variant="ghost"
-                size="lg"
-                className="border border-border/80"
-              >
-                <Link href="/hjelp">Les brukerveiledning</Link>
-              </Button>
-            </div>
+          </div>
+
+          <div className="mt-12 grid gap-x-10 gap-y-10 border-t border-border pt-10 md:grid-cols-2">
+            {FEATURES.map((feature) => {
+              const Icon = feature.icon;
+              return (
+                <div key={feature.title} className="flex items-start gap-4">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-accent text-primary">
+                    <Icon className="h-5 w-5" aria-hidden="true" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <h3 className="text-base font-semibold text-foreground">
+                      {feature.title}
+                    </h3>
+                    <p className="max-w-[55ch] text-base leading-relaxed text-muted-foreground">
+                      {feature.description}
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </section>
 
-        {/* Product Explanation Section (Based on Help Page) */}
-        <section className="mt-16 grid gap-8 md:grid-cols-2 lg:grid-cols-3">
-          <Card className="border-border/70 bg-card/70">
-            <CardHeader>
-              <div className="mb-2 text-2xl">📋</div>
-              <CardTitle>Alt på ett sted</CardTitle>
-              <CardDescription className="text-base">
-                Administrer alle deler av turneringen fra ett dashboard. Full
-                kontroll over konkurranser, utgaver, arenaer og tilganger for
-                hele teamet ditt.
-              </CardDescription>
-            </CardHeader>
-          </Card>
-
-          <Card className="border-border/70 bg-card/70">
-            <CardHeader>
-              <div className="mb-2 text-2xl">⚡</div>
-              <CardTitle>Smarte kampoppsett</CardTitle>
-              <CardDescription className="text-base">
-                Generer terminlister automatisk for både gruppespill og
-                utslagsrunder. Systemet håndterer baner, tider og plassholdere
-                for sluttspill.
-              </CardDescription>
-            </CardHeader>
-          </Card>
-
-          <Card className="border-border/70 bg-card/70">
-            <CardHeader>
-              <div className="mb-2 text-2xl">🏆</div>
-              <CardTitle>Scoreboard for publikum</CardTitle>
-              <CardDescription className="text-base">
-                Gi publikum en profesjonell opplevelse med et live scoreboard
-                som roterer mellom kamper, tabeller og toppscorere automatisk.
-              </CardDescription>
-            </CardHeader>
-          </Card>
-
-          <Card className="border-border/70 bg-card/70">
-            <CardHeader>
-              <div className="mb-2 text-2xl">👥</div>
-              <CardTitle>Lagledelse</CardTitle>
-              <CardDescription className="text-base">
-                Lagledere kan selv administrere sine lag og spillertropper.
-                Enkel påmelding og oversikt over egne kamper gjennom hele
-                turneringen.
-              </CardDescription>
-            </CardHeader>
-          </Card>
-
-          <Card className="border-border/70 bg-card/70">
-            <CardHeader>
-              <div className="mb-2 text-2xl">📱</div>
-              <CardTitle>Resultater i lomma</CardTitle>
-              <CardDescription className="text-base">
-                Både administrasjon og publikumsvisning fungerer like godt på
-                mobil som på desktop. Før resultater direkte fra sidelinja.
-              </CardDescription>
-            </CardHeader>
-          </Card>
-
-          <Card className="border-border/70 bg-card/70">
-            <CardHeader>
-              <div className="mb-2 text-2xl">🔒</div>
-              <CardTitle>Trygg forvaltning</CardTitle>
-              <CardDescription className="text-base">
-                Innebygd revisjonshistorikk og rollebasert tilgangsstyring
-                sørger for at du alltid har kontroll på hvem som har gjort hva.
-              </CardDescription>
-            </CardHeader>
-          </Card>
+        {/* Direct Tool Shortcuts */}
+        <section className="border-t border-border bg-muted/40 py-20">
+          <div className="mx-auto max-w-[1440px] space-y-8 px-4 sm:px-6">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+              <div className="space-y-2">
+                <h2 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+                  Gå direkte til verktøyene
+                </h2>
+                <p className="max-w-[60ch] text-base text-muted-foreground">
+                  Hopp rett inn i riktig del av systemet basert på rollen din.
+                </p>
+              </div>
+              <Button asChild variant="outline" className="w-fit">
+                <Link href="/dashboard">
+                  <span>Gå til hoveddashboard</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </Button>
+            </div>
+            <NavigationGrid />
+          </div>
         </section>
 
-        {/* Navigation Section */}
-        <section className="mt-20 space-y-6">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <div className="space-y-1">
-              <p className="text-xs font-bold uppercase tracking-[0.24em] text-primary">
-                Hurtigstart
-              </p>
-              <h2 className="text-3xl font-semibold text-foreground">
-                Gå direkte til verktøyene
+        {/* Documentation / Support Band */}
+        <section className="border-t border-border py-20">
+          <div className="mx-auto flex max-w-[1440px] flex-col items-start justify-between gap-6 px-4 sm:flex-row sm:items-center sm:px-6">
+            <div className="space-y-2">
+              <h2 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+                Trenger du hjelp?
               </h2>
-              <p className="max-w-2xl text-muted-foreground">
-                Trenger du å hoppe rett til en spesifikk del av systemet? Her er
-                snarveier til de viktigste funksjonene for din rolle.
+              <p className="max-w-[60ch] text-base text-muted-foreground">
+                Brukerveiledningen tar deg gjennom alt fra din første turnering
+                til kampoppsett, resultater og storskjerm.
               </p>
             </div>
-            <Button asChild variant="outline" className="w-fit px-6">
-              <Link href="/dashboard">Gå til hoveddashboard →</Link>
-            </Button>
-          </div>
-          <NavigationGrid />
-        </section>
-
-        {/* Support Section */}
-        <section className="mt-20 rounded-3xl border border-border/60 bg-card/40 p-8 sm:p-12 text-center">
-          <h2 className="text-3xl font-semibold text-foreground">
-            Trenger du hjelp?
-          </h2>
-          <p className="mx-auto mt-4 max-w-2xl text-muted-foreground">
-            Vi har laget en omfattende brukerveiledning som tar deg gjennom alt
-            fra din første turnering til avansert resultathåndtering.
-          </p>
-          <div className="mt-8">
-            <Button asChild size="lg" variant="secondary" className="px-10">
-              <Link href="/hjelp">Se brukerveiledning</Link>
+            <Button asChild size="lg" variant="secondary">
+              <Link href="/hjelp">Les brukerveiledning</Link>
             </Button>
           </div>
         </section>
       </main>
 
-      <footer className="mt-20 border-t border-border/60 bg-background/80 py-12">
-        <div className="mx-auto max-w-6xl px-4 text-center text-sm text-muted-foreground">
+      <footer className="border-t border-border bg-card py-10">
+        <div className="mx-auto flex max-w-[1440px] flex-col items-center justify-between gap-4 px-4 text-sm text-muted-foreground sm:flex-row sm:px-6">
           <p>
-            &copy; {new Date().getFullYear()} Turneringsadmin · Profesjonell
-            turneringsadministrasjon for moderne idrett.
+            &copy; {new Date().getFullYear()} Turneringsadmin.
+            Turneringsadministrasjon for moderne fotball.
           </p>
+          <div className="flex items-center gap-6">
+            <Link
+              href="/hjelp"
+              className="hover:text-foreground hover:underline"
+            >
+              Se brukerveiledning
+            </Link>
+          </div>
         </div>
       </footer>
     </div>

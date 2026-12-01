@@ -301,12 +301,12 @@ export function ResultsDashboard({ editionId }: { editionId: string }) {
         </div>
       ) : (
         <>
-          <section className="rounded-2xl border border-border/60 bg-card/70 p-3 shadow-sm sm:p-4">
-            <div className="grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7">
-              <div className="col-span-2 space-y-1.5 sm:space-y-2 md:col-span-3 lg:col-span-2 xl:col-span-2">
+          <section className="rounded-xl border border-border bg-card p-4">
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7">
+              <div className="col-span-2 space-y-1.5 md:col-span-3 lg:col-span-2 xl:col-span-2">
                 <label
                   htmlFor="match-search"
-                  className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+                  className="text-sm font-medium text-foreground"
                 >
                   Søk
                 </label>
@@ -320,13 +320,13 @@ export function ResultsDashboard({ editionId }: { editionId: string }) {
                     }))
                   }
                   placeholder="Lag, kode, runde..."
-                  className="w-full rounded border border-border px-3 py-2 text-sm shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+                  className="min-h-10 w-full rounded-lg border border-input bg-card px-3 py-2 text-sm text-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
                 />
               </div>
-              <div className="space-y-1.5 sm:space-y-2">
+              <div className="space-y-1.5">
                 <label
                   htmlFor="match-status"
-                  className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+                  className="text-sm font-medium text-foreground"
                 >
                   Status
                 </label>
@@ -339,7 +339,7 @@ export function ResultsDashboard({ editionId }: { editionId: string }) {
                       status: event.target.value as MatchStatus | "all",
                     }))
                   }
-                  className="w-full rounded border border-border bg-background px-2 py-2 text-sm shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 sm:px-3"
+                  className="min-h-10 w-full rounded-lg border border-input bg-card px-2.5 py-2 text-sm text-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30 sm:px-3"
                 >
                   <option value="all">Alle</option>
                   <option value="scheduled">Planlagt</option>
@@ -348,10 +348,10 @@ export function ResultsDashboard({ editionId }: { editionId: string }) {
                   <option value="disputed">Tvist</option>
                 </select>
               </div>
-              <div className="space-y-1.5 sm:space-y-2">
+              <div className="space-y-1.5">
                 <label
                   htmlFor="match-round"
-                  className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+                  className="text-sm font-medium text-foreground"
                 >
                   Runde
                 </label>
@@ -364,7 +364,7 @@ export function ResultsDashboard({ editionId }: { editionId: string }) {
                       roundLabel: event.target.value,
                     }))
                   }
-                  className="w-full rounded border border-border bg-background px-2 py-2 text-sm shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 sm:px-3"
+                  className="min-h-10 w-full rounded-lg border border-input bg-card px-2.5 py-2 text-sm text-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30 sm:px-3"
                 >
                   <option value="all">Alle</option>
                   {roundOptions.map((label) => (
@@ -374,10 +374,10 @@ export function ResultsDashboard({ editionId }: { editionId: string }) {
                   ))}
                 </select>
               </div>
-              <div className="space-y-1.5 sm:space-y-2">
+              <div className="space-y-1.5">
                 <label
                   htmlFor="match-group"
-                  className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+                  className="text-sm font-medium text-foreground"
                 >
                   Gruppe
                 </label>
@@ -390,7 +390,7 @@ export function ResultsDashboard({ editionId }: { editionId: string }) {
                       groupCode: event.target.value,
                     }))
                   }
-                  className="w-full rounded border border-border bg-background px-2 py-2 text-sm shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 sm:px-3"
+                  className="min-h-10 w-full rounded-lg border border-input bg-card px-2.5 py-2 text-sm text-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30 sm:px-3"
                 >
                   <option value="all">Alle</option>
                   {groupOptions.map((code) => (
@@ -400,10 +400,10 @@ export function ResultsDashboard({ editionId }: { editionId: string }) {
                   ))}
                 </select>
               </div>
-              <div className="space-y-1.5 sm:space-y-2">
+              <div className="space-y-1.5">
                 <label
                   htmlFor="match-venue"
-                  className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+                  className="text-sm font-medium text-foreground"
                 >
                   Arena
                 </label>
@@ -416,7 +416,7 @@ export function ResultsDashboard({ editionId }: { editionId: string }) {
                       venueId: event.target.value,
                     }))
                   }
-                  className="w-full rounded border border-border bg-background px-2 py-2 text-sm shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 sm:px-3"
+                  className="min-h-10 w-full rounded-lg border border-input bg-card px-2.5 py-2 text-sm text-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30 sm:px-3"
                 >
                   <option value="all">Alle</option>
                   {venues.map((venue) => (
@@ -426,10 +426,10 @@ export function ResultsDashboard({ editionId }: { editionId: string }) {
                   ))}
                 </select>
               </div>
-              <div className="space-y-1.5 sm:space-y-2">
+              <div className="space-y-1.5">
                 <label
                   htmlFor="match-team"
-                  className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+                  className="text-sm font-medium text-foreground"
                 >
                   Lag
                 </label>
@@ -442,7 +442,7 @@ export function ResultsDashboard({ editionId }: { editionId: string }) {
                       teamId: event.target.value,
                     }))
                   }
-                  className="w-full rounded border border-border bg-background px-2 py-2 text-sm shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 sm:px-3"
+                  className="min-h-10 w-full rounded-lg border border-input bg-card px-2.5 py-2 text-sm text-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30 sm:px-3"
                 >
                   <option value="all">Alle</option>
                   {teamOptions.map((team) => (

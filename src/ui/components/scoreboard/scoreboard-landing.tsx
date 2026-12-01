@@ -27,6 +27,7 @@ import {
   compareMatchesDefault,
   computeMatchStats,
   formatKickoff,
+  formatKickoffTime,
   formatMatchScore,
   isLiveMatch,
 } from "./scoreboard-utils";
@@ -77,9 +78,7 @@ function CollapsibleSection({
           />
         </svg>
       </button>
-      {isOpen ? (
-        <div className="scoreboard-animate-slide-down">{children}</div>
-      ) : null}
+      {isOpen ? <div>{children}</div> : null}
     </section>
   );
 }
@@ -178,11 +177,15 @@ function FilterBar({
           onChange={(e) =>
             onSortOptionChange(e.target.value as MatchSortOption)
           }
-          className="rounded-lg border border-white/20 bg-white/5 px-3 py-1.5 text-xs font-medium text-white outline-none focus:ring-2 focus:ring-white/20"
+          className="rounded-lg border border-white/25 bg-black/25 px-3 py-1.5 text-xs font-medium text-white outline-none focus:ring-2 focus:ring-white/30"
           aria-label="Sorter etter"
         >
           {sortOptions.map((option) => (
-            <option key={option.value} value={option.value}>
+            <option
+              key={option.value}
+              value={option.value}
+              className="bg-slate-900 text-white"
+            >
               Sorter: {option.label}
             </option>
           ))}
@@ -284,11 +287,9 @@ export function LandingLayout({
 
       {/* Highlight Banner */}
       {hasHighlight && overlayText ? (
-        <div className="rounded-xl border border-white/30 bg-white/15 px-6 py-4 text-sm text-white/90 backdrop-blur">
-          <p className="text-xs uppercase tracking-[0.2em] text-white/60">
-            Høydepunkt
-          </p>
-          <p className="text-lg font-semibold">{overlayText}</p>
+        <div className="rounded-xl border border-white/30 bg-white/15 px-5 py-4 text-sm text-white backdrop-blur">
+          <p className="text-sm font-medium text-white/80">Høydepunkt</p>
+          <p className="mt-0.5 text-lg font-semibold">{overlayText}</p>
         </div>
       ) : null}
 
@@ -420,15 +421,17 @@ function RegisteredTeamsContent({
           className="flex items-center justify-between gap-2 rounded-lg border border-white/15 bg-white/5 px-3.5 py-2 text-sm text-white"
         >
           <span className="truncate font-medium">
-            <span className="mr-2 text-xs text-white/50">{index + 1}.</span>
+            <span className="mr-2 text-xs text-white/65 tabular-nums">
+              {index + 1}.
+            </span>
             {entry.name}
           </span>
           {entry.status ? (
             <span
-              className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-medium ${
+              className={`shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-medium ${
                 entry.status === "approved"
                   ? "border-emerald-400/40 bg-emerald-400/15 text-emerald-200"
-                  : "border-white/25 bg-white/10 text-white/75"
+                  : "border-white/25 bg-white/10 text-white/80"
               }`}
             >
               {entry.status === "approved" ? "Godkjent" : "Påmeldt"}
@@ -451,12 +454,12 @@ function StatCard({ label, value, highlight = false }: StatCardProps) {
     <div
       className={`rounded-xl border p-4 text-center backdrop-blur ${
         highlight
-          ? "border-red-500/30 bg-red-500/10"
+          ? "border-red-500/40 bg-red-500/15"
           : "border-white/20 bg-white/5"
       }`}
     >
-      <p className="text-2xl font-bold tabular-nums">{value}</p>
-      <p className="text-xs uppercase tracking-wide text-white/60">{label}</p>
+      <p className="font-display text-2xl font-bold tabular-nums">{value}</p>
+      <p className="mt-0.5 text-sm font-medium text-white/80">{label}</p>
     </div>
   );
 }
@@ -478,7 +481,7 @@ function MatchSection({
 }: MatchSectionProps) {
   return (
     <section className="rounded-xl border border-white/20 bg-white/5 p-5 shadow-xl backdrop-blur">
-      <h2 className="mb-4 text-lg font-semibold uppercase tracking-wide text-white">
+      <h2 className="mb-4 font-display text-lg font-semibold text-white">
         {title}
       </h2>
 
@@ -507,15 +510,15 @@ function MatchSection({
                 }`}
                 aria-current={isLive ? "true" : undefined}
               >
-                <header className="mb-2 flex items-center justify-between gap-2">
+                <header className="mb-2 flex flex-wrap items-center justify-between gap-2">
                   <StatusBadge status={match.status} />
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     {showCountdown && match.status === "scheduled" ? (
                       <CountdownBadge targetDate={match.kickoffAt} />
                     ) : null}
                     <time
                       dateTime={match.kickoffAt.toISOString()}
-                      className="text-xs text-white/60"
+                      className="whitespace-nowrap text-xs text-white/75 tabular-nums"
                     >
                       {formatKickoff(match.kickoffAt)}
                     </time>
@@ -570,16 +573,26 @@ function ScheduleTable({ matches, entryNames }: ScheduleTableProps) {
 
   return (
     <div className="overflow-x-auto">
-      <Table className="min-w-full">
+      <Table className="w-full">
         <TableHead>
           <TableHeadRow>
-            <TableHeaderCell>Tidspunkt</TableHeaderCell>
-            <TableHeaderCell>Kamp</TableHeaderCell>
-            <TableHeaderCell>Hjemmelag</TableHeaderCell>
-            <TableHeaderCell>Bortelag</TableHeaderCell>
-            <TableHeaderCell>Arena</TableHeaderCell>
-            <TableHeaderCell align="center">Resultat</TableHeaderCell>
-            <TableHeaderCell>Status</TableHeaderCell>
+            <TableHeaderCell className="px-3 sm:px-4">Tid</TableHeaderCell>
+            <TableHeaderCell className="hidden md:table-cell">
+              Kamp
+            </TableHeaderCell>
+            <TableHeaderCell className="px-2 sm:px-4">
+              Hjemmelag
+            </TableHeaderCell>
+            <TableHeaderCell className="px-2 sm:px-4">Bortelag</TableHeaderCell>
+            <TableHeaderCell className="hidden lg:table-cell">
+              Arena
+            </TableHeaderCell>
+            <TableHeaderCell align="center" className="px-2 sm:px-4">
+              Res.
+            </TableHeaderCell>
+            <TableHeaderCell className="hidden px-2 sm:table-cell sm:px-4">
+              Status
+            </TableHeaderCell>
           </TableHeadRow>
         </TableHead>
         <TableBody>
@@ -587,32 +600,37 @@ function ScheduleTable({ matches, entryNames }: ScheduleTableProps) {
             const isLive = isLiveMatch(match.status);
             return (
               <TableRow key={match.id} highlight={isLive} current={isLive}>
-                <TableCell muted className="text-xs">
-                  {formatKickoff(match.kickoffAt)}
+                <TableCell muted className="px-3 text-xs sm:px-4">
+                  <span className="hidden sm:inline">
+                    {formatKickoff(match.kickoffAt)}
+                  </span>
+                  <span className="sm:hidden tabular-nums">
+                    {formatKickoffTime(match.kickoffAt)}
+                  </span>
                 </TableCell>
-                <TableCell muted className="text-xs">
+                <TableCell muted className="hidden text-xs md:table-cell">
                   {match.code ?? match.groupCode ?? "—"}
                 </TableCell>
-                <TableCell>
+                <TableCell className="px-2 sm:px-4">
                   {match.home.entryId
                     ? (entryNames.get(match.home.entryId) ?? match.home.name)
                     : match.home.name}
                 </TableCell>
-                <TableCell>
+                <TableCell className="px-2 sm:px-4">
                   {match.away.entryId
                     ? (entryNames.get(match.away.entryId) ?? match.away.name)
                     : match.away.name}
                 </TableCell>
-                <TableCell muted className="text-xs">
+                <TableCell muted className="hidden text-xs lg:table-cell">
                   {match.venueName ?? "Ikke satt"}
                 </TableCell>
                 <TableCell
                   align="center"
-                  className="font-semibold tabular-nums"
+                  className="whitespace-nowrap px-2 font-semibold tabular-nums sm:px-4"
                 >
                   {formatMatchScore(match) || "—"}
                 </TableCell>
-                <TableCell>
+                <TableCell className="hidden px-2 sm:table-cell sm:px-4">
                   <StatusBadge status={match.status} compact />
                 </TableCell>
               </TableRow>
@@ -646,27 +664,39 @@ function StandingsTableContent({
       <Table>
         <TableHead>
           <TableHeadRow>
-            <TableHeaderCell className="px-5">#</TableHeaderCell>
-            <TableHeaderCell className="px-5">Lag</TableHeaderCell>
-            <TableHeaderCell align="center" className="px-3">
+            <TableHeaderCell className="px-3 sm:px-5">#</TableHeaderCell>
+            <TableHeaderCell className="px-2 sm:px-5">Lag</TableHeaderCell>
+            <TableHeaderCell align="center" className="px-2 sm:px-3">
               K
             </TableHeaderCell>
-            <TableHeaderCell align="center" className="px-3">
+            <TableHeaderCell
+              align="center"
+              className="hidden px-3 sm:table-cell"
+            >
               V
             </TableHeaderCell>
-            <TableHeaderCell align="center" className="px-3">
+            <TableHeaderCell
+              align="center"
+              className="hidden px-3 sm:table-cell"
+            >
               U
             </TableHeaderCell>
-            <TableHeaderCell align="center" className="px-3">
+            <TableHeaderCell
+              align="center"
+              className="hidden px-3 sm:table-cell"
+            >
               T
             </TableHeaderCell>
-            <TableHeaderCell align="center" className="px-3">
+            <TableHeaderCell
+              align="center"
+              className="hidden px-3 md:table-cell"
+            >
               Mål
             </TableHeaderCell>
-            <TableHeaderCell align="center" className="px-3">
+            <TableHeaderCell align="center" className="px-2 sm:px-3">
               +/-
             </TableHeaderCell>
-            <TableHeaderCell align="center" className="px-3">
+            <TableHeaderCell align="center" className="px-3 sm:px-4">
               P
             </TableHeaderCell>
           </TableHeadRow>
@@ -674,33 +704,33 @@ function StandingsTableContent({
         <TableBody>
           {standings.map((row, index) => (
             <TableRow key={row.entryId} index={index}>
-              <TableCell className="px-5 font-semibold">
+              <TableCell className="px-3 font-semibold sm:px-5">
                 {row.position}
               </TableCell>
-              <TableCell className="px-5">
+              <TableCell className="px-2 font-medium sm:px-5">
                 {entryNames.get(row.entryId) ?? row.entryId}
               </TableCell>
-              <TableCell align="center" className="px-3">
+              <TableCell align="center" className="px-2 sm:px-3">
                 {row.played}
               </TableCell>
-              <TableCell align="center" className="px-3">
+              <TableCell align="center" className="hidden px-3 sm:table-cell">
                 {row.won}
               </TableCell>
-              <TableCell align="center" className="px-3">
+              <TableCell align="center" className="hidden px-3 sm:table-cell">
                 {row.drawn}
               </TableCell>
-              <TableCell align="center" className="px-3">
+              <TableCell align="center" className="hidden px-3 sm:table-cell">
                 {row.lost}
               </TableCell>
-              <TableCell align="center" className="px-3">
+              <TableCell align="center" className="hidden px-3 md:table-cell">
                 {row.goalsFor} – {row.goalsAgainst}
               </TableCell>
-              <TableCell align="center" className="px-3">
+              <TableCell align="center" className="px-2 sm:px-3">
                 {row.goalDifference > 0
                   ? `+${row.goalDifference}`
                   : row.goalDifference}
               </TableCell>
-              <TableCell align="center" className="px-3 font-semibold">
+              <TableCell align="center" className="px-3 font-semibold sm:px-4">
                 {row.points}
               </TableCell>
             </TableRow>

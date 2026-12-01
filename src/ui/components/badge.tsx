@@ -4,13 +4,18 @@ import type * as React from "react";
 import { cn } from "@/lib/utils/cn";
 
 const badgeVariants = cva(
-  "inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold uppercase tracking-wide transition-colors",
+  "inline-flex items-center gap-1.5 rounded-md border px-2.5 py-0.5 text-sm font-medium leading-tight transition-colors duration-150",
   {
     variants: {
       variant: {
         default: "border-border bg-secondary text-secondary-foreground",
-        outline: "border-border/70 text-foreground",
-        accent: "border-transparent bg-primary/10 text-primary",
+        outline: "border-border bg-transparent text-foreground",
+        accent: "border-primary/25 bg-accent text-accent-foreground",
+        success:
+          "border-emerald-600/30 bg-emerald-600/10 text-emerald-800 dark:border-emerald-400/30 dark:bg-emerald-400/10 dark:text-emerald-300",
+        warning:
+          "border-amber-600/30 bg-amber-500/10 text-amber-900 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-300",
+        destructive: "border-destructive/30 bg-destructive/10 text-destructive",
       },
     },
     defaultVariants: {

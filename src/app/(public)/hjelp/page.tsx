@@ -637,24 +637,23 @@ Kontakt support eller opprett en sak i GitHub-repositoryet.
 export default function HelpPage() {
   return (
     <main className="page-shell">
-      <div className="page-padding">
+      <div className="page-padding max-w-5xl">
         <PageHero
-          eyebrow="Dokumentasjon"
           title="Brukerveiledning"
-          description="Komplett veiledning for å bruke turneringsplattformen. Lær hvordan du oppretter konkurranser, administrerer kamper, registrerer resultater og mer."
+          description="Komplett veiledning for å opprette konkurranser, administrere kamper, registrere resultater og sette opp scoreboard."
         />
 
-        <article className="prose prose-slate dark:prose-invert mt-12 max-w-none prose-headings:scroll-mt-20 prose-h2:mt-12 prose-h2:border-b prose-h2:border-border/40 prose-h2:pb-4 prose-h2:text-2xl prose-h2:font-bold prose-h3:mt-8 prose-h3:text-xl prose-h3:font-semibold prose-h4:mt-6 prose-h4:text-lg prose-h4:font-medium prose-p:text-muted-foreground prose-a:text-primary prose-a:no-underline hover:prose-a:underline prose-strong:text-foreground prose-code:rounded prose-code:bg-muted prose-code:px-1.5 prose-code:py-0.5 prose-code:text-sm prose-code:font-normal prose-code:text-foreground prose-code:before:content-none prose-code:after:content-none prose-pre:bg-muted prose-pre:text-foreground prose-blockquote:border-l-primary prose-blockquote:bg-primary/5 prose-blockquote:py-1 prose-blockquote:not-italic prose-table:text-sm prose-th:bg-muted/50 prose-th:px-4 prose-th:py-2 prose-th:text-left prose-th:font-semibold prose-td:px-4 prose-td:py-2 prose-td:border-t prose-td:border-border/40 prose-li:text-muted-foreground prose-ol:text-muted-foreground prose-ul:text-muted-foreground">
+        <article className="prose prose-slate dark:prose-invert mt-10 max-w-[68ch] prose-headings:font-display prose-headings:scroll-mt-20 prose-h2:mt-12 prose-h2:border-b prose-h2:border-border prose-h2:pb-3 prose-h2:text-2xl prose-h2:font-bold prose-h3:mt-8 prose-h3:text-lg prose-h3:font-semibold prose-p:text-base prose-p:text-muted-foreground prose-a:text-primary prose-a:no-underline hover:prose-a:underline prose-strong:text-foreground prose-code:rounded prose-code:bg-muted prose-code:px-1.5 prose-code:py-0.5 prose-code:text-sm prose-code:font-normal prose-code:text-foreground prose-code:before:content-none prose-code:after:content-none prose-pre:bg-muted prose-pre:text-foreground prose-blockquote:border-l-primary prose-blockquote:bg-accent/50 prose-blockquote:py-1 prose-blockquote:not-italic prose-table:text-sm prose-th:bg-muted prose-th:px-4 prose-th:py-2 prose-th:text-left prose-th:font-semibold prose-td:border-t prose-td:border-border prose-td:px-4 prose-td:py-2 prose-li:text-base prose-li:text-muted-foreground prose-ol:text-muted-foreground prose-ul:text-muted-foreground">
           <Markdown>{guideContent}</Markdown>
         </article>
 
-        <footer className="mt-16 border-t border-border/40 pt-8 text-center text-sm text-muted-foreground">
+        <footer className="mt-16 border-t border-border pt-8 text-sm text-muted-foreground">
           <p>
             Har du spørsmål eller trenger hjelp? Kontakt din
             konkurranseadministrator eller{" "}
             <a
               href="https://github.com/kennethaasan/tournament/issues"
-              className="text-primary hover:underline"
+              className="font-medium text-primary hover:underline"
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -662,7 +661,6 @@ export default function HelpPage() {
             </a>
             .
           </p>
-          <p className="mt-2">Sist oppdatert: Januar 2026</p>
         </footer>
       </div>
     </main>

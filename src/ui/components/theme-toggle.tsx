@@ -5,6 +5,12 @@ import { useTheme } from "next-themes";
 import * as React from "react";
 import { Button } from "@/ui/components/button";
 
+const THEME_LABELS: Record<string, string> = {
+  light: "Lys",
+  dark: "Mørk",
+  system: "System",
+};
+
 export function ThemeToggle() {
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = React.useState(false);
@@ -15,9 +21,8 @@ export function ThemeToggle() {
 
   if (!mounted) {
     return (
-      <Button variant="ghost" size="icon" disabled>
-        <Sun className="h-[1.2rem] w-[1.2rem]" />
-        <span className="sr-only">Loading theme</span>
+      <Button variant="ghost" size="icon" disabled aria-label="Laster tema">
+        <Sun className="h-[1.15rem] w-[1.15rem]" aria-hidden="true" />
       </Button>
     );
   }
@@ -29,16 +34,20 @@ export function ThemeToggle() {
   };
 
   const Icon = theme === "dark" ? Moon : theme === "light" ? Sun : Laptop;
+  const currentLabel = THEME_LABELS[theme ?? "system"] ?? "System";
 
   return (
     <Button
       variant="ghost"
       size="icon"
       onClick={cycleTheme}
-      title={`Current theme: ${theme}`}
+      title={`Fargetema: ${currentLabel}`}
+      aria-label={`Bytt fargetema (nå: ${currentLabel})`}
     >
-      <Icon className="h-[1.2rem] w-[1.2rem] transition-all" />
-      <span className="sr-only">Toggle theme</span>
+      <Icon
+        className="h-[1.15rem] w-[1.15rem] transition-transform duration-150"
+        aria-hidden="true"
+      />
     </Button>
   );
 }

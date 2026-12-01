@@ -114,16 +114,14 @@ export default async function PublicCompetitionPage({ params }: PageProps) {
   return (
     <main className="page-shell">
       <div className="page-padding mx-auto max-w-5xl space-y-10">
-        <header className="space-y-4 rounded-3xl border border-border/70 bg-gradient-to-br from-primary/10 via-card/80 to-card/60 p-8 shadow-lg sm:p-10">
+        <header className="space-y-4 rounded-2xl border border-border bg-card p-6 sm:p-8">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="accent" className="uppercase tracking-[0.2em]">
-              Turnering
-            </Badge>
-            <Badge variant="outline">
+            <Badge variant="accent">Turnering</Badge>
+            <Badge variant="outline" className="tabular-nums">
               {editions.length} {editions.length === 1 ? "utgave" : "utgaver"}
             </Badge>
           </div>
-          <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-5xl">
+          <h1 className="font-display text-3xl font-bold tracking-tight text-foreground sm:text-5xl">
             {competition.name}
           </h1>
           {activeEdition ? (
@@ -220,14 +218,14 @@ export default async function PublicCompetitionPage({ params }: PageProps) {
         </header>
 
         {competition.description ? (
-          <Card className="border-border/70 bg-card/80">
+          <Card className="border-border bg-card">
             <CardHeader>
-              <CardTitle className="text-xl text-foreground">
+              <CardTitle className="font-display text-xl text-foreground">
                 Om turneringen og historikk
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="prose prose-slate max-w-none dark:prose-invert prose-headings:scroll-mt-20 prose-a:text-primary">
+              <div className="prose prose-slate max-w-none dark:prose-invert prose-headings:font-display prose-headings:scroll-mt-20 prose-a:text-primary">
                 <Markdown
                   components={{
                     img: ({ src, alt }) => {
@@ -240,16 +238,16 @@ export default async function PublicCompetitionPage({ params }: PageProps) {
                           href={imageSrc}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="group my-3 block overflow-hidden rounded-xl border border-border/70 bg-muted/30 no-underline transition hover:border-primary/60 hover:shadow-md"
+                          className="group my-3 block overflow-hidden rounded-xl border border-border bg-muted/40 no-underline transition-colors duration-150 hover:border-primary/60"
                         >
                           {/* biome-ignore lint/performance/noImgElement: Dynamic Markdown archive images use native img with lazy loading */}
                           <img
                             src={imageSrc}
                             alt={alt ?? ""}
                             loading="lazy"
-                            className="m-0 max-h-[28rem] w-full object-contain bg-background/60"
+                            className="m-0 max-h-[28rem] w-full bg-background/60 object-contain"
                           />
-                          <span className="flex items-center justify-between gap-2 border-t border-border/60 bg-card/80 px-3 py-2 text-xs text-muted-foreground">
+                          <span className="flex items-center justify-between gap-2 border-t border-border bg-card px-3 py-2 text-xs text-muted-foreground">
                             <span className="font-medium text-foreground">
                               {alt || "Bilde"}
                             </span>
@@ -286,7 +284,7 @@ export default async function PublicCompetitionPage({ params }: PageProps) {
 
         <section className="space-y-4">
           <div className="space-y-1">
-            <h2 className="text-2xl font-bold text-foreground">
+            <h2 className="font-display text-2xl font-bold tracking-tight text-foreground">
               Utgaver og tidligere turneringer
             </h2>
             <p className="text-sm text-muted-foreground">
@@ -296,7 +294,7 @@ export default async function PublicCompetitionPage({ params }: PageProps) {
           </div>
 
           {editions.length === 0 ? (
-            <Card className="border-border/70 bg-card/70">
+            <Card className="border-border bg-card">
               <CardContent className="py-8 text-center text-sm text-muted-foreground">
                 Ingen publiserte utgaver er tilgjengelige ennå.
               </CardContent>
@@ -315,7 +313,7 @@ export default async function PublicCompetitionPage({ params }: PageProps) {
                 return (
                   <Card
                     key={edition.id}
-                    className="flex flex-col justify-between border-border/70 bg-card/80"
+                    className="flex flex-col justify-between border-border bg-card"
                   >
                     <CardHeader className="space-y-2">
                       <div className="flex flex-wrap items-center gap-2">
@@ -334,18 +332,13 @@ export default async function PublicCompetitionPage({ params }: PageProps) {
                           {FORMAT_LABELS[edition.format]}
                         </Badge>
                         {isOpen ? (
-                          <Badge
-                            variant="default"
-                            className="border-emerald-600/30 bg-emerald-600 text-white"
-                          >
-                            Påmelding åpen
-                          </Badge>
+                          <Badge variant="success">Påmelding åpen</Badge>
                         ) : null}
                       </div>
-                      <CardTitle className="text-lg text-foreground">
+                      <CardTitle className="font-display text-lg text-foreground">
                         {edition.label}
                       </CardTitle>
-                      <CardDescription className="space-y-1">
+                      <CardDescription className="space-y-1 tabular-nums">
                         {startsAtLabel ? (
                           <span className="block">
                             Turneringsstart: {startsAtLabel}

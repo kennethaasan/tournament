@@ -113,50 +113,47 @@ export function EditionTeamsDashboard({
           Ingen lag er registrert for denne utgaven ennå.
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
           {entries.map((item) => {
             const entry = item.entry;
             return (
               <article
                 key={entry.id}
-                className="rounded-2xl border border-border/70 bg-card/70 p-6 shadow-sm"
+                className="p-5 transition-colors hover:bg-muted/30"
               >
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                  <div className="space-y-2">
-                    <div>
-                      <p className="text-xs font-semibold uppercase tracking-wide text-primary">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <p className="text-base font-semibold text-foreground">
                         {item.team.name}
                       </p>
-                      <p className="text-xs text-muted-foreground">
-                        {item.team.slug}
-                      </p>
+                      <Badge variant={statusVariant(entry.status)}>
+                        {statusLabel(entry.status)}
+                      </Badge>
                     </div>
-                    <div className="text-xs text-muted-foreground">
-                      Påmelding:{" "}
+                    <p className="tabular-nums text-sm text-muted-foreground">
+                      {item.team.slug} · Påmelding:{" "}
                       {entry.submitted_at
-                        ? new Date(entry.submitted_at).toLocaleString("no-NB")
+                        ? new Date(entry.submitted_at).toLocaleString("nb-NO")
                         : "Ikke registrert"}
-                    </div>
+                    </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant={statusVariant(entry.status)}>
-                      {statusLabel(entry.status)}
-                    </Badge>
-                    <Link
-                      href={`/dashboard/teams/${item.team.id}/roster`}
-                      className="rounded-full border border-border/70 px-4 py-2 text-xs font-semibold text-foreground transition hover:bg-primary/10"
-                    >
-                      Stall
-                    </Link>
-                    <Link
-                      href={
-                        /* biome-ignore lint/suspicious/noExplicitAny: typed routes are too strict for dynamic paths */
-                        `/dashboard/editions/${editionId}/teams/${item.team.id}/squad` as any
-                      }
-                      className="rounded-full border border-border/70 px-4 py-2 text-xs font-semibold text-foreground transition hover:bg-primary/10"
-                    >
-                      Tropp
-                    </Link>
+                    <Button asChild size="sm" variant="outline">
+                      <Link href={`/dashboard/teams/${item.team.id}/roster`}>
+                        Stall
+                      </Link>
+                    </Button>
+                    <Button asChild size="sm" variant="outline">
+                      <Link
+                        href={
+                          /* biome-ignore lint/suspicious/noExplicitAny: typed routes are too strict for dynamic paths */
+                          `/dashboard/editions/${editionId}/teams/${item.team.id}/squad` as any
+                        }
+                      >
+                        Tropp
+                      </Link>
+                    </Button>
                   </div>
                 </div>
               </article>

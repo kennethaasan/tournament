@@ -374,7 +374,7 @@ export function GenerateMatchesForm({
                     name={`groupEntries.${index}.entries`}
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                        <FormLabel className="text-sm font-medium text-foreground">
                           Gruppe {group.code}
                         </FormLabel>
                         <FormControl>
@@ -382,7 +382,7 @@ export function GenerateMatchesForm({
                             {...field}
                             placeholder="entry-id-1, entry-id-2"
                             rows={3}
-                            className="w-full rounded border border-border px-3 py-2 text-sm shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+                            className="w-full rounded-lg border border-input bg-card px-3 py-2 text-sm shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
                           />
                         </FormControl>
                         <FormMessage />

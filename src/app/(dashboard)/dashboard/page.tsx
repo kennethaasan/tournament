@@ -1,3 +1,4 @@
+import { ArrowRight } from "lucide-react";
 import type { Route } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
@@ -8,6 +9,7 @@ import {
 } from "@/modules/admin/service";
 import { getSessionFromHeaders, userHasRole } from "@/server/auth";
 import { Badge } from "@/ui/components/badge";
+import { Button } from "@/ui/components/button";
 import {
   Card,
   CardContent,
@@ -56,17 +58,17 @@ export default async function DashboardHomePage() {
         : "Administrator";
 
   return (
-    <div className="space-y-12">
+    <div className="space-y-10">
       <PageHero
         eyebrow={`Dashboard · ${roleLabel}`}
         title="Oversikt og snarveier"
-        description="Samle oppgaver, invitasjoner og globale verktøy i én visning. Bruk snarveiene under for å komme raskt til riktig skjerm."
+        description="Samle oppgaver, invitasjoner og turneringsverktøy på ett sted."
         actionLabel={primaryAction.label}
         actionHref={primaryAction.href as Route}
       />
 
       {!hasAnyRole ? (
-        <Card className="border-primary/30 bg-primary/5">
+        <Card className="border-primary/30 bg-accent/40">
           <CardHeader className="space-y-2">
             <CardTitle className="text-lg text-foreground">
               Velkommen! Opprett din første konkurranse.
@@ -77,12 +79,11 @@ export default async function DashboardHomePage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Link
-              href="/dashboard/competitions/new"
-              className="inline-flex items-center justify-center rounded-full bg-primary px-5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-primary/90"
-            >
-              Opprett konkurranse
-            </Link>
+            <Button asChild size="sm">
+              <Link href="/dashboard/competitions/new">
+                Opprett konkurranse
+              </Link>
+            </Button>
           </CardContent>
         </Card>
       ) : null}
@@ -90,33 +91,37 @@ export default async function DashboardHomePage() {
       {managedTeams.length > 0 && (
         <section className="space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-xl font-bold text-foreground">Mine lag</h2>
-            <Badge variant="outline">{managedTeams.length}</Badge>
+            <h2 className="font-display text-xl font-bold text-foreground">
+              Mine lag
+            </h2>
+            <span className="tabular-nums text-sm font-medium text-muted-foreground">
+              {managedTeams.length} lag
+            </span>
           </div>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {managedTeams.map((team) => (
-              <Card
-                key={team.id}
-                className="border-border/70 bg-card/70 text-card-foreground shadow-sm"
-              >
-                <CardHeader>
-                  <CardTitle className="text-base">{team.name}</CardTitle>
+              <Card key={team.id}>
+                <CardHeader className="pb-3">
+                  <CardTitle>{team.name}</CardTitle>
                   <CardDescription>{team.slug}</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <Link
                     href={`/dashboard/teams/${team.id}/roster` as Route}
-                    className="flex items-center justify-between rounded-xl border border-border/60 bg-background/50 px-3 py-2 text-xs font-semibold transition hover:bg-primary/5"
+                    className="flex items-center justify-between rounded-lg border border-border bg-muted/40 px-3.5 py-2 text-sm font-medium text-foreground transition-colors hover:border-primary/40 hover:bg-accent/50"
                   >
-                    <span>Gå til Stall</span>
-                    <span className="text-primary">→</span>
+                    <span>Gå til stall</span>
+                    <ArrowRight
+                      className="h-4 w-4 text-primary"
+                      aria-hidden="true"
+                    />
                   </Link>
                   {team.entries.length > 0 && (
-                    <div className="space-y-2">
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                        Aktive Påmeldinger
+                    <div className="space-y-2 border-t border-border pt-3">
+                      <p className="text-sm font-medium text-muted-foreground">
+                        Aktive påmeldinger
                       </p>
-                      <div className="space-y-2">
+                      <div className="divide-y divide-border">
                         {team.entries.map((entry) => (
                           <Link
                             key={entry.id}
@@ -124,20 +129,17 @@ export default async function DashboardHomePage() {
                               /* biome-ignore lint/suspicious/noExplicitAny: typed routes are too strict for dynamic paths */
                               `/dashboard/editions/${entry.editionId}/teams/${team.id}/squad` as any
                             }
-                            className="group flex items-center justify-between rounded-lg border border-border/40 px-3 py-2 text-xs transition hover:bg-primary/5"
+                            className="group flex items-center justify-between gap-2 py-2 text-sm transition-colors hover:text-primary"
                           >
                             <div className="min-w-0 flex-1">
-                              <p className="truncate font-medium text-foreground">
+                              <p className="truncate font-medium text-foreground group-hover:text-primary">
                                 {entry.competitionName}
                               </p>
-                              <p className="text-[10px] text-muted-foreground">
+                              <p className="text-sm text-muted-foreground">
                                 {entry.editionLabel}
                               </p>
                             </div>
-                            <Badge
-                              variant="outline"
-                              className="ml-2 scale-90 opacity-70 group-hover:opacity-100"
-                            >
+                            <Badge variant="outline">
                               {translateEntryStatus(entry.status)}
                             </Badge>
                           </Link>
@@ -155,28 +157,30 @@ export default async function DashboardHomePage() {
       {managedCompetitions.length > 0 && (
         <section className="space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-xl font-bold text-foreground">
+            <h2 className="font-display text-xl font-bold text-foreground">
               Mine konkurranser
             </h2>
-            <Badge variant="outline">{managedCompetitions.length}</Badge>
+            <span className="tabular-nums text-sm font-medium text-muted-foreground">
+              {managedCompetitions.length} totalt
+            </span>
           </div>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {managedCompetitions.map((comp) => (
-              <Card
-                key={comp.id}
-                className="border-border/70 bg-card/70 text-card-foreground shadow-sm"
-              >
-                <CardHeader>
-                  <CardTitle className="text-base">{comp.name}</CardTitle>
+              <Card key={comp.id}>
+                <CardHeader className="pb-3">
+                  <CardTitle>{comp.name}</CardTitle>
                   <CardDescription>{comp.slug}</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <Link
                     href={`/dashboard/competitions/${comp.id}` as Route}
-                    className="flex items-center justify-between rounded-xl border border-border/60 bg-background/50 px-3 py-2 text-xs font-semibold transition hover:bg-primary/5"
+                    className="flex items-center justify-between rounded-lg border border-border bg-muted/40 px-3.5 py-2 text-sm font-medium text-foreground transition-colors hover:border-primary/40 hover:bg-accent/50"
                   >
                     <span>Administrer konkurranse</span>
-                    <span className="text-primary">→</span>
+                    <ArrowRight
+                      className="h-4 w-4 text-primary"
+                      aria-hidden="true"
+                    />
                   </Link>
                 </CardContent>
               </Card>
@@ -185,45 +189,42 @@ export default async function DashboardHomePage() {
         </section>
       )}
 
-      <div className="space-y-4">
-        <h2 className="text-xl font-bold text-foreground">Snarveier</h2>
-        <div className="grid gap-4 md:grid-cols-2">
+      <section className="space-y-4">
+        <h2 className="font-display text-xl font-bold text-foreground">
+          Snarveier
+        </h2>
+        <div className="grid gap-6 md:grid-cols-2">
           {sections.map((section) => (
-            <Card
-              key={section.label}
-              className="border-border/70 bg-card/70 text-card-foreground shadow-sm"
-            >
-              <CardHeader className="space-y-3">
-                <Badge
-                  variant="outline"
-                  className="w-fit uppercase tracking-[0.2em]"
-                >
-                  {section.label}
-                </Badge>
-                <CardTitle className="text-lg text-foreground">
-                  {section.label}
-                </CardTitle>
+            <Card key={section.label}>
+              <CardHeader className="border-b border-border pb-4">
+                <CardTitle>{section.label}</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-2 text-sm text-muted-foreground">
+              <CardContent className="divide-y divide-border pt-0">
                 {section.links.map((link) => (
                   <Link
                     key={link.href}
                     href={link.href as Route}
-                    className="flex flex-col gap-1 rounded-xl border border-border/60 px-3 py-2 transition hover:border-primary/50 hover:bg-primary/10"
+                    className="group flex items-center justify-between gap-4 py-3.5 transition-colors hover:text-primary"
                   >
-                    <span className="font-semibold text-foreground">
-                      {link.label}
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                      {link.description}
-                    </span>
+                    <div className="min-w-0 space-y-0.5">
+                      <div className="text-sm font-semibold text-foreground group-hover:text-primary">
+                        {link.label}
+                      </div>
+                      <div className="text-sm text-muted-foreground">
+                        {link.description}
+                      </div>
+                    </div>
+                    <ArrowRight
+                      className="h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-primary"
+                      aria-hidden="true"
+                    />
                   </Link>
                 ))}
               </CardContent>
             </Card>
           ))}
         </div>
-      </div>
+      </section>
     </div>
   );
 }

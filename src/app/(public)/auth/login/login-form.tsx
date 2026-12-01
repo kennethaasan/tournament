@@ -1,11 +1,11 @@
 "use client";
 
+import { AlertCircle } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { signIn } from "@/lib/auth-client";
 import { getSafeCallbackUrl } from "@/lib/utils/safe-redirect";
-import { Badge } from "@/ui/components/badge";
 import { Button } from "@/ui/components/button";
 import {
   Card,
@@ -58,16 +58,12 @@ export function LoginForm() {
 
   return (
     <main className="page-shell">
-      <div className="page-padding flex min-h-[60vh] items-center justify-center">
-        <Card className="w-full max-w-md border-border/70 bg-card/80">
-          <CardHeader className="space-y-3">
-            <Badge
-              variant="accent"
-              className="w-fit uppercase tracking-[0.2em]"
-            >
-              Autentisering
-            </Badge>
-            <CardTitle className="text-2xl text-foreground">Logg inn</CardTitle>
+      <div className="page-padding flex min-h-[70vh] items-center justify-center">
+        <Card className="w-full max-w-md">
+          <CardHeader className="space-y-2">
+            <CardTitle className="font-display text-2xl font-bold text-foreground">
+              Logg inn
+            </CardTitle>
             <CardDescription>
               Logg inn med e-post og passord for å administrere dine
               turneringer.
@@ -78,9 +74,13 @@ export function LoginForm() {
               {errorMessage ? (
                 <div
                   role="alert"
-                  className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+                  className="flex items-start gap-2.5 rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive"
                 >
-                  {errorMessage}
+                  <AlertCircle
+                    className="mt-0.5 h-4 w-4 shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span>{errorMessage}</span>
                 </div>
               ) : null}
 
@@ -126,7 +126,7 @@ export function LoginForm() {
                 Har du ikke konto?{" "}
                 <Link
                   href="/auth/signup"
-                  className="font-medium text-primary underline-offset-4 hover:underline"
+                  className="font-semibold text-primary underline-offset-4 hover:underline"
                 >
                   Opprett konto
                 </Link>
