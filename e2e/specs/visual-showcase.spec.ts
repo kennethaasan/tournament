@@ -1,12 +1,20 @@
+import { existsSync } from "node:fs";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import type { Page, TestInfo } from "@playwright/test";
 import { expect, test } from "../fixtures/auth.fixture";
 
 const SCREENSHOT_DIR = join(process.cwd(), "test-results", "ui-screenshots");
+const BASELINE_DIR = join(process.cwd(), "e2e", "__screenshots__");
 
 const DESKTOP_VIEWPORT = { width: 1440, height: 900 };
 const MOBILE_VIEWPORT = { width: 390, height: 844 };
+
+async function waitForLoaded(page: Page) {
+  await expect(page.getByText(/Laster|Henter utgavedetaljer/i)).toHaveCount(0, {
+    timeout: 15_000,
+  });
+}
 
 async function capturePage(
   page: Page,
@@ -27,17 +35,27 @@ async function capturePage(
     ).toBeLessThanOrEqual(2);
   }
 
-  const filePath = join(SCREENSHOT_DIR, `${name}.png`);
-  const buffer = await page.screenshot({
-    path: filePath,
-    fullPage: options?.fullPage ?? true,
-    animations: "disabled",
-  });
+  const fullPage = options?.fullPage ?? true;
+  const baselinePath = join(BASELINE_DIR, `${name}.png`);
 
-  await testInfo.attach(name, {
-    body: buffer,
-    contentType: "image/png",
-  });
+  if (existsSync(baselinePath)) {
+    await expect(page).toHaveScreenshot(`${name}.png`, {
+      fullPage,
+      animations: "disabled",
+    });
+  } else {
+    const filePath = join(SCREENSHOT_DIR, `${name}.png`);
+    const buffer = await page.screenshot({
+      path: filePath,
+      fullPage,
+      animations: "disabled",
+    });
+
+    await testInfo.attach(name, {
+      body: buffer,
+      contentType: "image/png",
+    });
+  }
 }
 
 test.describe("UI/UX Visual Showcase", () => {
@@ -242,6 +260,7 @@ test.describe("UI/UX Visual Showcase", () => {
         for (const [href, shotName] of editionPages) {
           await page.goto(href, { waitUntil: "domcontentloaded" });
           await expect(page.getByRole("main")).toBeVisible();
+          await waitForLoaded(page);
           await capturePage(page, testInfo, shotName);
         }
       }

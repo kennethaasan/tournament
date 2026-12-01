@@ -8,7 +8,6 @@ import {
 } from "@/lib/api/competitions-client";
 import { createInvitation } from "@/lib/api/invitations-client";
 import { fetchTeams, teamListQueryKey } from "@/lib/api/teams-client";
-import { Badge } from "@/ui/components/badge";
 import { Button } from "@/ui/components/button";
 import {
   Card,
@@ -114,12 +113,9 @@ export function InvitationsPanel() {
 
   return (
     <div className="space-y-8">
-      <Card className="border-border/70 bg-card/80">
-        <CardHeader className="space-y-3">
-          <Badge variant="accent" className="uppercase tracking-[0.2em]">
-            Invitasjoner
-          </Badge>
-          <CardTitle className="text-2xl text-foreground">
+      <Card>
+        <CardHeader className="space-y-2">
+          <CardTitle className="font-display text-2xl font-bold text-foreground">
             Inviter administratorer og lagledere
           </CardTitle>
           <CardDescription>
