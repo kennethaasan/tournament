@@ -103,13 +103,13 @@ export default async function PublicEditionRulesPage({ params }: PageProps) {
           <div className="flex flex-wrap items-center gap-2">
             <Link
               href={`/competitions/${competition.slug}` as Route}
-              className="text-xs font-semibold uppercase tracking-[0.2em] text-primary underline-offset-4 hover:underline"
+              className="text-sm font-medium text-primary underline-offset-4 hover:underline"
             >
               ← {competition.name}
             </Link>
             <Badge variant="outline">Reglement</Badge>
           </div>
-          <h1 className="text-3xl font-bold text-foreground sm:text-4xl">
+          <h1 className="font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
             Kampregler for {edition.label}
           </h1>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted-foreground">
@@ -161,15 +161,15 @@ export default async function PublicEditionRulesPage({ params }: PageProps) {
         </header>
 
         {ruleset_notes && ruleset_notes.trim().length > 0 ? (
-          <Card className="border-border/70 bg-card/85 shadow-sm">
+          <Card className="border-border bg-card">
             <CardContent className="pt-6">
-              <article className="prose prose-slate max-w-none dark:prose-invert prose-headings:scroll-mt-20 prose-a:text-primary">
+              <article className="prose prose-slate max-w-none dark:prose-invert prose-headings:font-display prose-headings:scroll-mt-20 prose-a:text-primary">
                 <Markdown>{ruleset_notes}</Markdown>
               </article>
             </CardContent>
           </Card>
         ) : (
-          <Card className="border-border/70 bg-card/80">
+          <Card className="border-border bg-card">
             <CardHeader>
               <CardTitle className="text-lg text-foreground">
                 Reglement er ikke publisert ennå

@@ -420,15 +420,17 @@ function RegisteredTeamsContent({
           className="flex items-center justify-between gap-2 rounded-lg border border-white/15 bg-white/5 px-3.5 py-2 text-sm text-white"
         >
           <span className="truncate font-medium">
-            <span className="mr-2 text-xs text-white/50">{index + 1}.</span>
+            <span className="mr-2 text-xs text-white/65 tabular-nums">
+              {index + 1}.
+            </span>
             {entry.name}
           </span>
           {entry.status ? (
             <span
-              className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-medium ${
+              className={`shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-medium ${
                 entry.status === "approved"
                   ? "border-emerald-400/40 bg-emerald-400/15 text-emerald-200"
-                  : "border-white/25 bg-white/10 text-white/75"
+                  : "border-white/25 bg-white/10 text-white/80"
               }`}
             >
               {entry.status === "approved" ? "Godkjent" : "Påmeldt"}

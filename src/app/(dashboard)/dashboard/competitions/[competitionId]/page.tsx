@@ -69,7 +69,9 @@ export default async function CompetitionDetailPage({
           <div className="flex flex-wrap gap-2">
             <Button asChild size="default" variant="outline">
               <Link
-                href={`/dashboard/competitions/${competition.id}/venues` as Route}
+                href={
+                  `/dashboard/competitions/${competition.id}/venues` as Route
+                }
               >
                 Arenaer
               </Link>

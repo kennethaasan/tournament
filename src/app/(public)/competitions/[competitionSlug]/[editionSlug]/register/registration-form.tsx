@@ -240,15 +240,13 @@ export function PublicRegistrationForm({
     return (
       <main className="page-shell">
         <div className="page-padding mx-auto max-w-2xl space-y-6">
-          <Card className="border-emerald-500/30 bg-card/85 shadow-lg">
+          <Card className="border-emerald-500/30 bg-card">
             <CardHeader className="space-y-3">
               <div className="flex flex-wrap items-center gap-2">
-                <Badge variant="accent" className="uppercase tracking-[0.2em]">
-                  Påmelding sendt
-                </Badge>
+                <Badge variant="success">Påmelding sendt</Badge>
                 <Badge variant="outline">Avventer godkjenning</Badge>
               </div>
-              <CardTitle className="text-2xl text-foreground">
+              <CardTitle className="font-display text-2xl text-foreground">
                 {result.team.name} er påmeldt {edition.label}!
               </CardTitle>
               <CardDescription className="text-base">
@@ -281,7 +279,7 @@ export function PublicRegistrationForm({
           </Card>
 
           {result.account.created && !result.account.has_custom_password ? (
-            <Card className="border-border/70 bg-card/80">
+            <Card className="border-border bg-card">
               <CardHeader className="space-y-2">
                 <CardTitle className="text-lg text-foreground">
                   Velg passord for senere innlogging (valgfritt)
@@ -373,13 +371,11 @@ export function PublicRegistrationForm({
       <div className="page-padding mx-auto max-w-2xl space-y-6">
         <header className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="accent" className="uppercase tracking-[0.2em]">
-              {competition.name}
-            </Badge>
+            <Badge variant="accent">{competition.name}</Badge>
             <Badge variant="outline">{FORMAT_LABELS[edition.format]}</Badge>
             <RegistrationStatusBadge status={edition.registration_status} />
           </div>
-          <h1 className="text-3xl font-bold text-foreground sm:text-4xl">
+          <h1 className="font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
             Påmelding til {edition.label}
           </h1>
           {competitionSummary ? (
@@ -446,7 +442,7 @@ export function PublicRegistrationForm({
         </header>
 
         {!isOpen ? (
-          <Card className="border-border/70 bg-card/80">
+          <Card className="border-border bg-card">
             <CardHeader>
               <CardTitle className="text-xl text-foreground">
                 {edition.registration_status === "not_open_yet"
@@ -486,7 +482,7 @@ export function PublicRegistrationForm({
             ) : null}
           </Card>
         ) : (
-          <Card className="border-border/70 bg-card/85 shadow-lg">
+          <Card className="border-border bg-card">
             <CardHeader className="space-y-2">
               <CardTitle className="text-xl text-foreground">
                 Meld på lag
@@ -618,7 +614,7 @@ export function PublicRegistrationForm({
                     onChange={(e) => setNotes(e.target.value)}
                     placeholder="Eventuelle ønsker eller kommentarer til arrangøren"
                     disabled={isSubmitting}
-                    className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                    className="flex w-full rounded-lg border border-input bg-card px-3 py-2 text-sm shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
                   />
                 </div>
 
@@ -664,15 +660,14 @@ export function PublicRegistrationForm({
           </Card>
         )}
 
-        <Card className="border-border/70 bg-card/80">
+        <Card className="border-border bg-card">
           <CardHeader className="space-y-1">
             <div className="flex items-center justify-between gap-2">
-              <CardTitle className="text-lg text-foreground">
+              <CardTitle className="font-display text-lg text-foreground">
                 Påmeldte lag
               </CardTitle>
-              <Badge variant="outline">
-                {registeredEntries.length}{" "}
-                {registeredEntries.length === 1 ? "lag" : "lag"}
+              <Badge variant="outline" className="tabular-nums">
+                {registeredEntries.length} lag
               </Badge>
             </div>
             <CardDescription>
@@ -689,19 +684,19 @@ export function PublicRegistrationForm({
                 {registeredEntries.map((entry, index) => (
                   <li
                     key={entry.id}
-                    className="flex items-center justify-between gap-2 rounded-lg border border-border/60 bg-background/60 px-3 py-2 text-sm"
+                    className="flex items-center justify-between gap-2 rounded-lg border border-border bg-muted/30 px-3 py-2 text-sm"
                   >
                     <span className="truncate font-medium text-foreground">
-                      <span className="mr-2 text-xs text-muted-foreground">
+                      <span className="mr-2 text-xs text-muted-foreground tabular-nums">
                         {index + 1}.
                       </span>
                       {entry.team_name}
                     </span>
                     <Badge
                       variant={
-                        entry.status === "approved" ? "accent" : "outline"
+                        entry.status === "approved" ? "success" : "outline"
                       }
-                      className="shrink-0 text-[11px]"
+                      className="shrink-0"
                     >
                       {entry.status === "approved" ? "Godkjent" : "Påmeldt"}
                     </Badge>
@@ -722,34 +717,13 @@ function RegistrationStatusBadge({
   status: PublicRegistrationInfo["edition"]["registration_status"];
 }) {
   if (status === "open") {
-    return (
-      <Badge
-        variant="default"
-        className="border-emerald-600/30 bg-emerald-600 text-white"
-      >
-        Påmelding åpen
-      </Badge>
-    );
+    return <Badge variant="success">Påmelding åpen</Badge>;
   }
   if (status === "not_open_yet") {
-    return <Badge variant="default">Åpner snart</Badge>;
+    return <Badge variant="warning">Åpner snart</Badge>;
   }
   if (status === "locked") {
-    return (
-      <Badge
-        variant="outline"
-        className="border-destructive/40 bg-destructive/10 text-destructive"
-      >
-        Påmelding låst
-      </Badge>
-    );
+    return <Badge variant="destructive">Påmelding låst</Badge>;
   }
-  return (
-    <Badge
-      variant="outline"
-      className="border-destructive/40 bg-destructive/10 text-destructive"
-    >
-      Påmelding stengt
-    </Badge>
-  );
+  return <Badge variant="destructive">Påmelding stengt</Badge>;
 }

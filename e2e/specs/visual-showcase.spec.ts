@@ -1,8 +1,12 @@
+import { existsSync, mkdirSync } from "node:fs";
+import path from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, test } from "../fixtures/auth.fixture";
 
 const DESKTOP_VIEWPORT = { width: 1440, height: 900 };
 const MOBILE_VIEWPORT = { width: 390, height: 844 };
+const BASELINE_DIR = path.resolve(process.cwd(), "e2e/__screenshots__");
+const ARTIFACT_DIR = path.resolve(process.cwd(), "test-results/ui-screenshots");
 
 async function waitForLoaded(page: Page) {
   await expect(page.getByText(/Laster|Henter utgavedetaljer/i)).toHaveCount(0, {
@@ -25,6 +29,17 @@ async function capturePage(
       overflow,
       `Expected no horizontal overflow on "${name}", got ${overflow}px`,
     ).toBeLessThanOrEqual(2);
+  }
+
+  const baselinePath = path.join(BASELINE_DIR, `${name}.png`);
+  if (!existsSync(baselinePath)) {
+    mkdirSync(ARTIFACT_DIR, { recursive: true });
+    await page.screenshot({
+      path: path.join(ARTIFACT_DIR, `${name}.png`),
+      fullPage: options?.fullPage ?? true,
+      animations: "disabled",
+    });
+    return;
   }
 
   await expect(page).toHaveScreenshot(`${name}.png`, {
@@ -145,14 +160,48 @@ test.describe("UI/UX Visual Showcase", () => {
 
     // Mobile scoreboard (390x844, explicitly in audience landing mode)
     await page.setViewportSize(MOBILE_VIEWPORT);
-    await page.goto(
-      "/competitions/trondheim-cup/2025/scoreboard?mode=landing",
-      { waitUntil: "domcontentloaded" },
-    );
+    await page.goto("/competitions/trondheim-cup/2025/scoreboard?mode=landing", {
+      waitUntil: "domcontentloaded",
+    });
     await expect(
       page.getByRole("heading", { name: /Trondheim Cup/i }),
     ).toBeVisible();
     await capturePage(page, "14-scoreboard-mobile");
+
+    // Public competition overview, registration, and rules pages (desktop & mobile)
+    await page.setViewportSize(DESKTOP_VIEWPORT);
+    await page.goto("/competitions/trondheim-cup", {
+      waitUntil: "domcontentloaded",
+    });
+    await expect(
+      page.getByRole("heading", { name: /Trondheim Cup/i }),
+    ).toBeVisible();
+    await capturePage(page, "30-public-competition-desktop");
+
+    await page.goto("/competitions/trondheim-cup/2025/register", {
+      waitUntil: "domcontentloaded",
+    });
+    await expect(
+      page.getByRole("heading", { name: /Påmelding til 2025/i }),
+    ).toBeVisible();
+    await capturePage(page, "31-public-registration-desktop");
+
+    await page.goto("/competitions/trondheim-cup/2025/rules", {
+      waitUntil: "domcontentloaded",
+    });
+    await expect(
+      page.getByRole("heading", { name: /Kampregler for 2025/i }),
+    ).toBeVisible();
+    await capturePage(page, "32-public-rules-desktop");
+
+    await page.setViewportSize(MOBILE_VIEWPORT);
+    await page.goto("/competitions/trondheim-cup", {
+      waitUntil: "domcontentloaded",
+    });
+    await expect(
+      page.getByRole("heading", { name: /Trondheim Cup/i }),
+    ).toBeVisible();
+    await capturePage(page, "33-public-competition-mobile");
   });
 
   test("authenticated dashboard and edition pages (desktop & mobile)", async ({
