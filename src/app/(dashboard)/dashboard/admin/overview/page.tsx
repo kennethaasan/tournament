@@ -3,12 +3,6 @@ import Link from "next/link";
 import { getGlobalAdminOverview } from "@/modules/admin/service";
 import { Badge } from "@/ui/components/badge";
 import { Button } from "@/ui/components/button";
-import {
-  Card,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/ui/components/card";
 import { NavigationGrid } from "@/ui/components/navigation-links";
 import { PageHero } from "@/ui/components/page-hero";
 
@@ -59,143 +53,148 @@ export default async function AdminOverviewPage() {
   ];
 
   return (
-    <div className="space-y-12">
+    <div className="space-y-10">
       <PageHero
-        eyebrow="Administrasjon · Global oversikt"
+        eyebrow="Global administrasjon"
         title="Plattformsstatus og konkurranser"
-        description="Overvåk aktiviteten på tvers av alle konkurranser. Se publiseringsstatus, invitasjoner og hvor administratorene har oppgaver."
+        description="Overvåk aktiviteten på tvers av alle konkurranser, utgaver, invitasjoner og åpne oppgaver."
         actionLabel="Opprett konkurranse"
         actionHref="/dashboard/competitions/new"
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {metricCards.map((card) => (
-          <Card key={card.label} className="border-border/70 bg-card/70">
-            <CardHeader className="p-4 space-y-1">
-              <CardDescription className="uppercase tracking-[0.1em] text-[10px] font-bold">
+      <section aria-label="Nøkkeltall">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {metricCards.map((card) => (
+            <div
+              key={card.label}
+              className="rounded-xl border border-border bg-card p-4"
+            >
+              <p className="text-sm font-medium text-muted-foreground">
                 {card.label}
-              </CardDescription>
-              <CardTitle className="text-2xl font-black text-foreground">
+              </p>
+              <p className="mt-1.5 font-display text-2xl font-bold tabular-nums text-foreground">
                 {numberFormatter.format(card.value)}
-              </CardTitle>
-            </CardHeader>
-          </Card>
-        ))}
-      </div>
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
 
-      <section className="space-y-6">
-        <div className="flex items-center justify-between border-b border-border/60 pb-4">
+      <section className="space-y-4">
+        <div className="flex items-end justify-between border-b border-border pb-3">
           <div>
-            <h2 className="text-2xl font-bold text-foreground">Konkurranser</h2>
+            <h2 className="font-display text-xl font-bold text-foreground">
+              Konkurranser
+            </h2>
             <p className="text-sm text-muted-foreground">
-              Oversikt over alle turneringer og deres gjeldende status.
+              Oversikt over alle turneringer og gjeldende status.
             </p>
           </div>
-          <Badge variant="outline" className="h-fit">
+          <span className="tabular-nums text-sm font-medium text-muted-foreground">
             {overview.competitions.length} totalt
-          </Badge>
+          </span>
         </div>
 
-        <div className="grid gap-6">
-          {overview.competitions.map((competition) => (
-            <Card
-              key={competition.id}
-              className="border-border/70 bg-card/70 transition-all hover:border-primary/30 hover:bg-card/90"
-            >
-              <div className="flex flex-col lg:flex-row lg:items-center p-6 gap-8">
+        <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+          {overview.competitions.map((competition) => {
+            const publishedCount = competition.editions.filter(
+              (e) => e.status === "published",
+            ).length;
+            const draftCount = competition.editions.filter(
+              (e) => e.status === "draft",
+            ).length;
+
+            return (
+              <div
+                key={competition.id}
+                className="flex flex-col gap-5 p-5 transition-colors duration-150 hover:bg-muted/30 lg:flex-row lg:items-center lg:gap-8"
+              >
                 {/* Main Info */}
-                <div className="flex-1 space-y-2">
-                  <div className="flex items-center gap-3">
+                <div className="min-w-0 flex-1 space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-2.5">
                     <Link
                       href={`/dashboard/competitions/${competition.id}`}
-                      className="text-xl font-bold text-foreground hover:underline decoration-primary/30 decoration-2 underline-offset-4"
+                      className="font-display text-lg font-bold text-foreground underline-offset-4 hover:text-primary hover:underline"
                     >
                       {competition.name}
                     </Link>
                     {competition.archivedAt ? (
-                      <Badge variant="outline" className="font-bold">
-                        ARKIVERT
-                      </Badge>
+                      <Badge variant="outline">Arkivert</Badge>
                     ) : (
-                      <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-200 border-emerald-500/20 font-bold">
-                        AKTIV
-                      </Badge>
+                      <Badge variant="success">Aktiv</Badge>
                     )}
                   </div>
-                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                    <span className="font-mono">{competition.slug}</span>
-                    <span className="flex items-center gap-1">
-                      <History className="h-3 w-3" />
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+                    <span>{competition.slug}</span>
+                    <span className="inline-flex items-center gap-1.5 tabular-nums">
+                      <History className="h-3.5 w-3.5" aria-hidden="true" />
                       {formatDate(competition.health.lastAuditEventAt)}
                     </span>
                   </div>
                 </div>
 
-                {/* Metrics Section */}
-                <div className="grid grid-cols-2 md:grid-cols-4 lg:flex lg:gap-10 gap-4">
-                  {/* Editions */}
-                  <div className="space-y-1 min-w-[100px]">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                {/* Metrics */}
+                <div className="grid grid-cols-2 gap-4 tabular-nums sm:grid-cols-3 lg:flex lg:gap-8">
+                  <div className="min-w-[110px] space-y-0.5">
+                    <p className="text-sm font-medium text-muted-foreground">
                       Utgaver
                     </p>
                     <p className="text-sm font-semibold text-foreground">
-                      {numberFormatter.format(
-                        competition.editions.filter(
-                          (e) => e.status === "published",
-                        ).length,
-                      )}{" "}
-                      <span className="text-[10px] font-normal text-muted-foreground uppercase tracking-tight">
-                        Publisert
-                      </span>
+                      {numberFormatter.format(publishedCount)} publisert
                     </p>
-                    <p className="text-xs text-muted-foreground">
-                      {numberFormatter.format(
-                        competition.editions.filter((e) => e.status === "draft")
-                          .length,
-                      )}{" "}
-                      utkast
+                    <p className="text-sm text-muted-foreground">
+                      {numberFormatter.format(draftCount)} utkast
                     </p>
                   </div>
 
-                  {/* Health/Tasks */}
-                  <div className="space-y-1 min-w-[140px]">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                  <div className="min-w-[140px] space-y-0.5">
+                    <p className="text-sm font-medium text-muted-foreground">
                       Oppgaver
                     </p>
                     {competition.health.pendingEntries > 0 ? (
-                      <div className="flex items-center gap-1.5 text-amber-600 dark:text-amber-400 font-bold text-xs uppercase tracking-tight">
-                        <AlertCircle className="h-3 w-3" />
-                        {competition.health.pendingEntries} påmeldinger
+                      <div className="flex items-center gap-1.5 text-sm font-semibold text-amber-700 dark:text-amber-300">
+                        <AlertCircle
+                          className="h-4 w-4 shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span>
+                          {competition.health.pendingEntries} påmeldinger
+                        </span>
                       </div>
                     ) : (
-                      <p className="text-[10px] text-muted-foreground italic">
-                        Ingen ventende påm.
+                      <p className="text-sm text-muted-foreground">
+                        Ingen påmeldinger
                       </p>
                     )}
                     {competition.health.unresolvedDisputes > 0 ? (
-                      <div className="flex items-center gap-1.5 text-destructive font-bold text-xs uppercase tracking-tight">
-                        <Gavel className="h-3 w-3" />
-                        {competition.health.unresolvedDisputes} tvister
+                      <div className="flex items-center gap-1.5 text-sm font-semibold text-destructive">
+                        <Gavel
+                          className="h-4 w-4 shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span>
+                          {competition.health.unresolvedDisputes} tvister
+                        </span>
                       </div>
                     ) : (
-                      <p className="text-[10px] text-muted-foreground italic">
-                        Ingen tvistesaker
+                      <p className="text-sm text-muted-foreground">
+                        Ingen tvister
                       </p>
                     )}
                   </div>
 
-                  {/* Admins */}
-                  <div className="space-y-1 min-w-[140px]">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                  <div className="min-w-[120px] space-y-0.5">
+                    <p className="text-sm font-medium text-muted-foreground">
                       Administratorer
                     </p>
-                    <div className="flex items-center gap-1.5">
-                      <Users className="h-3 w-3 text-muted-foreground" />
-                      <span className="text-sm font-semibold text-foreground">
-                        {competition.administrators.length}
-                      </span>
+                    <div className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+                      <Users
+                        className="h-4 w-4 text-muted-foreground"
+                        aria-hidden="true"
+                      />
+                      <span>{competition.administrators.length}</span>
                     </div>
-                    <p className="text-[10px] text-muted-foreground truncate max-w-[120px]">
+                    <p className="max-w-[140px] truncate text-sm text-muted-foreground">
                       {competition.administrators
                         .map((a) => a.name.split(" ")[0])
                         .join(", ")}
@@ -204,31 +203,31 @@ export default async function AdminOverviewPage() {
                 </div>
 
                 {/* Quick Actions */}
-                <div className="flex flex-row lg:flex-col gap-2 pt-4 lg:pt-0 border-t lg:border-t-0 border-border/40">
-                  <Button variant="outline" size="sm" asChild className="h-8">
+                <div className="flex flex-row gap-2 border-t border-border pt-4 lg:flex-col lg:border-t-0 lg:pt-0">
+                  <Button variant="outline" size="sm" asChild>
                     <Link href={`/dashboard/competitions/${competition.id}`}>
                       Administrer
                     </Link>
                   </Button>
-                  <Button variant="ghost" size="sm" asChild className="h-8">
+                  <Button variant="ghost" size="sm" asChild>
                     <Link
                       href={`/dashboard/competitions/${competition.id}/editions/new`}
                     >
-                      <Plus className="mr-1 h-3 w-3" />
-                      Ny utgave
+                      <Plus className="h-4 w-4" aria-hidden="true" />
+                      <span>Ny utgave</span>
                     </Link>
                   </Button>
                 </div>
               </div>
-            </Card>
-          ))}
+            );
+          })}
         </div>
       </section>
 
-      <section className="space-y-4 pt-10 border-t border-border/40">
-        <p className="text-xs uppercase tracking-[0.24em] text-muted-foreground font-bold">
-          Navigasjon
-        </p>
+      <section className="space-y-4 border-t border-border pt-8">
+        <h2 className="font-display text-xl font-bold text-foreground">
+          Hurtiglenker
+        </h2>
         <NavigationGrid />
       </section>
     </div>

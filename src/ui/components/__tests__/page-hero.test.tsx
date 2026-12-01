@@ -79,26 +79,19 @@ describe("PageHero", () => {
       />,
     );
 
-    // The scoreboard demo link should also not render when action buttons are not shown
     expect(screen.queryByText("Se scoreboard-demo")).not.toBeInTheDocument();
   });
 
-  test("renders scoreboard demo link when action is provided", () => {
+  test("renders optional secondaryAction slot when provided", () => {
     render(
       <PageHero
-        eyebrow="Welcome"
         title="Main Title"
         description="Description"
-        actionHref={"/auth/signup" as Route}
-        actionLabel="Get Started"
+        secondaryAction={<a href="/hjelp">Les mer</a>}
       />,
     );
 
-    const demoLink = screen.getByText("Se scoreboard-demo");
-    expect(demoLink).toBeInTheDocument();
-    expect(demoLink.closest("a")).toHaveAttribute(
-      "href",
-      "/competitions/trondheim-cup/2025/scoreboard",
-    );
+    const secondaryLink = screen.getByRole("link", { name: "Les mer" });
+    expect(secondaryLink).toHaveAttribute("href", "/hjelp");
   });
 });

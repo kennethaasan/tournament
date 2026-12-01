@@ -198,7 +198,7 @@ describe("ConnectionStatusIndicator", () => {
       <ConnectionStatusIndicator status="connected" lastUpdated={null} />,
     );
 
-    const indicator = container.querySelector(".bg-green-500");
+    const indicator = container.querySelector(".bg-emerald-400");
     expect(indicator).toBeInTheDocument();
   });
 
@@ -207,7 +207,7 @@ describe("ConnectionStatusIndicator", () => {
       <ConnectionStatusIndicator status="connecting" lastUpdated={null} />,
     );
 
-    const indicator = container.querySelector(".bg-yellow-500");
+    const indicator = container.querySelector(".bg-amber-400");
     expect(indicator).toBeInTheDocument();
     expect(indicator).toHaveClass("animate-pulse");
   });
@@ -217,7 +217,7 @@ describe("ConnectionStatusIndicator", () => {
       <ConnectionStatusIndicator status="disconnected" lastUpdated={null} />,
     );
 
-    const indicator = container.querySelector(".bg-red-500");
+    const indicator = container.querySelector(".bg-red-400");
     expect(indicator).toBeInTheDocument();
   });
 });

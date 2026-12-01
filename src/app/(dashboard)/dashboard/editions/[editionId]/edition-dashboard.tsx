@@ -144,22 +144,17 @@ export function EditionHeader({
       : "Ukjent utgave");
 
   return (
-    <div className="space-y-4">
-      <header className="space-y-1">
-        <p className="text-xs font-semibold uppercase tracking-widest text-primary">
-          {competitionName}
-        </p>
-        <h1 className="text-3xl font-bold text-foreground md:text-4xl">
-          {editionLabel}
-        </h1>
-      </header>
-      <div className="space-y-2">
-        <h2 className="text-xl font-semibold text-foreground">{pageTitle}</h2>
-        <p className="max-w-3xl text-sm text-muted-foreground">
-          {pageDescription}
-        </p>
-      </div>
-    </div>
+    <header className="space-y-2 border-b border-border pb-6">
+      <p className="text-sm font-medium text-muted-foreground">
+        {competitionName} · {editionLabel}
+      </p>
+      <h1 className="font-display text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-3xl">
+        {pageTitle}
+      </h1>
+      <p className="max-w-[65ch] text-base text-muted-foreground">
+        {pageDescription}
+      </p>
+    </header>
   );
 }
 

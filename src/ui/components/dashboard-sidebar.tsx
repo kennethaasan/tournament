@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { Calendar, ExternalLink, Trophy } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
@@ -19,7 +20,7 @@ type DashboardSidebarProps = {
   sections: NavSection[];
 };
 
-type ContextData = {
+export type SidebarContextData = {
   competition?: { id: string; name: string; slug: string };
   edition?: {
     id: string;
@@ -33,17 +34,15 @@ type ContextData = {
   };
 };
 
-export function DashboardSidebar({ sections }: DashboardSidebarProps) {
-  const pathname = usePathname();
+export function useDashboardContext() {
   const params = useParams();
-
   const competitionId = params.competitionId as string | undefined;
   const editionId = params.editionId as string | undefined;
 
-  const { data: context } = useQuery({
+  const query = useQuery({
     queryKey: ["sidebar-context", competitionId, editionId],
     queryFn: async () => {
-      const result: ContextData = {};
+      const result: SidebarContextData = {};
       if (editionId) {
         const { data, error, response } = await apiClient.GET(
           "/api/editions/{edition_id}",
@@ -52,7 +51,7 @@ export function DashboardSidebar({ sections }: DashboardSidebarProps) {
           },
         );
         const editionData = unwrapResponse({ data, error, response }) as {
-          edition: ContextData["edition"];
+          edition: SidebarContextData["edition"];
         };
         result.edition = editionData.edition;
         if (editionData.edition) {
@@ -64,7 +63,6 @@ export function DashboardSidebar({ sections }: DashboardSidebarProps) {
         }
       }
 
-      // If we don't have competition from edition, but have competitionId, fetch it
       if (!result.competition && competitionId) {
         const { data, error, response } = await apiClient.GET(
           "/api/competitions/{competition_id}",
@@ -81,8 +79,28 @@ export function DashboardSidebar({ sections }: DashboardSidebarProps) {
       }
       return result;
     },
-    enabled: !!(competitionId || editionId),
+    enabled: Boolean(competitionId || editionId),
   });
+
+  const context = query.data;
+  const effectiveCompetitionId = context?.competition?.id;
+
+  const competitionLinks = effectiveCompetitionId
+    ? [
+        {
+          label: "Oversikt",
+          path: `/dashboard/competitions/${effectiveCompetitionId}`,
+        },
+        {
+          label: "Arenaer",
+          path: `/dashboard/competitions/${effectiveCompetitionId}/venues`,
+        },
+        {
+          label: "Ny utgave",
+          path: `/dashboard/competitions/${effectiveCompetitionId}/editions/new`,
+        },
+      ]
+    : [];
 
   const editionLinks =
     editionId && context?.edition
@@ -116,62 +134,65 @@ export function DashboardSidebar({ sections }: DashboardSidebarProps) {
         ]
       : [];
 
-  const effectiveCompetitionId = context?.competition?.id;
+  return {
+    context,
+    editionId,
+    effectiveCompetitionId,
+    competitionLinks,
+    editionLinks,
+  };
+}
 
-  const competitionLinks = effectiveCompetitionId
-    ? [
-        {
-          label: "Oversikt",
-          path: `/dashboard/competitions/${effectiveCompetitionId}`,
-        },
-        {
-          label: "Arenaer",
-          path: `/dashboard/competitions/${effectiveCompetitionId}/venues`,
-        },
-        {
-          label: "Ny utgave",
-          path: `/dashboard/competitions/${effectiveCompetitionId}/editions/new`,
-        },
-      ]
-    : [];
+export function DashboardSidebar({ sections }: DashboardSidebarProps) {
+  const pathname = usePathname();
+  const {
+    context,
+    editionId,
+    effectiveCompetitionId,
+    competitionLinks,
+    editionLinks,
+  } = useDashboardContext();
 
   return (
-    <aside className="hidden w-72 flex-col gap-6 rounded-3xl border border-border/60 bg-background/80 p-6 shadow-[0_25px_60px_-45px_rgba(0,0,0,0.45)] backdrop-blur lg:sticky lg:top-[5.5rem] lg:flex lg:h-[calc(100vh-7rem)]">
-      <div className="flex-1 space-y-8 overflow-y-auto pr-1">
-        {/* Scope Context */}
+    <aside className="hidden w-64 shrink-0 flex-col border-r border-border bg-card/60 lg:sticky lg:top-16 lg:flex lg:h-[calc(100dvh-4rem)]">
+      <div className="flex-1 space-y-6 overflow-y-auto px-4 py-6">
         {(context?.competition || context?.edition) && (
           <div className="space-y-3">
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary/80">
-              Aktiv Administrasjon
+            <p className="px-2 text-xs font-semibold text-muted-foreground">
+              Aktiv kontekst
             </p>
-            <div className="space-y-1">
+            <div className="space-y-2">
               {context.competition && (
-                <div className="space-y-4">
+                <div className="space-y-2">
                   <Link
                     href={`/dashboard/competitions/${context.competition.id}`}
                     className={cn(
-                      "group block rounded-xl border border-transparent px-3 py-2 transition hover:bg-primary/5",
+                      "group flex items-center gap-2.5 rounded-lg px-2.5 py-2 transition-colors duration-150",
                       pathname ===
-                        `/dashboard/competitions/${context.competition.id}` &&
-                        "border-primary/20 bg-primary/10",
+                        `/dashboard/competitions/${context.competition.id}`
+                        ? "bg-accent text-accent-foreground"
+                        : "text-foreground hover:bg-muted",
                     )}
                   >
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm">🏟️</span>
-                      <div className="min-w-0 flex-1">
-                        <div className="truncate text-xs font-semibold text-foreground">
-                          {context.competition.name}
-                        </div>
-                        <div className="text-[10px] text-muted-foreground">
-                          Konkurranse
-                        </div>
+                    <Trophy
+                      className="h-4 w-4 shrink-0 text-primary"
+                      aria-hidden="true"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-sm font-semibold">
+                        {context.competition.name}
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        Konkurranse
                       </div>
                     </div>
                   </Link>
 
-                  {/* Contextual Competition Sub-navigation */}
                   {competitionLinks.length > 0 && (
-                    <nav className="ml-4 space-y-1 border-l border-border/60 pl-4">
+                    <nav
+                      aria-label="Konkurransenavigasjon"
+                      className="ml-4 space-y-0.5 border-l border-border pl-3"
+                    >
                       {competitionLinks.map((item) => {
                         const isActive =
                           item.path ===
@@ -182,11 +203,12 @@ export function DashboardSidebar({ sections }: DashboardSidebarProps) {
                           <Link
                             key={item.label}
                             href={item.path as Route}
+                            aria-current={isActive ? "page" : undefined}
                             className={cn(
-                              "block py-1 text-xs font-medium transition hover:text-primary",
+                              "block rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors duration-150",
                               isActive
-                                ? "text-primary"
-                                : "text-muted-foreground",
+                                ? "bg-accent text-accent-foreground"
+                                : "text-muted-foreground hover:bg-muted hover:text-foreground",
                             )}
                           >
                             {item.label}
@@ -197,36 +219,40 @@ export function DashboardSidebar({ sections }: DashboardSidebarProps) {
                   )}
                 </div>
               )}
+
               {context.edition && (
-                <div className="space-y-4 pt-2">
+                <div className="space-y-2 pt-2">
                   <Link
                     href={`/dashboard/editions/${context.edition.id}`}
                     className={cn(
-                      "group block rounded-xl border border-transparent px-3 py-2 transition hover:bg-primary/5",
-                      pathname ===
-                        `/dashboard/editions/${context.edition.id}` &&
-                        "border-primary/20 bg-primary/10",
+                      "group flex items-center gap-2.5 rounded-lg px-2.5 py-2 transition-colors duration-150",
+                      pathname === `/dashboard/editions/${context.edition.id}`
+                        ? "bg-accent text-accent-foreground"
+                        : "text-foreground hover:bg-muted",
                     )}
                   >
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm">📅</span>
-                      <div className="min-w-0 flex-1">
-                        <div className="truncate text-xs font-semibold text-foreground">
-                          {context.edition.label}
-                        </div>
-                        <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
-                          <span>Utgave</span>
-                          <span className="h-1 w-1 rounded-full bg-border" />
-                          <span className="capitalize">
-                            {translateEditionStatus(context.edition.status)}
-                          </span>
-                        </div>
+                    <Calendar
+                      className="h-4 w-4 shrink-0 text-primary"
+                      aria-hidden="true"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-sm font-semibold">
+                        {context.edition.label}
+                      </div>
+                      <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                        <span>Utgave</span>
+                        <span aria-hidden="true">·</span>
+                        <span>
+                          {translateEditionStatus(context.edition.status)}
+                        </span>
                       </div>
                     </div>
                   </Link>
 
-                  {/* Contextual Edition Sub-navigation */}
-                  <nav className="ml-4 space-y-1 border-l border-border/60 pl-4">
+                  <nav
+                    aria-label="Utgavenavigasjon"
+                    className="ml-4 space-y-0.5 border-l border-border pl-3"
+                  >
                     {editionLinks.map((item) => {
                       const isActive =
                         item.path === `/dashboard/editions/${editionId}`
@@ -241,15 +267,26 @@ export function DashboardSidebar({ sections }: DashboardSidebarProps) {
                               ? "_blank"
                               : undefined
                           }
+                          rel={
+                            "external" in item && item.external
+                              ? "noopener noreferrer"
+                              : undefined
+                          }
+                          aria-current={isActive ? "page" : undefined}
                           className={cn(
-                            "block py-1 text-xs font-medium transition hover:text-primary",
-                            isActive ? "text-primary" : "text-muted-foreground",
+                            "flex items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors duration-150",
+                            isActive
+                              ? "bg-accent text-accent-foreground"
+                              : "text-muted-foreground hover:bg-muted hover:text-foreground",
                           )}
                         >
-                          {item.label}
-                          {"external" in item && item.external && (
-                            <span className="ml-1 opacity-70">↗</span>
-                          )}
+                          <span>{item.label}</span>
+                          {"external" in item && item.external ? (
+                            <ExternalLink
+                              className="h-3.5 w-3.5 shrink-0 opacity-70"
+                              aria-hidden="true"
+                            />
+                          ) : null}
                         </Link>
                       );
                     })}
@@ -260,10 +297,8 @@ export function DashboardSidebar({ sections }: DashboardSidebarProps) {
           </div>
         )}
 
-        {/* Global Navigation (Filtered) */}
         <div className="space-y-6">
           {sections.map((section) => {
-            // Filter out Global Admin and Tools (demo scoreboard) as requested
             if (
               section.label === "Global administrasjon" ||
               section.label === "Verktøy"
@@ -271,7 +306,6 @@ export function DashboardSidebar({ sections }: DashboardSidebarProps) {
               return null;
             }
 
-            // Filter out links already in top navbar
             const filteredLinks = section.links.filter((link) => {
               const redundantHrefs = [
                 "/dashboard",
@@ -294,31 +328,17 @@ export function DashboardSidebar({ sections }: DashboardSidebarProps) {
           })}
         </div>
       </div>
-
-      {/* Footer / Meta */}
-      <div className="space-y-4 rounded-2xl border border-border/70 bg-card/40 p-4">
-        <div className="flex items-center gap-2">
-          <div className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
-          <span className="text-[10px] font-bold uppercase tracking-wider text-foreground">
-            System Status
-          </span>
-        </div>
-        <p className="text-[10px] leading-relaxed text-muted-foreground">
-          Logget inn som administrator. Alle handlinger logges i systemets
-          revisjonsspor.
-        </p>
-      </div>
     </aside>
   );
 }
 
 function SidebarSection({ label, links, pathname }: NavSectionProps) {
   return (
-    <div className="space-y-2">
-      <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground/80">
+    <div className="space-y-1.5">
+      <p className="px-2 text-xs font-semibold text-muted-foreground">
         {label}
       </p>
-      <nav className="space-y-1">
+      <nav aria-label={label} className="space-y-0.5">
         {links.map((link) => {
           const isActive =
             link.href === "/dashboard"
@@ -331,18 +351,13 @@ function SidebarSection({ label, links, pathname }: NavSectionProps) {
               href={link.href as Route}
               aria-current={isActive ? "page" : undefined}
               className={cn(
-                "group block rounded-xl border border-transparent px-3 py-2 transition",
+                "block rounded-lg px-2.5 py-2 text-sm font-medium transition-colors duration-150",
                 isActive
-                  ? "border-primary/20 bg-primary/10 text-foreground shadow-sm"
-                  : "text-muted-foreground hover:bg-primary/5 hover:text-foreground",
+                  ? "bg-accent text-accent-foreground font-semibold"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground",
               )}
             >
-              <div className="text-xs font-semibold">{link.label}</div>
-              {!isActive && (
-                <div className="truncate text-[10px] text-muted-foreground group-hover:text-muted-foreground/80">
-                  {link.description}
-                </div>
-              )}
+              {link.label}
             </Link>
           );
         })}

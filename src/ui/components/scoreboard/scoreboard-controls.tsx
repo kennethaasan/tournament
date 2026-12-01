@@ -87,14 +87,12 @@ type ThemeSourceSelectProps = {
 function ThemeSourceSelect({ value, onChange }: ThemeSourceSelectProps) {
   return (
     <label className="flex items-center gap-2">
-      <span className="text-[0.65rem] uppercase tracking-wide text-white/70">
-        Tema
-      </span>
+      <span className="text-sm font-medium text-white/85">Tema</span>
       <select
         aria-label="Velg temakilde"
         value={value}
         onChange={(event) => onChange(event.target.value as ThemeSource)}
-        className="rounded-lg border border-white/30 bg-white/10 px-3 py-1 text-xs font-semibold text-white outline-none focus:ring-2 focus:ring-white/50"
+        className="min-h-8 rounded-lg border border-white/30 bg-slate-950/50 px-2.5 py-1 text-sm font-medium text-white outline-none focus-visible:ring-2 focus-visible:ring-white/60"
       >
         <option value="season">Sesong</option>
         <option value="competition">Konkurranse</option>
@@ -120,14 +118,12 @@ function SeasonSelect({ value, onChange }: SeasonSelectProps) {
 
   return (
     <label className="flex items-center gap-2">
-      <span className="text-[0.65rem] uppercase tracking-wide text-white/70">
-        Sesong
-      </span>
+      <span className="text-sm font-medium text-white/85">Sesong</span>
       <select
         aria-label="Velg sesongtema"
         value={value}
         onChange={(event) => onChange(event.target.value as SeasonTheme)}
-        className="rounded-lg border border-white/30 bg-white/10 px-3 py-1 text-xs font-semibold text-white outline-none focus:ring-2 focus:ring-white/50"
+        className="min-h-8 rounded-lg border border-white/30 bg-slate-950/50 px-2.5 py-1 text-sm font-medium text-white outline-none focus-visible:ring-2 focus-visible:ring-white/60"
       >
         {options.map((option) => (
           <option key={option.value} value={option.value}>
@@ -157,18 +153,18 @@ export function ConnectionStatusIndicator({
   }, []);
 
   const statusConfig = {
-    connected: { color: "bg-green-500", label: "Tilkoblet" },
+    connected: { color: "bg-emerald-400", label: "Tilkoblet" },
     connecting: {
-      color: "bg-yellow-500 animate-pulse",
+      color: "bg-amber-400 animate-pulse motion-reduce:animate-none",
       label: "Kobler til...",
     },
-    disconnected: { color: "bg-red-500", label: "Frakoblet" },
+    disconnected: { color: "bg-red-400", label: "Frakoblet" },
   };
 
   const config = statusConfig[status];
 
   return (
-    <div className="flex items-center gap-2 text-xs text-white/70">
+    <div className="flex items-center gap-2 text-sm text-white/85 tabular-nums">
       <span
         className={`h-2 w-2 rounded-full ${config.color}`}
         aria-hidden="true"

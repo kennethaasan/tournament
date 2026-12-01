@@ -51,7 +51,6 @@ describe("DashboardSidebar", () => {
   });
 
   test("renders Oversikt section when it has non-redundant links", () => {
-    // Competition admin who is NOT global admin will see "Mine konkurranser"
     const compAdminSections = buildDashboardSections({
       isGlobalAdmin: false,
       isCompetitionAdmin: true,
@@ -62,19 +61,10 @@ describe("DashboardSidebar", () => {
     expect(screen.getByText("Mine konkurranser")).toBeInTheDocument();
   });
 
-  test("does not render Global administrasjon section", () => {
+  test("does not render Global administrasjon section or fake telemetry", () => {
     render(<DashboardSidebar sections={sections} />);
     expect(screen.queryByText("Global administrasjon")).not.toBeInTheDocument();
-  });
-
-  test("renders system status panel", () => {
-    render(<DashboardSidebar sections={sections} />);
-    expect(screen.getByText("System Status")).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "Logget inn som administrator. Alle handlinger logges i systemets revisjonsspor.",
-      ),
-    ).toBeInTheDocument();
+    expect(screen.queryByText("System Status")).not.toBeInTheDocument();
   });
 
   test("marks current page as active when link exists", () => {
@@ -84,7 +74,6 @@ describe("DashboardSidebar", () => {
       isTeamManager: false,
     });
 
-    // Set pathname to Mine konkurranser
     mockUsePathname.mockReturnValue("/dashboard/competitions");
 
     render(<DashboardSidebar sections={compAdminSections} />);
@@ -92,6 +81,6 @@ describe("DashboardSidebar", () => {
       name: /mine konkurranser/i,
     });
     expect(competitionsLink).toHaveAttribute("aria-current", "page");
-    expect(competitionsLink).toHaveClass("bg-primary/10");
+    expect(competitionsLink).toHaveClass("bg-accent");
   });
 });

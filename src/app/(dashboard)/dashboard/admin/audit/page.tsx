@@ -1,13 +1,8 @@
 import { type AuditLogEntry, listAuditLogs } from "@/modules/admin/service";
 import { auditScopeTypeEnum } from "@/server/db/schema/shared";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/ui/components/card";
-import { NavigationGrid } from "@/ui/components/navigation-links";
+import { Button } from "@/ui/components/button";
+import { Input } from "@/ui/components/input";
+import { Label } from "@/ui/components/label";
 import { PageHero } from "@/ui/components/page-hero";
 
 export const dynamic = "force-dynamic";
@@ -42,151 +37,146 @@ export default async function AdminAuditPage({
   });
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-8">
       <PageHero
-        eyebrow="Administrasjon · Revisjon"
+        eyebrow="Global administrasjon"
         title="Revisjonslogg og endringshistorikk"
-        description="Filtrer hendelser basert på konkurranse, utgave eller andre domenetyper for å forstå hvem som gjorde endringer og når."
+        description="Filtrer hendelser på konkurranse, utgave eller andre domenetyper for å se hvem som gjorde endringer og når."
       />
 
-      <Card className="border-border/70 bg-card/70">
-        <CardHeader>
-          <CardTitle className="text-foreground">Filtrer hendelser</CardTitle>
-          <CardDescription>
-            Avgrens loggen på tvers av omfangstype, spesifikk ID og antall
-            linjer.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form className="grid gap-4 md:grid-cols-4" method="get">
-            <label className="flex flex-col gap-1 text-sm font-medium text-foreground">
-              Omfangstype
-              <select
-                name="scopeType"
-                defaultValue={scopeType ?? ""}
-                className="rounded-lg border border-border bg-background/60 px-3 py-2 text-sm text-foreground shadow-[0_0_0_1px_rgba(255,255,255,0.04)] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/50"
-              >
-                <option value="">Alle</option>
-                {scopeTypeOptions.map((option) => (
-                  <option key={option} value={option}>
-                    {scopeTypeLabel(option)}
-                  </option>
-                ))}
-              </select>
-            </label>
+      <section
+        aria-label="Filtrer revisjonslogg"
+        className="rounded-xl border border-border bg-card p-5"
+      >
+        <form className="grid items-end gap-4 md:grid-cols-4" method="get">
+          <div className="space-y-1.5">
+            <Label htmlFor="audit-scope-type">Omfangstype</Label>
+            <select
+              id="audit-scope-type"
+              name="scopeType"
+              defaultValue={scopeType ?? ""}
+              className="flex min-h-10 w-full rounded-lg border border-input bg-card px-3 py-2 text-sm text-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
+            >
+              <option value="">Alle</option>
+              {scopeTypeOptions.map((option) => (
+                <option key={option} value={option}>
+                  {scopeTypeLabel(option)}
+                </option>
+              ))}
+            </select>
+          </div>
 
-            <label className="flex flex-col gap-1 text-sm font-medium text-foreground md:col-span-2">
-              Omfang-ID
-              <input
-                type="text"
-                name="scopeId"
-                defaultValue={scopeId ?? ""}
-                placeholder="UUID"
-                className="rounded-lg border border-border bg-background/60 px-3 py-2 text-sm text-foreground shadow-[0_0_0_1px_rgba(255,255,255,0.04)] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/50"
-              />
-            </label>
+          <div className="space-y-1.5 md:col-span-2">
+            <Label htmlFor="audit-scope-id">Omfang-ID</Label>
+            <Input
+              id="audit-scope-id"
+              type="text"
+              name="scopeId"
+              defaultValue={scopeId ?? ""}
+              placeholder="UUID"
+            />
+          </div>
 
-            <label className="flex flex-col gap-1 text-sm font-medium text-foreground">
-              Antall rader
-              <input
-                type="number"
-                name="limit"
-                min={10}
-                max={200}
-                step={10}
-                defaultValue={limit}
-                className="rounded-lg border border-border bg-background/60 px-3 py-2 text-sm text-foreground shadow-[0_0_0_1px_rgba(255,255,255,0.04)] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/50"
-              />
-            </label>
+          <div className="space-y-1.5">
+            <Label htmlFor="audit-limit">Antall rader</Label>
+            <Input
+              id="audit-limit"
+              type="number"
+              name="limit"
+              min={10}
+              max={200}
+              step={10}
+              defaultValue={limit}
+              className="tabular-nums"
+            />
+          </div>
 
-            <div className="md:col-span-4">
-              <button
-                type="submit"
-                className="inline-flex items-center rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-lg transition hover:bg-primary/90"
-              >
-                Filtrer logg
-              </button>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
+          <div className="md:col-span-4">
+            <Button type="submit" size="sm">
+              Filtrer logg
+            </Button>
+          </div>
+        </form>
+      </section>
 
-      <Card className="border-border/70 bg-card/80">
-        <CardHeader>
-          <CardTitle className="text-foreground">Hendelser</CardTitle>
-          <CardDescription>
-            Viser {numberFormatter.format(auditEntries.length)} hendelser basert
-            på filtrene over.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="p-0">
-          {auditEntries.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-border/60 px-4 py-8 text-center text-sm text-muted-foreground">
-              Ingen hendelser funnet for det valgte filteret.
-            </p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="min-w-full border-separate border-spacing-y-3 text-left text-sm text-muted-foreground">
-                <thead>
-                  <tr className="text-xs uppercase tracking-wide text-muted-foreground">
-                    <th className="px-4 py-2">Tidspunkt</th>
-                    <th className="px-4 py-2">Aktør</th>
-                    <th className="px-4 py-2">Omfang</th>
-                    <th className="px-4 py-2">Handling</th>
-                    <th className="px-4 py-2">Metadata</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {auditEntries.map((entry) => (
-                    <tr
-                      key={entry.id}
-                      className="align-top rounded-xl border border-border/70 bg-card/60"
+      <section className="space-y-3">
+        <div className="flex items-baseline justify-between gap-4">
+          <h2
+            id="audit-events-heading"
+            className="font-display text-xl font-bold text-foreground"
+          >
+            Hendelser
+          </h2>
+          <p className="tabular-nums text-sm text-muted-foreground">
+            Viser {numberFormatter.format(auditEntries.length)} hendelser
+          </p>
+        </div>
+
+        {auditEntries.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-border bg-card px-6 py-10 text-center text-sm text-muted-foreground">
+            Ingen hendelser funnet for det valgte filteret.
+          </div>
+        ) : (
+          <section
+            aria-labelledby="audit-events-heading"
+            className="responsive-table-wrapper"
+          >
+            <table className="responsive-table responsive-table--stackable text-sm">
+              <thead>
+                <tr>
+                  <th className="px-4 py-3">Tidspunkt</th>
+                  <th className="px-4 py-3">Aktør</th>
+                  <th className="px-4 py-3">Omfang</th>
+                  <th className="px-4 py-3">Handling</th>
+                  <th className="px-4 py-3">Metadata</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {auditEntries.map((entry) => (
+                  <tr
+                    key={entry.id}
+                    className="align-top transition-colors hover:bg-muted/30"
+                  >
+                    <td
+                      data-label="Tidspunkt"
+                      className="whitespace-nowrap px-4 py-3 font-medium text-foreground"
                     >
-                      <td className="px-4 py-3 text-foreground">
-                        {timestampFormatter.format(entry.createdAt)}
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="font-medium text-foreground">
-                          {entry.actor.name ?? "System"}
-                        </div>
-                        <div className="text-xs text-muted-foreground">
-                          {entry.actor.email ?? "ingen e-post"}
-                        </div>
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="font-medium text-foreground">
-                          {scopeTypeLabel(entry.scopeType)}
-                        </div>
-                        <div className="text-xs text-muted-foreground">
-                          {entry.scopeId ?? "Ingen scope ID"}
-                        </div>
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="font-medium text-foreground">
-                          {actionLabel(entry.action)} ·{" "}
-                          {entityLabel(entry.entityType)}
-                        </div>
-                        <div className="text-xs text-muted-foreground truncate">
-                          {entry.entityId}
-                        </div>
-                      </td>
-                      <td className="px-4 py-3">
-                        <MetadataPreview entry={entry} />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      <section className="space-y-4">
-        <p className="text-xs uppercase tracking-[0.24em] text-muted-foreground">
-          Navigasjon
-        </p>
-        <NavigationGrid />
+                      {timestampFormatter.format(entry.createdAt)}
+                    </td>
+                    <td data-label="Aktør" className="px-4 py-3">
+                      <div className="font-medium text-foreground">
+                        {entry.actor.name ?? "System"}
+                      </div>
+                      <div className="text-sm text-muted-foreground">
+                        {entry.actor.email ?? "Ingen e-post"}
+                      </div>
+                    </td>
+                    <td data-label="Omfang" className="px-4 py-3">
+                      <div className="font-medium text-foreground">
+                        {scopeTypeLabel(entry.scopeType)}
+                      </div>
+                      <div className="break-all text-sm text-muted-foreground">
+                        {entry.scopeId ?? "Ingen omfang-ID"}
+                      </div>
+                    </td>
+                    <td data-label="Handling" className="px-4 py-3">
+                      <div className="font-medium text-foreground">
+                        {actionLabel(entry.action)} ·{" "}
+                        {entityLabel(entry.entityType)}
+                      </div>
+                      <div className="max-w-[200px] truncate text-sm text-muted-foreground">
+                        {entry.entityId}
+                      </div>
+                    </td>
+                    <td data-label="Metadata" className="px-4 py-3">
+                      <MetadataPreview entry={entry} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        )}
       </section>
     </div>
   );
@@ -255,7 +245,7 @@ function entityLabel(entity: string): string {
     case "match":
       return "Kamp";
     case "match_event":
-      return "Kamp-hendelse";
+      return "Kamphendelse";
     case "entry":
       return "Påmelding";
     case "notification":
@@ -269,9 +259,11 @@ function MetadataPreview({ entry }: { entry: AuditLogEntry }) {
   const content = JSON.stringify(entry.metadata, null, 2);
 
   return (
-    <details className="rounded-lg border border-border bg-background/60 p-3 text-xs text-muted-foreground">
-      <summary className="cursor-pointer text-foreground">Vis detaljer</summary>
-      <pre className="mt-2 whitespace-pre-wrap text-[11px] leading-relaxed text-muted-foreground">
+    <details className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
+      <summary className="cursor-pointer font-medium text-foreground">
+        Vis detaljer
+      </summary>
+      <pre className="mt-2 overflow-x-auto whitespace-pre-wrap font-mono text-xs leading-relaxed text-muted-foreground">
         {content}
       </pre>
     </details>

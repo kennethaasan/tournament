@@ -15,7 +15,7 @@ export function StatusBadge({ status, compact = false }: StatusBadgeProps) {
       textClass: "text-white",
       icon: (
         <span className="relative flex h-2 w-2">
-          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-75" />
+          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-75 motion-reduce:animate-none" />
           <span className="relative inline-flex h-2 w-2 rounded-full bg-white" />
         </span>
       ),
@@ -26,7 +26,7 @@ export function StatusBadge({ status, compact = false }: StatusBadgeProps) {
       textClass: "text-white",
       icon: (
         <span className="relative flex h-2 w-2">
-          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-75" />
+          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-75 motion-reduce:animate-none" />
           <span className="relative inline-flex h-2 w-2 rounded-full bg-white" />
         </span>
       ),
@@ -37,7 +37,7 @@ export function StatusBadge({ status, compact = false }: StatusBadgeProps) {
       textClass: "text-white",
       icon: (
         <span className="relative flex h-2 w-2">
-          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-75" />
+          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-75 motion-reduce:animate-none" />
           <span className="relative inline-flex h-2 w-2 rounded-full bg-white" />
         </span>
       ),

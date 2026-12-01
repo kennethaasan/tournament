@@ -77,9 +77,7 @@ function CollapsibleSection({
           />
         </svg>
       </button>
-      {isOpen ? (
-        <div className="scoreboard-animate-slide-down">{children}</div>
-      ) : null}
+      {isOpen ? <div>{children}</div> : null}
     </section>
   );
 }

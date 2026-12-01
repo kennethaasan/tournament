@@ -1,8 +1,16 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { DashboardHeader } from "@/ui/components/dashboard-header";
 import { buildDashboardSections } from "@/ui/components/navigation-data";
+
+vi.mock("@tanstack/react-query", () => ({
+  useQuery: vi.fn(() => ({
+    data: undefined,
+    isLoading: false,
+    error: null,
+  })),
+}));
 
 vi.mock("next/link", () => ({
   default: ({
@@ -22,11 +30,16 @@ vi.mock("next/link", () => ({
 const mockUsePathname = vi.fn(() => "/dashboard/admin/overview");
 
 vi.mock("next/navigation", () => ({
+  useParams: () => ({}),
   usePathname: () => mockUsePathname(),
 }));
 
 vi.mock("@/ui/components/theme-toggle", () => ({
   ThemeToggle: () => <button type="button">Theme Toggle</button>,
+}));
+
+vi.mock("@/ui/components/sign-out-button", () => ({
+  SignOutButton: () => <button type="button">Logg ut</button>,
 }));
 
 afterEach(() => {
@@ -45,51 +58,44 @@ describe("DashboardHeader", () => {
     expect(screen.getByRole("banner")).toBeInTheDocument();
   });
 
-  test("renders home link with trophy emoji", () => {
+  test("renders home link with brand name", () => {
     render(<DashboardHeader sections={sections} />);
     const homeLink = screen.getByRole("link", { name: /turneringsadmin/i });
     expect(homeLink).toHaveAttribute("href", "/");
   });
 
-  test("renders menu button", () => {
+  test("renders menu button and theme toggle", () => {
     render(<DashboardHeader sections={sections} />);
-    expect(screen.getByText("Meny")).toBeInTheDocument();
-  });
-
-  test("renders theme toggle", () => {
-    render(<DashboardHeader sections={sections} />);
+    expect(screen.getByRole("button", { name: /meny/i })).toBeInTheDocument();
     expect(screen.getByText("Theme Toggle")).toBeInTheDocument();
   });
 
-  test("renders navigation links in menu when they are not redundant", () => {
-    // Competition admin who is NOT global admin will see "Mine konkurranser"
-    const compAdminSections = buildDashboardSections({
-      isGlobalAdmin: false,
-      isCompetitionAdmin: true,
-      isTeamManager: false,
-    });
-    render(<DashboardHeader sections={compAdminSections} />);
-    expect(screen.getByText("Mine konkurranser")).toBeInTheDocument();
-  });
-
-  test("does not render redundant links or global admin links", () => {
+  test("opens mobile drawer with full navigation including global admin and sign out", () => {
     render(<DashboardHeader sections={sections} />);
-    expect(screen.queryByText("Dashboard")).not.toBeInTheDocument();
-    expect(screen.queryByText("Invitasjoner")).not.toBeInTheDocument();
-    expect(screen.queryByText("Ny konkurranse")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /meny/i }));
+
+    expect(screen.getByRole("link", { name: "Dashboard" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Invitasjoner" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Ny konkurranse" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Logg ut" })).toBeInTheDocument();
   });
 
-  test("marks current page as active when link exists", () => {
+  test("marks current page as active inside drawer", () => {
     const compAdminSections = buildDashboardSections({
       isGlobalAdmin: false,
       isCompetitionAdmin: true,
       isTeamManager: false,
     });
 
-    // Use a path that exists in the filtered menu
     mockUsePathname.mockReturnValue("/dashboard/competitions");
 
     render(<DashboardHeader sections={compAdminSections} />);
+    fireEvent.click(screen.getByRole("button", { name: /meny/i }));
+
     const competitionsLink = screen.getByRole("link", {
       name: /mine konkurranser/i,
     });

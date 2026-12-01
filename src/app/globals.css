@@ -9,61 +9,102 @@
   }
 }
 
+/* ==========================================================================
+   Nordisk Flomlys — Design Tokens
+   ========================================================================== */
 :root {
   color-scheme: light;
-  --background: #ffffff;
-  --foreground: #0b1021;
+  --background: #f8fafc;
+  --foreground: #0b1324;
   --card: #ffffff;
-  --card-foreground: #0b1021;
+  --card-foreground: #0b1324;
   --popover: #ffffff;
-  --popover-foreground: #0b1021;
-  --primary: #002f6c;
+  --popover-foreground: #0b1324;
+  --primary: #123c8c;
   --primary-foreground: #ffffff;
-  --secondary: #f1f5f9;
-  --secondary-foreground: #0f172a;
-  --muted: #f1f5f9;
-  --muted-foreground: #64748b;
-  --accent: #f1f5f9;
-  --accent-foreground: #0f172a;
-  --destructive: #ef4444;
-  --destructive-foreground: #f8fafc;
-  --border: #e2e8f0;
-  --input: #e2e8f0;
-  --ring: #002f6c;
-  --radius: 1rem;
-  --chart-1: #e76e50;
-  --chart-2: #2a9d8f;
-  --chart-3: #264653;
-  --chart-4: #e9c46a;
-  --chart-5: #f4a261;
+  --secondary: #e8eef6;
+  --secondary-foreground: #0f1c36;
+  --muted: #eef2f6;
+  --muted-foreground: #475569;
+  --accent: #e0ebfb;
+  --accent-foreground: #0e2e6e;
+  --destructive: #b91c1c;
+  --destructive-foreground: #ffffff;
+  --border: #cbd5e1;
+  --input: #7c8da6;
+  --ring: #123c8c;
+  --radius: 0.75rem;
+  --chart-1: #123c8c;
+  --chart-2: #0f766e;
+  --chart-3: #b45309;
+  --chart-4: #4f46e5;
+  --chart-5: #be123c;
+  --status-live: #dc2626;
+  --status-success: #15803d;
+  --status-warning: #b45309;
+  --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .dark {
   color-scheme: dark;
-  --background: #0b1021;
-  --foreground: #e5ecff;
-  --card: rgba(255, 255, 255, 0.06);
-  --card-foreground: #e5ecff;
-  --popover: rgba(12, 17, 33, 0.94);
-  --popover-foreground: #e5ecff;
-  --primary: #8ab4ff;
-  --primary-foreground: #0b1021;
-  --secondary: rgba(255, 255, 255, 0.08);
-  --secondary-foreground: #e5ecff;
-  --muted: rgba(255, 255, 255, 0.04);
-  --muted-foreground: #b7c4e2;
-  --accent: rgba(186, 230, 253, 0.12);
-  --accent-foreground: #c6d5ff;
-  --destructive: #f97070;
-  --destructive-foreground: #0b1021;
-  --border: rgba(255, 255, 255, 0.12);
-  --input: rgba(255, 255, 255, 0.24);
-  --ring: #8ab4ff;
-  --chart-1: #7c9eff;
-  --chart-2: #4ce1b6;
-  --chart-3: #f5b971;
-  --chart-4: #c692ff;
-  --chart-5: #ff7c9c;
+  --background: #0a0f1a;
+  --foreground: #f1f5f9;
+  --card: #111827;
+  --card-foreground: #f1f5f9;
+  --popover: #162033;
+  --popover-foreground: #f1f5f9;
+  --primary: #60a5fa;
+  --primary-foreground: #071326;
+  --secondary: #1a2640;
+  --secondary-foreground: #e2e8f0;
+  --muted: #162033;
+  --muted-foreground: #94a3b8;
+  --accent: #1d3054;
+  --accent-foreground: #dbeafe;
+  --destructive: #f87171;
+  --destructive-foreground: #1f0909;
+  --border: #25334d;
+  --input: #526585;
+  --ring: #60a5fa;
+  --chart-1: #60a5fa;
+  --chart-2: #2dd4bf;
+  --chart-3: #fbbf24;
+  --chart-4: #a78bfa;
+  --chart-5: #fb7185;
+  --status-live: #ef4444;
+  --status-success: #4ade80;
+  --status-warning: #fbbf24;
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --muted-foreground: #334155;
+    --border: #94a3b8;
+    --input: #475569;
+  }
+
+  .dark {
+    --muted-foreground: #cbd5e1;
+    --border: #475569;
+    --input: #94a3b8;
+  }
+}
+
+@media (forced-colors: active) {
+  :root,
+  .dark {
+    --background: Canvas;
+    --foreground: CanvasText;
+    --card: Canvas;
+    --card-foreground: CanvasText;
+    --popover: Canvas;
+    --popover-foreground: CanvasText;
+    --primary: Highlight;
+    --primary-foreground: HighlightText;
+    --border: CanvasText;
+    --input: CanvasText;
+    --ring: Highlight;
+  }
 }
 
 @theme inline {
@@ -93,145 +134,255 @@
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
 
-  --radius-lg: 1rem;
-  --radius-md: calc(1rem - 2px);
-  --radius-sm: calc(1rem - 4px);
+  --radius-lg: var(--radius);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 4px);
 
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-sans);
+  --font-display: var(--font-display);
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+/* ==========================================================================
+   Base Typography & Platform Ergonomics
+   ========================================================================== */
+html {
+  interpolate-size: allow-keywords;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-geist-sans), Arial, sans-serif;
+  font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+  line-height: 1.5;
+  text-align: start;
   min-height: 100vh;
+  accent-color: var(--primary);
+}
+
+h1,
+h2,
+.font-display {
+  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+}
+
+h1,
+h2,
+h3,
+th {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+:target {
+  scroll-margin-top: 5rem;
 }
 
 select,
 input,
 textarea {
-  background-color: var(--background);
+  background-color: var(--card);
   color: var(--foreground);
 }
 
 .dark select option,
 .dark input option,
 .dark textarea option {
-  background-color: #0b1021; /* Solid color for dark mode options */
-  color: #e5ecff;
+  background-color: #111827;
+  color: #f1f5f9;
 }
 
-.dark body {
-  background:
-    radial-gradient(
-      circle at 20% 20%,
-      rgba(124, 158, 255, 0.14),
-      transparent 30%
-    ),
-    radial-gradient(circle at 80% 0%, rgba(76, 225, 182, 0.12), transparent 26%),
-    linear-gradient(145deg, rgba(10, 13, 30, 0.9), rgba(5, 6, 15, 0.96));
+input:user-invalid,
+select:user-invalid,
+textarea:user-invalid {
+  border-color: var(--destructive);
 }
 
-.grid-overlay {
-  pointer-events: none;
-}
-
-.grid-overlay::before {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background-image:
-    linear-gradient(rgba(0, 0, 0, 0.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(0, 0, 0, 0.05) 1px, transparent 1px);
-  background-size:
-    48px 48px,
-    48px 48px;
-  mask-image: radial-gradient(
-    circle at center,
-    rgba(0, 0, 0, 0.5),
-    transparent 60%
-  );
-  content: "";
-  z-index: 0;
-}
-
-.dark .grid-overlay::before {
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
-  mask-image: radial-gradient(
-    circle at center,
-    rgba(255, 255, 255, 0.5),
-    transparent 60%
-  );
-}
-
+/* ==========================================================================
+   Layout Utilities
+   ========================================================================== */
 .page-shell {
   position: relative;
   min-height: 100vh;
   background: var(--background);
 }
 
-.dark .page-shell {
-  background:
-    radial-gradient(
-      circle at 10% 10%,
-      rgba(138, 180, 255, 0.14),
-      transparent 25%
-    ),
-    radial-gradient(
-      circle at 90% 20%,
-      rgba(95, 224, 193, 0.12),
-      transparent 28%
-    ),
-    linear-gradient(180deg, rgba(5, 6, 15, 0.9), rgba(5, 6, 15, 0.96));
-}
-
 .page-padding {
   margin: 0 auto;
   max-width: 1440px;
-  padding: 1.5rem 1rem 2rem;
+  padding: 1.5rem 1rem 3rem;
   position: relative;
   z-index: 1;
 }
 
 @media (min-width: 640px) {
   .page-padding {
-    padding: 2.5rem 1.5rem 3rem;
+    padding: 2rem 1.5rem 3.5rem;
   }
 }
 
+.surface-card,
 .glass-card {
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 1rem;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+  border-radius: var(--radius);
+  box-shadow: 0 1px 2px color-mix(in oklab, var(--foreground) 6%, transparent);
 }
 
+.dark .surface-card,
 .dark .glass-card {
-  background: var(--card);
-  box-shadow: 0 20px 70px rgba(0, 0, 0, 0.35);
-  backdrop-filter: blur(18px);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 
-.pill {
-  border-radius: 9999px;
+/* Subtle architectural pitch hairline pattern for the landing hero */
+.hero-pitch-bg {
+  background-color: #0b1936;
+  background-image:
+    radial-gradient(
+      circle at 50% 0%,
+      color-mix(in oklab, #2563eb 28%, transparent),
+      transparent 60%
+    ),
+    linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size:
+    100% 100%,
+    64px 64px,
+    64px 64px;
+}
+
+/* Keep navbar controls crisp on the dark hero header before scrolling */
+[data-hero-rest="true"] a[class*="border-border"],
+[data-hero-rest="true"] button[class*="border-border"] {
+  border-color: rgba(255, 255, 255, 0.28);
+  background-color: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+
+[data-hero-rest="true"] a[class*="border-border"]:hover,
+[data-hero-rest="true"] button[class*="border-border"]:hover {
+  background-color: rgba(255, 255, 255, 0.16);
+}
+
+[data-hero-rest="true"] button[class*="hover:bg-muted"] {
+  color: rgba(255, 255, 255, 0.9);
+}
+
+[data-hero-rest="true"] button[class*="hover:bg-muted"]:hover {
+  background-color: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
+/* ==========================================================================
+   Modern Web Guidance: Responsive Tables (@container) & Popover
+   ========================================================================== */
+.responsive-table-wrapper {
+  overflow-x: auto;
+  max-inline-size: 100%;
+  container-type: inline-size;
+  border-radius: var(--radius);
   border: 1px solid var(--border);
+  background: var(--card);
+}
+
+.responsive-table-wrapper:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.responsive-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.responsive-table thead th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
   background: var(--muted);
-  padding: 0.35rem 0.9rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  font-size: 0.72rem;
   color: var(--muted-foreground);
+  font-weight: 600;
+  text-align: start;
+  border-bottom: 1px solid var(--border);
 }
 
-.dark .pill {
-  background: rgba(255, 255, 255, 0.06);
+@container (width < 600px) {
+  .responsive-table--stackable,
+  .responsive-table--stackable thead,
+  .responsive-table--stackable tbody,
+  .responsive-table--stackable tr,
+  .responsive-table--stackable th,
+  .responsive-table--stackable td {
+    display: block;
+  }
+
+  .responsive-table--stackable thead {
+    display: none;
+  }
+
+  .responsive-table--stackable tbody tr {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .responsive-table--stackable tbody tr:last-child {
+    border-bottom: none;
+  }
+
+  .responsive-table--stackable tbody td {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    padding: 0.35rem 0;
+    border: none;
+  }
+
+  .responsive-table--stackable tbody td[data-label]::before {
+    content: attr(data-label);
+    font-weight: 600;
+    color: var(--muted-foreground);
+    flex-shrink: 0;
+  }
 }
 
-/* Scoreboard animations - kept in globals.css to avoid re-render blinking */
+/* Native Popover API progressive enhancement */
+[popover]:is(:popover-open, .\:popover-open) {
+  display: block;
+}
+
+@supports not selector(:popover-open) {
+  [popover]:not(.\:popover-open) {
+    display: none;
+  }
+}
+
+/* Smooth native <details> disclosure where supported */
+details::details-content {
+  transition:
+    block-size 200ms var(--ease-out-expo),
+    opacity 200ms var(--ease-out-expo),
+    content-visibility 200ms allow-discrete;
+}
+
+/* ==========================================================================
+   Scoreboard Theme & Animations (preserves competition & seasonal themes)
+   ========================================================================== */
+.scoreboard-root {
+  color-scheme: dark;
+  font-variant-numeric: tabular-nums;
+}
+
+.scoreboard-root select option {
+  background-color: #0b1324;
+  color: #f8fafc;
+}
+
 @keyframes scoreboard-snow {
   0% {
     background-position:
@@ -279,7 +430,7 @@ textarea {
 @keyframes scoreboard-slide-in-down {
   from {
     opacity: 0;
-    transform: translateY(-20px);
+    transform: translateY(-12px);
   }
   to {
     opacity: 1;
@@ -287,27 +438,30 @@ textarea {
   }
 }
 
-@keyframes scoreboard-slide-down {
-  from {
-    opacity: 0;
-    max-height: 0;
-  }
-  to {
-    opacity: 1;
-    max-height: 2000px;
-  }
-}
-
 .scoreboard-animate-slide-in-down {
-  animation: scoreboard-slide-in-down 0.5s ease-out;
+  animation: scoreboard-slide-in-down 240ms var(--ease-out-expo);
 }
 
-.scoreboard-animate-slide-down {
-  animation: scoreboard-slide-down 0.3s ease-out;
-}
-
-/* Scoreboard search placeholder styling */
 .scoreboard-search::placeholder {
-  color: rgba(255, 255, 255, 0.5);
+  color: rgba(255, 255, 255, 0.7);
   opacity: 1;
+}
+
+/* ==========================================================================
+   Reduced Motion Preference (WCAG 2.3.3)
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms;
+    animation-iteration-count: 1;
+    transition-duration: 0.01ms;
+    scroll-behavior: auto;
+  }
+
+  .scoreboard-snow,
+  .scoreboard-snow--christmas {
+    animation: none;
+  }
 }

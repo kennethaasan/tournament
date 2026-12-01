@@ -71,7 +71,7 @@ export function ScreenLayout({
       {hasHighlight && overlayText ? (
         <div
           aria-live="polite"
-          className={`rounded-lg border border-white/40 bg-white/15 px-3 py-1.5 text-center shadow-lg backdrop-blur transition-all duration-500 ${
+          className={`rounded-lg border border-white/40 bg-white/15 px-3 py-1.5 text-center shadow-lg backdrop-blur transition-opacity duration-300 ${
             highlightAnimating ? "scoreboard-animate-slide-in-down" : ""
           }`}
         >

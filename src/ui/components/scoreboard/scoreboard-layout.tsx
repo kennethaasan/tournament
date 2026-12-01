@@ -210,19 +210,14 @@ export function ScoreboardScreen({
           {mode === "screen" ? (
             <>
               <div>
-                <p className="text-[0.65rem] uppercase tracking-[0.2em] text-white/70">
-                  Offentlig visning
-                </p>
-                <h1 className="text-xl font-semibold leading-tight">
+                <h1 className="font-display text-xl font-bold leading-tight tracking-tight">
                   {data.edition.competitionName}
                 </h1>
-                <p className="text-sm text-white/80">{data.edition.label}</p>
+                <p className="text-sm text-white/85">{data.edition.label}</p>
               </div>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-white/80">
-                {headerMeta ? (
-                  <span className="text-white/70">{headerMeta}</span>
-                ) : null}
-                <span className="text-white/70">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-white/85">
+                {headerMeta ? <span>{headerMeta}</span> : null}
+                <span>
                   Oppdateres hvert {data.edition.scoreboardRotationSeconds}{" "}
                   sekunder
                 </span>
@@ -235,29 +230,28 @@ export function ScoreboardScreen({
             </>
           ) : (
             <>
-              <p className="text-sm uppercase tracking-[0.2em] text-white/70">
-                Offentlig visning
-              </p>
-              <h1 className="text-3xl font-semibold">
+              <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
                 {data.edition.competitionName}
               </h1>
-              <p className="text-lg font-medium text-white/80">
+              <p className="text-lg font-medium text-white/90">
                 {data.edition.label}
               </p>
               {headerMeta ? (
-                <p className="text-sm text-white/80">{headerMeta}</p>
+                <p className="text-sm text-white/85">{headerMeta}</p>
               ) : null}
-              <p className="text-sm text-white/80">
-                Oppdateres hvert {data.edition.scoreboardRotationSeconds}{" "}
-                sekunder
-              </p>
-              <ConnectionStatusIndicator
-                status={connectionStatus}
-                lastUpdated={lastUpdated}
-                timeZone={data.edition.timezone || "Europe/Oslo"}
-              />
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-white/85">
+                <span>
+                  Oppdateres hvert {data.edition.scoreboardRotationSeconds}{" "}
+                  sekunder
+                </span>
+                <ConnectionStatusIndicator
+                  status={connectionStatus}
+                  lastUpdated={lastUpdated}
+                  timeZone={data.edition.timezone || "Europe/Oslo"}
+                />
+              </div>
               {resolvedCompetitionSlug ? (
-                <div className="flex flex-wrap items-center gap-4 pt-1 text-xs font-medium text-white/85">
+                <div className="flex flex-wrap items-center gap-4 pt-1 text-sm font-medium text-white/90">
                   <Link
                     href={`/competitions/${resolvedCompetitionSlug}` as Route}
                     className="underline-offset-4 hover:text-white hover:underline"
@@ -333,7 +327,7 @@ export function ScoreboardScreen({
   );
 
   return (
-    <div className="relative min-h-screen">
+    <div className="scoreboard-root relative min-h-screen">
       <ScoreboardBackground
         primaryColor={theme.primaryColor}
         secondaryColor={theme.secondaryColor}
