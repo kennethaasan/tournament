@@ -540,7 +540,7 @@ function MatchSection({
                 >
                   <span className="text-left">{homeName}</span>
                   {showScore ? (
-                    <span className="rounded-lg border border-white/20 bg-black/20 px-3 py-1 text-center text-xl tabular-nums">
+                    <span className="shrink-0 whitespace-nowrap rounded-lg border border-white/20 bg-black/20 px-2.5 py-1 text-center text-lg tabular-nums sm:px-3 sm:text-xl">
                       {formattedScore}
                     </span>
                   ) : null}
