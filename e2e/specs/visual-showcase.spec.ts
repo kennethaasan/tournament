@@ -1,11 +1,5 @@
-import { existsSync } from "node:fs";
-import { mkdir } from "node:fs/promises";
-import { join } from "node:path";
-import type { Page, TestInfo } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { expect, test } from "../fixtures/auth.fixture";
-
-const SCREENSHOT_DIR = join(process.cwd(), "test-results", "ui-screenshots");
-const BASELINE_DIR = join(process.cwd(), "e2e", "__screenshots__");
 
 const DESKTOP_VIEWPORT = { width: 1440, height: 900 };
 const MOBILE_VIEWPORT = { width: 390, height: 844 };
@@ -18,11 +12,9 @@ async function waitForLoaded(page: Page) {
 
 async function capturePage(
   page: Page,
-  testInfo: TestInfo,
   name: string,
   options?: { fullPage?: boolean; allowOverflow?: boolean },
 ) {
-  await mkdir(SCREENSHOT_DIR, { recursive: true });
   await page.evaluate(() => document.fonts.ready);
 
   if (!options?.allowOverflow) {
@@ -35,27 +27,10 @@ async function capturePage(
     ).toBeLessThanOrEqual(2);
   }
 
-  const fullPage = options?.fullPage ?? true;
-  const baselinePath = join(BASELINE_DIR, `${name}.png`);
-
-  if (existsSync(baselinePath)) {
-    await expect(page).toHaveScreenshot(`${name}.png`, {
-      fullPage,
-      animations: "disabled",
-    });
-  } else {
-    const filePath = join(SCREENSHOT_DIR, `${name}.png`);
-    const buffer = await page.screenshot({
-      path: filePath,
-      fullPage,
-      animations: "disabled",
-    });
-
-    await testInfo.attach(name, {
-      body: buffer,
-      contentType: "image/png",
-    });
-  }
+  await expect(page).toHaveScreenshot(`${name}.png`, {
+    fullPage: options?.fullPage ?? true,
+    animations: "disabled",
+  });
 }
 
 test.describe("UI/UX Visual Showcase", () => {
@@ -63,7 +38,7 @@ test.describe("UI/UX Visual Showcase", () => {
 
   test("public and auth pages (desktop & mobile)", async ({
     page,
-  }, testInfo) => {
+  }) => {
     await page.setViewportSize(DESKTOP_VIEWPORT);
 
     // 1. Landing page — light desktop (above the fold + full page)
@@ -71,15 +46,15 @@ test.describe("UI/UX Visual Showcase", () => {
     await expect(
       page.getByRole("heading", { name: /Gjør turneringshverdagen enklere/i }),
     ).toBeVisible();
-    await capturePage(page, testInfo, "01-landing-desktop-fold", {
+    await capturePage(page, "01-landing-desktop-fold", {
       fullPage: false,
     });
-    await capturePage(page, testInfo, "02-landing-desktop-full");
+    await capturePage(page, "02-landing-desktop-full");
 
     // Interactive preview: switch to Julecup theme
     await page.getByRole("button", { name: "Juletema" }).click();
     await expect(page.getByText("Vanvikan Julecup 2025")).toBeVisible();
-    await capturePage(page, testInfo, "03-landing-desktop-julecup-preview", {
+    await capturePage(page, "03-landing-desktop-julecup-preview", {
       fullPage: false,
     });
 
@@ -89,7 +64,7 @@ test.describe("UI/UX Visual Showcase", () => {
     await expect(
       page.getByRole("heading", { name: /Gjør turneringshverdagen enklere/i }),
     ).toBeVisible();
-    await capturePage(page, testInfo, "04-landing-desktop-dark");
+    await capturePage(page, "04-landing-desktop-dark");
     await page.emulateMedia({ colorScheme: "light" });
 
     // 2. Help / documentation page
@@ -97,20 +72,20 @@ test.describe("UI/UX Visual Showcase", () => {
     await expect(
       page.getByRole("heading", { name: /Brukerveiledning/i }).first(),
     ).toBeVisible();
-    await capturePage(page, testInfo, "05-help-desktop", { fullPage: false });
+    await capturePage(page, "05-help-desktop", { fullPage: false });
 
     // 3. Auth pages
     await page.goto("/auth/login", { waitUntil: "domcontentloaded" });
     await expect(
       page.getByRole("heading", { name: /Logg inn/i }),
     ).toBeVisible();
-    await capturePage(page, testInfo, "06-login-desktop");
+    await capturePage(page, "06-login-desktop");
 
     await page.goto("/auth/signup", { waitUntil: "domcontentloaded" });
     await expect(
       page.getByRole("heading", { name: /Opprett konto/i }),
     ).toBeVisible();
-    await capturePage(page, testInfo, "07-signup-desktop");
+    await capturePage(page, "07-signup-desktop");
 
     // 4. Mobile views (390x844)
     await page.setViewportSize(MOBILE_VIEWPORT);
@@ -119,24 +94,24 @@ test.describe("UI/UX Visual Showcase", () => {
     await expect(
       page.getByRole("heading", { name: /Gjør turneringshverdagen enklere/i }),
     ).toBeVisible();
-    await capturePage(page, testInfo, "08-landing-mobile");
+    await capturePage(page, "08-landing-mobile");
 
     await page.goto("/hjelp", { waitUntil: "domcontentloaded" });
     await expect(
       page.getByRole("heading", { name: /Brukerveiledning/i }).first(),
     ).toBeVisible();
-    await capturePage(page, testInfo, "09-help-mobile", { fullPage: false });
+    await capturePage(page, "09-help-mobile", { fullPage: false });
 
     await page.goto("/auth/login", { waitUntil: "domcontentloaded" });
     await expect(
       page.getByRole("heading", { name: /Logg inn/i }),
     ).toBeVisible();
-    await capturePage(page, testInfo, "10-login-mobile");
+    await capturePage(page, "10-login-mobile");
   });
 
   test("scoreboard pages (desktop, Christmas theme, storskjerm & mobile)", async ({
     page,
-  }, testInfo) => {
+  }) => {
     await page.setViewportSize(DESKTOP_VIEWPORT);
 
     // Public scoreboard — default theme
@@ -146,7 +121,7 @@ test.describe("UI/UX Visual Showcase", () => {
     await expect(
       page.getByRole("heading", { name: /Trondheim Cup/i }),
     ).toBeVisible();
-    await capturePage(page, testInfo, "11-scoreboard-desktop");
+    await capturePage(page, "11-scoreboard-desktop");
 
     // Public scoreboard — Christmas theme (Julecup)
     await page.goto(
@@ -156,11 +131,11 @@ test.describe("UI/UX Visual Showcase", () => {
     await expect(
       page.getByRole("heading", { name: /Trondheim Cup/i }),
     ).toBeVisible();
-    await capturePage(page, testInfo, "12-scoreboard-christmas-desktop");
+    await capturePage(page, "12-scoreboard-christmas-desktop");
 
     // Storskjerm broadcast mode
     await page.getByRole("tab", { name: /Storskjerm/i }).click();
-    await capturePage(page, testInfo, "13-scoreboard-storskjerm-desktop", {
+    await capturePage(page, "13-scoreboard-storskjerm-desktop", {
       fullPage: false,
     });
 
@@ -173,13 +148,13 @@ test.describe("UI/UX Visual Showcase", () => {
     await expect(
       page.getByRole("heading", { name: /Trondheim Cup/i }),
     ).toBeVisible();
-    await capturePage(page, testInfo, "14-scoreboard-mobile");
+    await capturePage(page, "14-scoreboard-mobile");
   });
 
   test("authenticated dashboard and edition pages (desktop & mobile)", async ({
     page,
     loginAs,
-  }, testInfo) => {
+  }) => {
     await page.setViewportSize(DESKTOP_VIEWPORT);
     await loginAs("globalAdmin");
 
@@ -188,7 +163,7 @@ test.describe("UI/UX Visual Showcase", () => {
     await expect(
       page.getByRole("heading", { name: /Oversikt og snarveier/i }),
     ).toBeVisible();
-    await capturePage(page, testInfo, "15-dashboard-home-desktop");
+    await capturePage(page, "15-dashboard-home-desktop");
 
     // 2. Global admin overview
     await page.goto("/dashboard/admin/overview", {
@@ -197,7 +172,7 @@ test.describe("UI/UX Visual Showcase", () => {
     await expect(
       page.getByRole("heading", { name: /Plattformsstatus og konkurranser/i }),
     ).toBeVisible();
-    await capturePage(page, testInfo, "16-admin-overview-desktop");
+    await capturePage(page, "16-admin-overview-desktop");
 
     // Discover first seeded competition link for deep pages
     const firstCompetitionHref = await page
@@ -212,32 +187,32 @@ test.describe("UI/UX Visual Showcase", () => {
     await expect(
       page.getByRole("heading", { name: /Revisjonslogg/i }),
     ).toBeVisible();
-    await capturePage(page, testInfo, "17-admin-audit-desktop");
+    await capturePage(page, "17-admin-audit-desktop");
 
     // 4. Invitations, notifications, and new competition
     await page.goto("/dashboard/invitations", {
       waitUntil: "domcontentloaded",
     });
     await expect(page.getByRole("main")).toBeVisible();
-    await capturePage(page, testInfo, "18-invitations-desktop");
+    await capturePage(page, "18-invitations-desktop");
 
     await page.goto("/dashboard/notifications", {
       waitUntil: "domcontentloaded",
     });
     await expect(page.getByRole("main")).toBeVisible();
-    await capturePage(page, testInfo, "19-notifications-desktop");
+    await capturePage(page, "19-notifications-desktop");
 
     await page.goto("/dashboard/competitions/new", {
       waitUntil: "domcontentloaded",
     });
     await expect(page.getByRole("main")).toBeVisible();
-    await capturePage(page, testInfo, "20-competition-new-desktop");
+    await capturePage(page, "20-competition-new-desktop");
 
     // 5. Competition detail + edition management pages (if seeded)
     if (firstCompetitionHref) {
       await page.goto(firstCompetitionHref, { waitUntil: "domcontentloaded" });
       await expect(page.getByRole("main")).toBeVisible();
-      await capturePage(page, testInfo, "21-competition-detail-desktop");
+      await capturePage(page, "21-competition-detail-desktop");
 
       const firstEditionHref = await page
         .locator('a[href^="/dashboard/editions/"]')
@@ -261,7 +236,7 @@ test.describe("UI/UX Visual Showcase", () => {
           await page.goto(href, { waitUntil: "domcontentloaded" });
           await expect(page.getByRole("main")).toBeVisible();
           await waitForLoaded(page);
-          await capturePage(page, testInfo, shotName);
+          await capturePage(page, shotName);
         }
       }
     }
@@ -275,7 +250,7 @@ test.describe("UI/UX Visual Showcase", () => {
     await expect(
       page.getByRole("heading", { name: /Plattformsstatus og konkurranser/i }),
     ).toBeVisible();
-    await capturePage(page, testInfo, "27-admin-overview-mobile");
+    await capturePage(page, "27-admin-overview-mobile");
 
     // Open mobile navigation drawer and verify full navigation + sign out
     await page.getByRole("button", { name: /Meny/i }).click();
@@ -283,7 +258,7 @@ test.describe("UI/UX Visual Showcase", () => {
       page.getByRole("dialog", { name: /Navigasjon/i }),
     ).toBeVisible();
     await expect(page.getByRole("button", { name: /Logg ut/i })).toBeVisible();
-    await capturePage(page, testInfo, "28-dashboard-mobile-drawer", {
+    await capturePage(page, "28-dashboard-mobile-drawer", {
       fullPage: false,
     });
     await page.keyboard.press("Escape");
@@ -295,6 +270,6 @@ test.describe("UI/UX Visual Showcase", () => {
     await expect(
       page.getByRole("heading", { name: /Revisjonslogg/i }),
     ).toBeVisible();
-    await capturePage(page, testInfo, "29-admin-audit-mobile");
+    await capturePage(page, "29-admin-audit-mobile");
   });
 });
