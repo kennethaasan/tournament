@@ -146,59 +146,64 @@
 /* ==========================================================================
    Base Typography & Platform Ergonomics
    ========================================================================== */
-html {
-  interpolate-size: allow-keywords;
+@layer base {
+  html {
+    interpolate-size: allow-keywords;
+  }
+
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+    line-height: 1.5;
+    text-align: start;
+    min-height: 100vh;
+    accent-color: var(--primary);
+  }
+
+  h1,
+  h2 {
+    font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+  }
+
+  h1,
+  h2,
+  h3,
+  th {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  :target {
+    scroll-margin-top: 5rem;
+  }
+
+  select,
+  input,
+  textarea {
+    background-color: var(--card);
+    color: var(--foreground);
+  }
+
+  .dark select option,
+  .dark input option,
+  .dark textarea option {
+    background-color: #111827;
+    color: #f1f5f9;
+  }
+
+  input:user-invalid,
+  select:user-invalid,
+  textarea:user-invalid {
+    border-color: var(--destructive);
+  }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
-  line-height: 1.5;
-  text-align: start;
-  min-height: 100vh;
-  accent-color: var(--primary);
-}
-
-h1,
-h2,
 .font-display {
   font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
-}
-
-h1,
-h2,
-h3,
-th {
-  text-wrap: balance;
-}
-
-p {
-  text-wrap: pretty;
-}
-
-:target {
-  scroll-margin-top: 5rem;
-}
-
-select,
-input,
-textarea {
-  background-color: var(--card);
-  color: var(--foreground);
-}
-
-.dark select option,
-.dark input option,
-.dark textarea option {
-  background-color: #111827;
-  color: #f1f5f9;
-}
-
-input:user-invalid,
-select:user-invalid,
-textarea:user-invalid {
-  border-color: var(--destructive);
 }
 
 /* ==========================================================================
@@ -375,6 +380,7 @@ details::details-content {
    ========================================================================== */
 .scoreboard-root {
   color-scheme: dark;
+  background-color: #0b1324;
   font-variant-numeric: tabular-nums;
 }
 

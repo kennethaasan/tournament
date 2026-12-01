@@ -3,12 +3,7 @@ import { join } from "node:path";
 import type { Page, TestInfo } from "@playwright/test";
 import { expect, test } from "../fixtures/auth.fixture";
 
-const SCREENSHOT_DIR = join(
-  process.cwd(),
-  "reports",
-  "playwright",
-  "screenshots",
-);
+const SCREENSHOT_DIR = join(process.cwd(), "test-results", "ui-screenshots");
 
 const DESKTOP_VIEWPORT = { width: 1440, height: 900 };
 const MOBILE_VIEWPORT = { width: 390, height: 844 };
@@ -151,11 +146,12 @@ test.describe("UI/UX Visual Showcase", () => {
       fullPage: false,
     });
 
-    // Mobile scoreboard (390x844)
+    // Mobile scoreboard (390x844, explicitly in audience landing mode)
     await page.setViewportSize(MOBILE_VIEWPORT);
-    await page.goto("/competitions/trondheim-cup/2025/scoreboard", {
-      waitUntil: "domcontentloaded",
-    });
+    await page.goto(
+      "/competitions/trondheim-cup/2025/scoreboard?mode=landing",
+      { waitUntil: "domcontentloaded" },
+    );
     await expect(
       page.getByRole("heading", { name: /Trondheim Cup/i }),
     ).toBeVisible();
@@ -265,7 +261,7 @@ test.describe("UI/UX Visual Showcase", () => {
     // Open mobile navigation drawer and verify full navigation + sign out
     await page.getByRole("button", { name: /Meny/i }).click();
     await expect(
-      page.getByRole("dialog", { name: /Dashboard-meny/i }),
+      page.getByRole("dialog", { name: /Navigasjon/i }),
     ).toBeVisible();
     await expect(page.getByRole("button", { name: /Logg ut/i })).toBeVisible();
     await capturePage(page, testInfo, "28-dashboard-mobile-drawer", {

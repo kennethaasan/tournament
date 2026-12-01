@@ -45,9 +45,19 @@ describe("DashboardSidebar", () => {
     isTeamManager: true,
   });
 
-  test("renders as complementary landmark", () => {
-    render(<DashboardSidebar sections={sections} />);
+  test("renders as complementary landmark when sections have links", () => {
+    const compAdminSections = buildDashboardSections({
+      isGlobalAdmin: false,
+      isCompetitionAdmin: true,
+      isTeamManager: false,
+    });
+    render(<DashboardSidebar sections={compAdminSections} />);
     expect(screen.getByRole("complementary")).toBeInTheDocument();
+  });
+
+  test("omits empty sidebar when no contextual or visible sections exist", () => {
+    render(<DashboardSidebar sections={sections} />);
+    expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
   });
 
   test("renders Oversikt section when it has non-redundant links", () => {

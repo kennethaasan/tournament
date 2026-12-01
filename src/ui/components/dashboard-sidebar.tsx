@@ -153,10 +153,34 @@ export function DashboardSidebar({ sections }: DashboardSidebarProps) {
     editionLinks,
   } = useDashboardContext();
 
+  const visibleSections = sections
+    .filter(
+      (section) =>
+        section.label !== "Global administrasjon" &&
+        section.label !== "Verktøy",
+    )
+    .map((section) => ({
+      ...section,
+      links: section.links.filter(
+        (link) =>
+          ![
+            "/dashboard",
+            "/dashboard/invitations",
+            "/dashboard/notifications",
+          ].includes(link.href),
+      ),
+    }))
+    .filter((section) => section.links.length > 0);
+
+  const hasContext = Boolean(context?.competition || context?.edition);
+  if (!hasContext && visibleSections.length === 0) {
+    return null;
+  }
+
   return (
     <aside className="hidden w-64 shrink-0 flex-col border-r border-border bg-card/60 lg:sticky lg:top-16 lg:flex lg:h-[calc(100dvh-4rem)]">
       <div className="flex-1 space-y-6 overflow-y-auto px-4 py-6">
-        {(context?.competition || context?.edition) && (
+        {hasContext && (
           <div className="space-y-3">
             <p className="px-2 text-xs font-semibold text-muted-foreground">
               Aktiv kontekst
@@ -298,34 +322,14 @@ export function DashboardSidebar({ sections }: DashboardSidebarProps) {
         )}
 
         <div className="space-y-6">
-          {sections.map((section) => {
-            if (
-              section.label === "Global administrasjon" ||
-              section.label === "Verktøy"
-            ) {
-              return null;
-            }
-
-            const filteredLinks = section.links.filter((link) => {
-              const redundantHrefs = [
-                "/dashboard",
-                "/dashboard/invitations",
-                "/dashboard/notifications",
-              ];
-              return !redundantHrefs.includes(link.href);
-            });
-
-            if (filteredLinks.length === 0) return null;
-
-            return (
-              <SidebarSection
-                key={section.label}
-                label={section.label}
-                links={filteredLinks}
-                pathname={pathname}
-              />
-            );
-          })}
+          {visibleSections.map((section) => (
+            <SidebarSection
+              key={section.label}
+              label={section.label}
+              links={section.links}
+              pathname={pathname}
+            />
+          ))}
         </div>
       </div>
     </aside>
