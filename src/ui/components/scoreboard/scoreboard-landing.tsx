@@ -27,6 +27,7 @@ import {
   compareMatchesDefault,
   computeMatchStats,
   formatKickoff,
+  formatKickoffTime,
   formatMatchScore,
   isLiveMatch,
 } from "./scoreboard-utils";
@@ -589,7 +590,9 @@ function ScheduleTable({ matches, entryNames }: ScheduleTableProps) {
             <TableHeaderCell align="center" className="px-2 sm:px-4">
               Res.
             </TableHeaderCell>
-            <TableHeaderCell className="px-2 sm:px-4">Status</TableHeaderCell>
+            <TableHeaderCell className="hidden px-2 sm:table-cell sm:px-4">
+              Status
+            </TableHeaderCell>
           </TableHeadRow>
         </TableHead>
         <TableBody>
@@ -602,10 +605,7 @@ function ScheduleTable({ matches, entryNames }: ScheduleTableProps) {
                     {formatKickoff(match.kickoffAt)}
                   </span>
                   <span className="sm:hidden tabular-nums">
-                    {new Intl.DateTimeFormat("nb-NO", {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    }).format(match.kickoffAt)}
+                    {formatKickoffTime(match.kickoffAt)}
                   </span>
                 </TableCell>
                 <TableCell muted className="hidden text-xs md:table-cell">
@@ -630,7 +630,7 @@ function ScheduleTable({ matches, entryNames }: ScheduleTableProps) {
                 >
                   {formatMatchScore(match) || "—"}
                 </TableCell>
-                <TableCell className="px-2 sm:px-4">
+                <TableCell className="hidden px-2 sm:table-cell sm:px-4">
                   <StatusBadge status={match.status} compact />
                 </TableCell>
               </TableRow>

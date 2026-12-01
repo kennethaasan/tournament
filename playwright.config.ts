@@ -6,6 +6,7 @@ const BASE_URL = "http://localhost:3000";
 
 export default defineConfig({
   testDir: "e2e/",
+  snapshotPathTemplate: "{testDir}/__screenshots__/{arg}.png",
   fullyParallel: false,
   forbidOnly: !!env.CI,
   retries: 1,
@@ -13,6 +14,9 @@ export default defineConfig({
   timeout: 30_000,
   expect: {
     timeout: 10_000,
+    toHaveScreenshot: {
+      maxDiffPixelRatio: 0.03,
+    },
   },
   reporter: [
     ["list"],
