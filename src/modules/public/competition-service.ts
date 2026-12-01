@@ -175,7 +175,7 @@ export async function getPublicCompetitionOverview(
       .where(
         and(
           inArray(entries.editionId, editionIds),
-          inArray(entries.status, ["approved", "pending"]),
+          eq(entries.status, "approved"),
         ),
       )
       .groupBy(entries.editionId, entries.status);

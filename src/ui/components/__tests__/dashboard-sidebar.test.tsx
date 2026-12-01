@@ -55,12 +55,15 @@ describe("DashboardSidebar", () => {
     expect(screen.getByRole("complementary")).toBeInTheDocument();
   });
 
-  test("omits empty sidebar when no contextual or visible sections exist", () => {
+  test("always renders fixed complementary sidebar with brand link for global admin", () => {
     render(<DashboardSidebar sections={sections} />);
-    expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
+    expect(screen.getByRole("complementary")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /turneringsadmin/i }),
+    ).toHaveAttribute("href", "/dashboard");
   });
 
-  test("renders Oversikt section when it has non-redundant links", () => {
+  test("renders Oversikt section with role links", () => {
     const compAdminSections = buildDashboardSections({
       isGlobalAdmin: false,
       isCompetitionAdmin: true,
@@ -71,9 +74,10 @@ describe("DashboardSidebar", () => {
     expect(screen.getByText("Mine konkurranser")).toBeInTheDocument();
   });
 
-  test("does not render Global administrasjon section or fake telemetry", () => {
+  test("renders Global administrasjon section for global admin without fake telemetry", () => {
     render(<DashboardSidebar sections={sections} />);
-    expect(screen.queryByText("Global administrasjon")).not.toBeInTheDocument();
+    expect(screen.getByText("Global administrasjon")).toBeInTheDocument();
+    expect(screen.getByText("Revisjon")).toBeInTheDocument();
     expect(screen.queryByText("System Status")).not.toBeInTheDocument();
   });
 

@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { APIError } from "better-auth";
-import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { createProblem } from "@/lib/errors/problem";
 import { logger } from "@/lib/logger/powertools";
@@ -295,7 +295,7 @@ export async function getPublicRegistrationInfo(options: {
     .where(
       and(
         eq(entries.editionId, lookup.edition.id),
-        inArray(entries.status, ["approved", "pending"]),
+        eq(entries.status, "approved"),
       ),
     )
     .orderBy(asc(teams.name));

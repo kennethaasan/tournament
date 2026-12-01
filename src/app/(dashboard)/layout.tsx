@@ -4,7 +4,6 @@ import { getSessionFromHeaders, userHasRole } from "@/server/auth";
 import { DashboardHeader } from "@/ui/components/dashboard-header";
 import { DashboardSidebar } from "@/ui/components/dashboard-sidebar";
 import { buildDashboardSections } from "@/ui/components/navigation-data";
-import { SiteNavbar } from "@/ui/components/site-navbar";
 
 export default async function DashboardLayout({
   children,
@@ -25,12 +24,11 @@ export default async function DashboardLayout({
   const dashboardSections = buildDashboardSections(roleFlags);
 
   return (
-    <div className="page-shell flex min-h-screen flex-col">
-      <SiteNavbar layout="dashboard" />
-      <DashboardHeader sections={dashboardSections} />
-      <div className="mx-auto flex w-full max-w-[1440px] flex-1">
-        <DashboardSidebar sections={dashboardSections} />
-        <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
+    <div className="page-shell flex min-h-screen">
+      <DashboardSidebar sections={dashboardSections} />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <DashboardHeader sections={dashboardSections} />
+        <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
           {children}
         </main>
       </div>

@@ -52,9 +52,9 @@ export const navigationLinks = [
     description: "Opprett ny konkurranse og klargjør første utgave.",
   },
   {
-    label: "Offentlig scoreboard",
-    href: "/competitions/trondheim-cup/2025/scoreboard",
-    description: "Demo av publikumsvisning med live oppdateringer.",
+    label: "Brukerveiledning",
+    href: "/hjelp",
+    description: "Steg-for-steg guide til turnering, kamper og storskjerm.",
   },
 ] satisfies Readonly<
   [NavLink, NavLink, NavLink, NavLink, NavLink, NavLink, NavLink, NavLink]
@@ -74,7 +74,7 @@ export function buildDashboardSections(flags: RoleFlags): NavSection[] {
     globalAdminLink,
     auditLink,
     newCompetitionLink,
-    scoreboardLink,
+    helpLink,
   ] = navigationLinks;
 
   const overviewLinks: NavLink[] = [dashboardLink, notificationLink];
@@ -107,8 +107,8 @@ export function buildDashboardSections(flags: RoleFlags): NavSection[] {
   }
 
   sections.push({
-    label: "Verktøy",
-    links: [scoreboardLink],
+    label: "Ressurser",
+    links: [helpLink],
   });
 
   return sections.filter((section) => section.links.length > 0);

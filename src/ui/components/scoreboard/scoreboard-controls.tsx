@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronDown } from "lucide-react";
 import { useEffect, useState } from "react";
 import type {
   ConnectionStatus,
@@ -16,7 +17,7 @@ type ModeToggleProps = {
 export function ModeToggle({ mode, onChange }: ModeToggleProps) {
   return (
     <div
-      className="flex min-h-10 items-center gap-1 rounded-lg border border-white/25 bg-white/10 p-1 text-xs font-semibold"
+      className="inline-flex h-10 items-center gap-1 rounded-xl border border-white/20 bg-black/25 p-1 text-xs font-semibold backdrop-blur-sm"
       role="tablist"
       aria-label="Velg visningsmodus"
     >
@@ -27,10 +28,10 @@ export function ModeToggle({ mode, onChange }: ModeToggleProps) {
         aria-selected={mode === "landing"}
         aria-controls="landing-panel"
         tabIndex={mode === "landing" ? 0 : -1}
-        className={`rounded-md px-3 py-1.5 transition focus:outline-none focus:ring-2 focus:ring-white/50 ${
+        className={`inline-flex h-8 items-center rounded-lg px-3 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${
           mode === "landing"
-            ? "bg-white text-slate-900"
-            : "text-white/80 hover:text-white"
+            ? "bg-white text-slate-950 shadow-sm"
+            : "text-white/80 hover:bg-white/10 hover:text-white"
         }`}
       >
         Publikumsvisning
@@ -42,10 +43,10 @@ export function ModeToggle({ mode, onChange }: ModeToggleProps) {
         aria-selected={mode === "screen"}
         aria-controls="screen-panel"
         tabIndex={mode === "screen" ? 0 : -1}
-        className={`rounded-md px-3 py-1.5 transition focus:outline-none focus:ring-2 focus:ring-white/50 ${
+        className={`inline-flex h-8 items-center rounded-lg px-3 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${
           mode === "screen"
-            ? "bg-white text-slate-900"
-            : "text-white/80 hover:text-white"
+            ? "bg-white text-slate-950 shadow-sm"
+            : "text-white/80 hover:bg-white/10 hover:text-white"
         }`}
       >
         Storskjerm
@@ -70,10 +71,16 @@ export function ThemeControls({
   showSeason,
 }: ThemeControlsProps) {
   return (
-    <div className="flex min-h-10 flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg border border-white/25 bg-white/10 px-3 py-1 text-xs font-semibold">
+    <div className="inline-flex min-h-10 flex-wrap items-center gap-2 rounded-xl border border-white/20 bg-black/25 p-1 pl-3 text-xs font-semibold backdrop-blur-sm">
       <ThemeSourceSelect value={source} onChange={onSourceChange} />
       {showSeason ? (
-        <SeasonSelect value={season} onChange={onSeasonChange} />
+        <>
+          <span
+            className="hidden h-4 w-px bg-white/15 sm:inline-block"
+            aria-hidden="true"
+          />
+          <SeasonSelect value={season} onChange={onSeasonChange} />
+        </>
       ) : null}
     </div>
   );
@@ -86,21 +93,27 @@ type ThemeSourceSelectProps = {
 
 function ThemeSourceSelect({ value, onChange }: ThemeSourceSelectProps) {
   return (
-    <label className="flex items-center gap-1.5">
-      <span className="text-xs font-medium text-white/85">Tema</span>
-      <select
-        aria-label="Velg temakilde"
-        value={value}
-        onChange={(event) => onChange(event.target.value as ThemeSource)}
-        className="h-7 rounded-md border border-white/25 bg-black/25 px-2 text-xs font-medium text-white outline-none focus-visible:ring-2 focus-visible:ring-white/60"
-      >
-        <option value="season" className="bg-slate-900 text-white">
-          Sesong
-        </option>
-        <option value="competition" className="bg-slate-900 text-white">
-          Konkurranse
-        </option>
-      </select>
+    <label className="inline-flex items-center gap-2">
+      <span className="text-xs font-medium text-white/80">Tema</span>
+      <span className="relative inline-flex items-center">
+        <select
+          aria-label="Velg temakilde"
+          value={value}
+          onChange={(event) => onChange(event.target.value as ThemeSource)}
+          className="h-8 appearance-none rounded-lg border border-white/15 bg-white/10 pl-2.5 pr-7 text-xs font-semibold text-white outline-none transition-colors duration-150 hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-white/60"
+        >
+          <option value="season" className="bg-slate-900 text-white">
+            Sesong
+          </option>
+          <option value="competition" className="bg-slate-900 text-white">
+            Konkurranse
+          </option>
+        </select>
+        <ChevronDown
+          className="pointer-events-none absolute right-2 h-3.5 w-3.5 text-white/75"
+          aria-hidden="true"
+        />
+      </span>
     </label>
   );
 }
@@ -121,24 +134,30 @@ function SeasonSelect({ value, onChange }: SeasonSelectProps) {
   ];
 
   return (
-    <label className="flex items-center gap-1.5">
-      <span className="text-xs font-medium text-white/85">Sesong</span>
-      <select
-        aria-label="Velg sesongtema"
-        value={value}
-        onChange={(event) => onChange(event.target.value as SeasonTheme)}
-        className="h-7 rounded-md border border-white/25 bg-black/25 px-2 text-xs font-medium text-white outline-none focus-visible:ring-2 focus-visible:ring-white/60"
-      >
-        {options.map((option) => (
-          <option
-            key={option.value}
-            value={option.value}
-            className="bg-slate-900 text-white"
-          >
-            {option.label}
-          </option>
-        ))}
-      </select>
+    <label className="inline-flex items-center gap-2">
+      <span className="text-xs font-medium text-white/80">Sesong</span>
+      <span className="relative inline-flex items-center">
+        <select
+          aria-label="Velg sesongtema"
+          value={value}
+          onChange={(event) => onChange(event.target.value as SeasonTheme)}
+          className="h-8 appearance-none rounded-lg border border-white/15 bg-white/10 pl-2.5 pr-7 text-xs font-semibold text-white outline-none transition-colors duration-150 hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-white/60"
+        >
+          {options.map((option) => (
+            <option
+              key={option.value}
+              value={option.value}
+              className="bg-slate-900 text-white"
+            >
+              {option.label}
+            </option>
+          ))}
+        </select>
+        <ChevronDown
+          className="pointer-events-none absolute right-2 h-3.5 w-3.5 text-white/75"
+          aria-hidden="true"
+        />
+      </span>
     </label>
   );
 }
