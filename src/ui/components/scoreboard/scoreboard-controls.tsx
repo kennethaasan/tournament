@@ -16,7 +16,7 @@ type ModeToggleProps = {
 export function ModeToggle({ mode, onChange }: ModeToggleProps) {
   return (
     <div
-      className="flex items-center gap-2 rounded-lg border border-white/30 bg-white/10 p-1 text-xs font-semibold"
+      className="flex min-h-10 items-center gap-1 rounded-lg border border-white/25 bg-white/10 p-1 text-xs font-semibold"
       role="tablist"
       aria-label="Velg visningsmodus"
     >
@@ -27,7 +27,7 @@ export function ModeToggle({ mode, onChange }: ModeToggleProps) {
         aria-selected={mode === "landing"}
         aria-controls="landing-panel"
         tabIndex={mode === "landing" ? 0 : -1}
-        className={`rounded-lg px-3 py-1.5 transition focus:outline-none focus:ring-2 focus:ring-white/50 ${
+        className={`rounded-md px-3 py-1.5 transition focus:outline-none focus:ring-2 focus:ring-white/50 ${
           mode === "landing"
             ? "bg-white text-slate-900"
             : "text-white/80 hover:text-white"
@@ -42,7 +42,7 @@ export function ModeToggle({ mode, onChange }: ModeToggleProps) {
         aria-selected={mode === "screen"}
         aria-controls="screen-panel"
         tabIndex={mode === "screen" ? 0 : -1}
-        className={`rounded-lg px-3 py-1.5 transition focus:outline-none focus:ring-2 focus:ring-white/50 ${
+        className={`rounded-md px-3 py-1.5 transition focus:outline-none focus:ring-2 focus:ring-white/50 ${
           mode === "screen"
             ? "bg-white text-slate-900"
             : "text-white/80 hover:text-white"
@@ -70,7 +70,7 @@ export function ThemeControls({
   showSeason,
 }: ThemeControlsProps) {
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-lg border border-white/30 bg-white/10 px-3 py-2 text-xs font-semibold">
+    <div className="flex min-h-10 flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg border border-white/25 bg-white/10 px-3 py-1 text-xs font-semibold">
       <ThemeSourceSelect value={source} onChange={onSourceChange} />
       {showSeason ? (
         <SeasonSelect value={season} onChange={onSeasonChange} />
@@ -86,16 +86,20 @@ type ThemeSourceSelectProps = {
 
 function ThemeSourceSelect({ value, onChange }: ThemeSourceSelectProps) {
   return (
-    <label className="flex items-center gap-2">
-      <span className="text-sm font-medium text-white/85">Tema</span>
+    <label className="flex items-center gap-1.5">
+      <span className="text-xs font-medium text-white/85">Tema</span>
       <select
         aria-label="Velg temakilde"
         value={value}
         onChange={(event) => onChange(event.target.value as ThemeSource)}
-        className="min-h-8 rounded-lg border border-white/30 bg-slate-950/50 px-2.5 py-1 text-sm font-medium text-white outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+        className="h-7 rounded-md border border-white/25 bg-black/25 px-2 text-xs font-medium text-white outline-none focus-visible:ring-2 focus-visible:ring-white/60"
       >
-        <option value="season">Sesong</option>
-        <option value="competition">Konkurranse</option>
+        <option value="season" className="bg-slate-900 text-white">
+          Sesong
+        </option>
+        <option value="competition" className="bg-slate-900 text-white">
+          Konkurranse
+        </option>
       </select>
     </label>
   );
@@ -117,16 +121,20 @@ function SeasonSelect({ value, onChange }: SeasonSelectProps) {
   ];
 
   return (
-    <label className="flex items-center gap-2">
-      <span className="text-sm font-medium text-white/85">Sesong</span>
+    <label className="flex items-center gap-1.5">
+      <span className="text-xs font-medium text-white/85">Sesong</span>
       <select
         aria-label="Velg sesongtema"
         value={value}
         onChange={(event) => onChange(event.target.value as SeasonTheme)}
-        className="min-h-8 rounded-lg border border-white/30 bg-slate-950/50 px-2.5 py-1 text-sm font-medium text-white outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+        className="h-7 rounded-md border border-white/25 bg-black/25 px-2 text-xs font-medium text-white outline-none focus-visible:ring-2 focus-visible:ring-white/60"
       >
         {options.map((option) => (
-          <option key={option.value} value={option.value}>
+          <option
+            key={option.value}
+            value={option.value}
+            className="bg-slate-900 text-white"
+          >
             {option.label}
           </option>
         ))}

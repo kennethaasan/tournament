@@ -106,7 +106,7 @@ export function StatusBadge({ status, compact = false }: StatusBadgeProps) {
   if (compact) {
     return (
       <output
-        className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[0.65rem] font-semibold uppercase ${bgClass} ${textClass}`}
+        className={`inline-flex items-center gap-1 whitespace-nowrap rounded px-2 py-0.5 text-xs font-semibold ${bgClass} ${textClass}`}
         aria-label={label}
       >
         {icon}
@@ -245,7 +245,7 @@ export function CountdownBadge({ targetDate }: CountdownBadgeProps) {
 
   if (diffMs <= 0) {
     return (
-      <span className="inline-flex items-center gap-1 rounded bg-green-500/20 px-2 py-0.5 text-xs font-medium text-green-300">
+      <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded bg-green-500/20 px-2 py-0.5 text-xs font-medium text-green-300">
         Starter nå
       </span>
     );
@@ -280,7 +280,7 @@ export function CountdownBadge({ targetDate }: CountdownBadgeProps) {
 
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs font-medium ${urgencyClasses[urgency]}`}
+      className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded px-2 py-0.5 text-xs font-medium tabular-nums ${urgencyClasses[urgency]}`}
     >
       <svg
         className="h-3 w-3"
@@ -415,8 +415,8 @@ export function TableHeadRow({
   variant = "normal",
   className = "",
 }: TableHeadRowProps) {
-  const textSize = variant === "compact" ? "text-[0.65rem]" : "text-xs";
-  const baseClasses = `${textSize} uppercase tracking-wide text-white/60 leading-tight`;
+  const textSize = variant === "compact" ? "text-xs" : "text-sm";
+  const baseClasses = `${textSize} font-semibold text-white/80 leading-tight`;
 
   return <tr className={`${baseClasses} ${className}`}>{children}</tr>;
 }

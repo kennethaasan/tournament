@@ -308,6 +308,73 @@ export function parseThemeSource(value: string | null): ThemeSource | null {
   return null;
 }
 
+function parseHexColor(hex: string): [number, number, number] | null {
+  const cleaned = hex.trim().replace(/^#/, "");
+  if (cleaned.length === 3) {
+    const r = Number.parseInt((cleaned[0] ?? "0").repeat(2), 16);
+    const g = Number.parseInt((cleaned[1] ?? "0").repeat(2), 16);
+    const b = Number.parseInt((cleaned[2] ?? "0").repeat(2), 16);
+    return Number.isNaN(r) || Number.isNaN(g) || Number.isNaN(b)
+      ? null
+      : [r, g, b];
+  }
+  if (cleaned.length === 6) {
+    const r = Number.parseInt(cleaned.slice(0, 2), 16);
+    const g = Number.parseInt(cleaned.slice(2, 4), 16);
+    const b = Number.parseInt(cleaned.slice(4, 6), 16);
+    return Number.isNaN(r) || Number.isNaN(g) || Number.isNaN(b)
+      ? null
+      : [r, g, b];
+  }
+  return null;
+}
+
+function relativeLuminance(rgb: [number, number, number]): number {
+  const toLinear = (channel: number) => {
+    const c = channel / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  return (
+    0.2126 * toLinear(rgb[0]) +
+    0.7152 * toLinear(rgb[1]) +
+    0.0722 * toLinear(rgb[2])
+  );
+}
+
+function mixRgb(
+  a: [number, number, number],
+  b: [number, number, number],
+  weightB: number,
+): string {
+  const weightA = 1 - weightB;
+  const r = Math.round(a[0] * weightA + b[0] * weightB);
+  const g = Math.round(a[1] * weightA + b[1] * weightB);
+  const bl = Math.round(a[2] * weightA + b[2] * weightB);
+  return `rgb(${r}, ${g}, ${bl})`;
+}
+
+/**
+ * Builds a high-contrast scoreboard background gradient for a competition's
+ * custom theme colors. When `secondaryColor` is configured as a light text
+ * contrast color (e.g. `#F2F4FF` or `#FFFFFF`), keep the backdrop anchored in
+ * `primaryColor` so white scoreboard text remains readable everywhere.
+ */
+export function buildCompetitionGradient(
+  primaryColor: string,
+  secondaryColor: string,
+): string {
+  const primaryRgb = parseHexColor(primaryColor);
+  const secondaryRgb = parseHexColor(secondaryColor);
+
+  if (primaryRgb && secondaryRgb && relativeLuminance(secondaryRgb) > 0.45) {
+    const deeper = mixRgb(primaryRgb, [4, 10, 22], 0.45);
+    const lifted = mixRgb(primaryRgb, secondaryRgb, 0.16);
+    return `radial-gradient(circle at 86% 12%, rgba(${secondaryRgb[0]}, ${secondaryRgb[1]}, ${secondaryRgb[2]}, 0.14), transparent 48%), linear-gradient(145deg, ${primaryColor} 0%, ${lifted} 45%, ${deeper} 100%)`;
+  }
+
+  return `linear-gradient(135deg, ${primaryColor} 0%, ${secondaryColor} 100%)`;
+}
+
 export function seasonGradient(theme: Exclude<SeasonTheme, "auto">): string {
   switch (theme) {
     case "christmas":

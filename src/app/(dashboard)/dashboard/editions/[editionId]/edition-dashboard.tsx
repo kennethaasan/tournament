@@ -466,7 +466,7 @@ function EditionSettingsCard({
         ) : (
           <div className="space-y-3 text-sm">
             <div>
-              <div className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
+              <div className="text-sm font-medium text-muted-foreground">
                 Navn
               </div>
               <div className="font-semibold text-foreground">
@@ -474,14 +474,14 @@ function EditionSettingsCard({
               </div>
             </div>
             <div>
-              <div className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
+              <div className="text-sm font-medium text-muted-foreground">
                 Slug
               </div>
               <div className="font-mono text-foreground">{edition.slug}</div>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <div className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
+                <div className="text-sm font-medium text-muted-foreground">
                   Format
                 </div>
                 <div className="font-semibold text-foreground">
@@ -490,7 +490,7 @@ function EditionSettingsCard({
                 </div>
               </div>
               <div>
-                <div className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
+                <div className="text-sm font-medium text-muted-foreground">
                   Tidssone
                 </div>
                 <div className="font-semibold text-foreground">
@@ -499,7 +499,7 @@ function EditionSettingsCard({
               </div>
             </div>
             <div>
-              <div className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
+              <div className="text-sm font-medium text-muted-foreground">
                 Status
               </div>
               <Badge
@@ -706,7 +706,7 @@ function RegistrationSettingsCard({
         ) : (
           <div className="space-y-3 text-sm">
             <div>
-              <div className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
+              <div className="text-sm font-medium text-muted-foreground">
                 Turneringsstart
               </div>
               <div className="font-semibold text-foreground">
@@ -715,7 +715,7 @@ function RegistrationSettingsCard({
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <div className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
+                <div className="text-sm font-medium text-muted-foreground">
                   Påmelding åpner
                 </div>
                 <div className="font-semibold text-foreground">
@@ -723,7 +723,7 @@ function RegistrationSettingsCard({
                 </div>
               </div>
               <div>
-                <div className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
+                <div className="text-sm font-medium text-muted-foreground">
                   Påmelding stenger
                 </div>
                 <div className="font-semibold text-foreground">
@@ -733,7 +733,7 @@ function RegistrationSettingsCard({
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <div className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
+                <div className="text-sm font-medium text-muted-foreground">
                   Kontakt e-post
                 </div>
                 <div className="font-semibold text-foreground">
@@ -741,7 +741,7 @@ function RegistrationSettingsCard({
                 </div>
               </div>
               <div>
-                <div className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
+                <div className="text-sm font-medium text-muted-foreground">
                   Kontakt telefon
                 </div>
                 <div className="font-semibold text-foreground">
@@ -751,7 +751,7 @@ function RegistrationSettingsCard({
             </div>
             {edition.entries_locked_at && (
               <div>
-                <div className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
+                <div className="text-sm font-medium text-muted-foreground">
                   Påmelding låst
                 </div>
                 <Badge variant="outline">
@@ -802,7 +802,7 @@ function PublicRegistrationLinkBox({
 
   return (
     <div className="space-y-2 rounded-xl border border-border/60 bg-background/60 p-3">
-      <div className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
+      <div className="text-sm font-medium text-muted-foreground">
         Offentlig påmeldingslenke
       </div>
       <div className="flex flex-wrap items-center gap-2">
@@ -1194,19 +1194,16 @@ function RegistrationRequestsCard({ editionId }: { editionId: string }) {
             Ingen påmeldinger tilgjengelig ennå.
           </div>
         ) : (
-          <div className="grid gap-4">
+          <div className="divide-y divide-border">
             {entries.map((item) => {
               const entry = item.entry;
               const isPending = entry.status === "pending";
               const isReviewing = reviewingEntryId === entry.id;
               return (
-                <article
-                  key={entry.id}
-                  className="rounded-xl border border-border/80 bg-card/50 p-5 shadow-sm"
-                >
+                <article key={entry.id} className="py-4 first:pt-0 last:pb-0">
                   <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                     <div>
-                      <p className="text-xs font-semibold uppercase tracking-wide text-primary">
+                      <p className="text-base font-semibold text-foreground">
                         {item.team.name}
                       </p>
                       <p className="text-sm text-muted-foreground">
@@ -1234,7 +1231,7 @@ function RegistrationRequestsCard({ editionId }: { editionId: string }) {
                     <div className="mt-4 space-y-2">
                       <label
                         htmlFor={`decision-${entry.id}`}
-                        className="text-xs font-medium uppercase tracking-wide text-muted-foreground"
+                        className="text-sm font-medium text-foreground"
                       >
                         Begrunnelse (valgfritt)
                       </label>
@@ -1248,7 +1245,7 @@ function RegistrationRequestsCard({ editionId }: { editionId: string }) {
                           }))
                         }
                         rows={2}
-                        className="w-full rounded border border-border px-3 py-2 text-sm shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+                        className="w-full rounded-lg border border-input bg-card px-3 py-2 text-sm shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
                       />
                     </div>
                   ) : entry.decision_reason ? (
@@ -1358,13 +1355,13 @@ function EditionStatusCard({ edition }: { edition: EditionData["edition"] }) {
       <CardContent>
         <div className="grid gap-4 text-sm sm:grid-cols-3">
           <div>
-            <div className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
+            <div className="text-sm font-medium text-muted-foreground">
               Slug
             </div>
             <div className="font-mono text-foreground">{edition.slug}</div>
           </div>
           <div>
-            <div className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
+            <div className="text-sm font-medium text-muted-foreground">
               Opprettet
             </div>
             <div className="text-foreground">
@@ -1372,7 +1369,7 @@ function EditionStatusCard({ edition }: { edition: EditionData["edition"] }) {
             </div>
           </div>
           <div>
-            <div className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
+            <div className="text-sm font-medium text-muted-foreground">
               Sist oppdatert
             </div>
             <div className="text-foreground">

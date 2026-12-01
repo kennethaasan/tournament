@@ -150,23 +150,49 @@ export function LandingScoreboardPreview() {
             {SAMPLE_MATCHES.map((match) => (
               <div
                 key={match.id}
-                className="grid grid-cols-[auto_1fr_auto] items-center gap-3 py-3 first:pt-0 last:pb-0 sm:gap-6"
+                className="flex flex-col gap-1.5 py-3 first:pt-0 last:pb-0 sm:grid sm:grid-cols-[auto_1fr_auto] sm:items-center sm:gap-6"
               >
-                <div className="tabular-nums text-sm text-white/75">
-                  <div className="font-semibold text-white">{match.time}</div>
-                  <div>{match.venue}</div>
+                <div className="flex items-center justify-between gap-2 text-sm text-white/75 tabular-nums sm:block">
+                  <div>
+                    <span className="font-semibold text-white">
+                      {match.time}
+                    </span>
+                    <span className="sm:hidden">
+                      {" "}
+                      · {match.venue} · {match.group}
+                    </span>
+                  </div>
+                  <div className="hidden sm:block">{match.venue}</div>
+                  <div className="sm:hidden">
+                    {match.status === "live" ? (
+                      <span className="rounded-md bg-red-600 px-2 py-0.5 text-xs font-semibold text-white">
+                        Pågår
+                      </span>
+                    ) : match.status === "final" ? (
+                      <span className="text-xs font-medium text-emerald-300">
+                        Slutt
+                      </span>
+                    ) : (
+                      <span className="text-xs text-white/75">Planlagt</span>
+                    )}
+                  </div>
                 </div>
 
-                <div className="min-w-0 text-start">
-                  <div className="truncate text-base font-semibold text-white">
+                <div className="flex items-center justify-between gap-3 sm:block sm:min-w-0 sm:text-start">
+                  <div className="min-w-0 text-base font-semibold text-white">
                     {match.home}{" "}
-                    <span className="font-normal text-white/60">mot</span>{" "}
+                    <span className="font-normal text-white/65">mot</span>{" "}
                     {match.away}
                   </div>
-                  <div className="text-sm text-white/75">{match.group}</div>
+                  <div className="hidden text-sm text-white/75 sm:block">
+                    {match.group}
+                  </div>
+                  <span className="shrink-0 font-display text-lg font-bold tabular-nums text-white sm:hidden">
+                    {match.score}
+                  </span>
                 </div>
 
-                <div className="flex items-center gap-3 tabular-nums">
+                <div className="hidden items-center gap-3 tabular-nums sm:flex">
                   {match.status === "live" ? (
                     <span className="rounded-md bg-red-600 px-2 py-0.5 text-sm font-semibold text-white">
                       Pågår
@@ -176,7 +202,7 @@ export function LandingScoreboardPreview() {
                       Slutt
                     </span>
                   ) : (
-                    <span className="text-sm text-white/70">Planlagt</span>
+                    <span className="text-sm text-white/75">Planlagt</span>
                   )}
                   <span className="min-w-[3.25rem] text-end font-display text-lg font-bold text-white">
                     {match.score}

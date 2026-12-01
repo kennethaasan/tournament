@@ -325,7 +325,7 @@ describe("Table components", () => {
       </table>,
     );
     const tr = container.querySelector("tr");
-    expect(tr).toHaveClass("text-[0.65rem]");
+    expect(tr).toHaveClass("text-xs");
   });
 
   test("TableHeaderCell renders with center alignment", () => {

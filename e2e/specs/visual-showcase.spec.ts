@@ -114,13 +114,16 @@ test.describe("UI/UX Visual Showcase", () => {
   }) => {
     await page.setViewportSize(DESKTOP_VIEWPORT);
 
-    // Public scoreboard — default theme
+    // Public scoreboard — competition's own color theme
     await page.goto("/competitions/trondheim-cup/2025/scoreboard", {
       waitUntil: "domcontentloaded",
     });
     await expect(
       page.getByRole("heading", { name: /Trondheim Cup/i }),
     ).toBeVisible();
+    await page
+      .getByLabel("Velg temakilde")
+      .selectOption("competition");
     await capturePage(page, "11-scoreboard-desktop");
 
     // Public scoreboard — Christmas theme (Julecup)
@@ -131,6 +134,7 @@ test.describe("UI/UX Visual Showcase", () => {
     await expect(
       page.getByRole("heading", { name: /Trondheim Cup/i }),
     ).toBeVisible();
+    await page.getByLabel("Velg temakilde").selectOption("season");
     await capturePage(page, "12-scoreboard-christmas-desktop");
 
     // Storskjerm broadcast mode

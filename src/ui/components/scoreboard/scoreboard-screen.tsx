@@ -81,7 +81,7 @@ export function ScreenLayout({
 
       {/* Live Matches - Prominent Display (compact) */}
       {liveMatches.length > 0 ? (
-        <div className="grid gap-2 md:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
           {liveMatches.map((match) => (
             <LiveMatchCard
               key={match.id}
@@ -92,10 +92,16 @@ export function ScreenLayout({
         </div>
       ) : null}
 
-      {/* Main Layout - matches scroll, sidebars sticky */}
-      <div className="flex flex-col gap-2 xl:flex-row">
+      {/* Main Layout - balanced 3-column grid so standings team names stay legible */}
+      <div
+        className={`grid grid-cols-1 gap-3 ${
+          showTopScorers
+            ? "xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)_minmax(0,0.85fr)]"
+            : "xl:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)]"
+        }`}
+      >
         {/* Matches Table - scrolls with page */}
-        <div className="min-w-0 xl:flex-[8]">
+        <div className="min-w-0">
           <ScreenMatchesTable
             matches={scheduleMatches}
             entryNames={entryNames}
@@ -103,7 +109,7 @@ export function ScreenLayout({
         </div>
 
         {/* Standings - sticky */}
-        <div className="xl:flex-[2]">
+        <div className="min-w-0">
           <div className="sticky top-3 max-h-[calc(100vh-1rem)] space-y-2 overflow-auto">
             {visibleTables.length > 0 ? (
               <ScreenGroupTables
@@ -121,7 +127,7 @@ export function ScreenLayout({
 
         {/* Top Scorers - sticky */}
         {showTopScorers ? (
-          <div className="xl:flex-[2]">
+          <div className="min-w-0">
             <div className="sticky top-3 max-h-[calc(100vh-1rem)] overflow-auto">
               <ScreenTopScorersTable
                 scorers={visibleScorers}
@@ -150,37 +156,39 @@ function LiveMatchCard({ match, entryNames }: LiveMatchCardProps) {
 
   return (
     <article
-      className="relative overflow-hidden rounded-lg border border-red-500/30 bg-gradient-to-br from-red-900/30 to-red-800/20 p-3 shadow-lg backdrop-blur"
+      className="relative overflow-hidden rounded-xl border border-red-500/35 bg-gradient-to-br from-red-950/45 to-red-900/25 p-3.5 shadow-lg backdrop-blur"
       aria-current="true"
     >
-      {/* Pulsing Live Indicator */}
-      <div className="absolute right-2 top-2">
+      {/* Match Info + Live Indicator (clean flex header, zero overlap) */}
+      <div className="mb-2.5 flex items-center justify-between gap-2 text-xs text-white/80">
+        <span className="truncate">
+          {match.venueName ?? "Arena"} · {formatKickoffTime(match.kickoffAt)}
+        </span>
         <StatusBadge status={match.status} compact />
       </div>
 
-      {/* Match Info */}
-      <div className="mb-1 text-[0.65rem] uppercase tracking-wide text-white/60">
-        {match.venueName ?? "Arena"} · {formatKickoffTime(match.kickoffAt)}
-      </div>
-
       {/* Teams and Score */}
-      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-        <div className="text-right">
-          <p className="text-base font-bold leading-tight">{homeName}</p>
+      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+        <div className="min-w-0 text-right">
+          <p className="truncate text-base font-bold leading-snug">
+            {homeName}
+          </p>
         </div>
-        <div className="rounded bg-black/30 px-3 py-1 text-center">
-          <p className="text-3xl font-bold tabular-nums leading-none">
+        <div className="rounded-md bg-black/35 px-3 py-1 text-center">
+          <p className="text-2xl font-bold tabular-nums leading-none">
             {formatMatchScore(match) || "—"}
           </p>
         </div>
-        <div className="text-left">
-          <p className="text-base font-bold leading-tight">{awayName}</p>
+        <div className="min-w-0 text-left">
+          <p className="truncate text-base font-bold leading-snug">
+            {awayName}
+          </p>
         </div>
       </div>
 
       {/* Highlight */}
       {match.highlight ? (
-        <p className="mt-2 text-center text-xs text-white/80">
+        <p className="mt-2.5 text-center text-xs text-white/85">
           {match.highlight}
         </p>
       ) : null}
@@ -205,21 +213,21 @@ function ScreenMatchesTable({ matches, entryNames }: ScreenMatchesTableProps) {
         <Table variant="compact" fixed>
           <TableHead sticky>
             <TableHeadRow variant="compact">
-              <TableHeaderCell variant="compact" width="6%">
+              <TableHeaderCell variant="compact" width="8%">
                 Tid
               </TableHeaderCell>
-              <TableHeaderCell variant="compact" width="6%">
+              <TableHeaderCell variant="compact" width="14%">
                 Kamp
               </TableHeaderCell>
-              <TableHeaderCell variant="compact" width="8%">
+              <TableHeaderCell variant="compact" width="9%">
                 Arena
               </TableHeaderCell>
-              <TableHeaderCell variant="compact" width="8%">
+              <TableHeaderCell variant="compact" width="14%">
                 Status
               </TableHeaderCell>
               <TableHeaderCell variant="compact">Hjemmelag</TableHeaderCell>
               <TableHeaderCell variant="compact">Bortelag</TableHeaderCell>
-              <TableHeaderCell variant="compact" width="22%" align="center">
+              <TableHeaderCell variant="compact" width="10%" align="center">
                 Res.
               </TableHeaderCell>
             </TableHeadRow>

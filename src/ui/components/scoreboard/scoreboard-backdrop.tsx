@@ -2,7 +2,11 @@
 
 import { memo } from "react";
 import type { SeasonTheme } from "./scoreboard-ui-types";
-import { deriveSeasonTheme, seasonGradient } from "./scoreboard-utils";
+import {
+  buildCompetitionGradient,
+  deriveSeasonTheme,
+  seasonGradient,
+} from "./scoreboard-utils";
 
 type SnowBackdropProps = {
   variant: "winter" | "christmas";
@@ -63,9 +67,13 @@ export const ScoreboardBackground = memo(function ScoreboardBackground({
 }: ScoreboardBackgroundProps) {
   const resolvedSeason =
     season === "auto" ? deriveSeasonTheme(new Date()) : season;
+  const competitionGradient = buildCompetitionGradient(
+    primaryColor,
+    secondaryColor,
+  );
   const backgroundImage = useSeasonTheme
-    ? `${seasonGradient(resolvedSeason)}, linear-gradient(135deg, ${primaryColor} 0%, ${secondaryColor} 100%)`
-    : `linear-gradient(135deg, ${primaryColor} 0%, ${secondaryColor} 100%)`;
+    ? `${seasonGradient(resolvedSeason)}, ${competitionGradient}`
+    : competitionGradient;
   const isSnowing =
     useSeasonTheme &&
     (resolvedSeason === "winter" || resolvedSeason === "christmas");

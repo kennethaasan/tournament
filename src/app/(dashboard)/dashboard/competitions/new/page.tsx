@@ -160,19 +160,14 @@ export default function CompetitionCreatePage() {
 
   return (
     <div className="space-y-10">
-      <header className="space-y-3">
-        <p className="text-xs font-semibold uppercase tracking-widest text-primary">
-          Turnering · Selvbetjent
+      <header className="space-y-1.5 border-b border-border pb-6">
+        <p className="text-sm font-medium text-muted-foreground">
+          Steg {step} av 2
         </p>
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-3xl font-bold text-foreground md:text-4xl">
-            Opprett ny konkurranse
-          </h1>
-          <span className="rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.3em] text-primary">
-            Steg {step} av 2
-          </span>
-        </div>
-        <p className="max-w-2xl text-sm text-muted-foreground">
+        <h1 className="font-display text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-3xl">
+          Opprett ny konkurranse
+        </h1>
+        <p className="max-w-[65ch] text-base text-muted-foreground">
           Registrer grunninformasjon og første utgave. Du kan senere legge til
           flere utgaver, lag, kamper og storskjerminnhold.
         </p>
@@ -201,7 +196,7 @@ export default function CompetitionCreatePage() {
                   placeholder="Eksempel: Elite Cup 2025"
                   required
                   aria-invalid={Boolean(fieldErrors.name)}
-                  className="w-full rounded border border-border px-3 py-2 text-sm shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+                  className="min-h-10 w-full rounded-lg border border-input bg-card px-3.5 py-2 text-sm text-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
                 />
                 {fieldErrors.name ? (
                   <p className="text-xs text-destructive">{fieldErrors.name}</p>
@@ -228,7 +223,7 @@ export default function CompetitionCreatePage() {
                   }
                   placeholder={slugSuggestion}
                   aria-invalid={Boolean(fieldErrors.slug)}
-                  className="w-full rounded border border-border px-3 py-2 text-sm shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+                  className="min-h-10 w-full rounded-lg border border-input bg-card px-3.5 py-2 text-sm text-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
                 />
                 {fieldErrors.slug ? (
                   <p className="text-xs text-destructive">{fieldErrors.slug}</p>
@@ -255,7 +250,7 @@ export default function CompetitionCreatePage() {
                 }
                 rows={4}
                 placeholder="Kort introduksjon til turneringen som vises offentlig."
-                className="w-full rounded border border-border px-3 py-2 text-sm shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+                className="w-full rounded-lg border border-input bg-card px-3.5 py-2 text-sm text-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
               />
             </div>
 
@@ -273,7 +268,7 @@ export default function CompetitionCreatePage() {
                   onChange={(event) =>
                     updateForm("timezone", event.target.value)
                   }
-                  className="w-full rounded border border-border px-3 py-2 text-sm shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+                  className="min-h-10 w-full rounded-lg border border-input bg-card px-3.5 py-2 text-sm text-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
                 >
                   {TIMEZONES.map((tz) => (
                     <option key={tz} value={tz}>
@@ -296,7 +291,7 @@ export default function CompetitionCreatePage() {
                   onChange={(event) =>
                     updateForm("editionTimezone", event.target.value)
                   }
-                  className="w-full rounded border border-border px-3 py-2 text-sm shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+                  className="min-h-10 w-full rounded-lg border border-input bg-card px-3.5 py-2 text-sm text-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
                 >
                   {TIMEZONES.map((tz) => (
                     <option key={tz} value={tz}>
@@ -332,7 +327,7 @@ export default function CompetitionCreatePage() {
                   placeholder="Eksempel: 2025"
                   required
                   aria-invalid={Boolean(fieldErrors.editionLabel)}
-                  className="w-full rounded border border-border px-3 py-2 text-sm shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+                  className="min-h-10 w-full rounded-lg border border-input bg-card px-3.5 py-2 text-sm text-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
                 />
                 {fieldErrors.editionLabel ? (
                   <p className="text-xs text-destructive">
@@ -358,7 +353,7 @@ export default function CompetitionCreatePage() {
                   placeholder={generateSlug(form.editionLabel)}
                   required
                   aria-invalid={Boolean(fieldErrors.editionSlug)}
-                  className="w-full rounded border border-border px-3 py-2 text-sm shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+                  className="min-h-10 w-full rounded-lg border border-input bg-card px-3.5 py-2 text-sm text-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
                 />
                 {fieldErrors.editionSlug ? (
                   <p className="text-xs text-destructive">
@@ -386,7 +381,7 @@ export default function CompetitionCreatePage() {
                         .value as CompetitionFormState["editionFormat"],
                     )
                   }
-                  className="w-full rounded border border-border px-3 py-2 text-sm shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+                  className="min-h-10 w-full rounded-lg border border-input bg-card px-3.5 py-2 text-sm text-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
                 >
                   <option value="round_robin">Seriespill</option>
                   <option value="knockout">Sluttspill</option>
@@ -412,7 +407,7 @@ export default function CompetitionCreatePage() {
                   }
                   required
                   aria-invalid={Boolean(fieldErrors.registrationOpens)}
-                  className="w-full rounded border border-border px-3 py-2 text-sm shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+                  className="min-h-10 w-full rounded-lg border border-input bg-card px-3.5 py-2 text-sm text-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
                 />
                 {fieldErrors.registrationOpens ? (
                   <p className="text-xs text-destructive">
@@ -437,7 +432,7 @@ export default function CompetitionCreatePage() {
                   }
                   required
                   aria-invalid={Boolean(fieldErrors.registrationCloses)}
-                  className="w-full rounded border border-border px-3 py-2 text-sm shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+                  className="min-h-10 w-full rounded-lg border border-input bg-card px-3.5 py-2 text-sm text-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
                 />
                 {fieldErrors.registrationCloses ? (
                   <p className="text-xs text-destructive">
@@ -468,7 +463,7 @@ export default function CompetitionCreatePage() {
                       updateForm("rotationSeconds", Number(event.target.value))
                     }
                     aria-invalid={Boolean(fieldErrors.rotationSeconds)}
-                    className="w-full rounded border border-border px-3 py-2 text-sm shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+                    className="min-h-10 w-full rounded-lg border border-input bg-card px-3.5 py-2 text-sm text-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
                   />
                   {fieldErrors.rotationSeconds ? (
                     <p className="text-xs text-destructive">
