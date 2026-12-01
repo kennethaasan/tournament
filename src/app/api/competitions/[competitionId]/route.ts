@@ -4,7 +4,10 @@ import {
   getCompetitionDetail,
   type ScoreboardTheme,
 } from "@/modules/admin/service";
-import { setCompetitionArchivedState } from "@/modules/competitions/service";
+import {
+  setCompetitionArchivedState,
+  updateCompetition,
+} from "@/modules/competitions/service";
 import { assertCompetitionAdminAccess } from "@/server/api/access";
 import { createApiHandler } from "@/server/api/handler";
 
@@ -14,6 +17,7 @@ type RouteParams = {
 
 type PatchCompetitionBody = {
   archived?: boolean | null;
+  description?: string | null;
 };
 
 const FALLBACK_THEME: ScoreboardTheme = {
@@ -44,19 +48,57 @@ export const PATCH = createApiHandler<RouteParams>(
     await assertCompetitionAdminAccess(competitionId, auth);
     const payload = (await request.json()) as PatchCompetitionBody;
 
-    if (typeof payload.archived !== "boolean") {
+    const hasArchived = typeof payload.archived === "boolean";
+    const hasDescription = payload.description !== undefined;
+
+    if (!hasArchived && !hasDescription) {
       throw createProblem({
         type: "https://httpstatuses.com/400",
         title: "Ugyldig forespørsel",
         status: 400,
-        detail: "Feltet archived må være true eller false.",
+        detail: "Feltet archived eller description må oppgis.",
       });
     }
 
-    await setCompetitionArchivedState({
-      competitionId,
-      archived: payload.archived,
-    });
+    if (
+      hasDescription &&
+      payload.description !== null &&
+      typeof payload.description !== "string"
+    ) {
+      throw createProblem({
+        type: "https://httpstatuses.com/400",
+        title: "Ugyldig beskrivelse",
+        status: 400,
+        detail: "Feltet description må være tekst eller null.",
+      });
+    }
+
+    if (
+      typeof payload.description === "string" &&
+      payload.description.length > 50_000
+    ) {
+      throw createProblem({
+        type: "https://httpstatuses.com/400",
+        title: "For lang beskrivelse",
+        status: 400,
+        detail: "Beskrivelsen kan ikke være lengre enn 50 000 tegn.",
+      });
+    }
+
+    if (hasArchived) {
+      await setCompetitionArchivedState({
+        competitionId,
+        archived: payload.archived as boolean,
+      });
+    }
+
+    if (hasDescription) {
+      await updateCompetition({
+        competitionId,
+        description: payload.description ?? null,
+      });
+    }
+
     const competition = await getCompetitionDetail(competitionId);
 
     return NextResponse.json(serializeCompetitionDetail(competition), {

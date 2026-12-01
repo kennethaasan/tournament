@@ -9,6 +9,7 @@ type CreateEditionBody = {
   format: "round_robin" | "knockout" | "hybrid";
   timezone?: string | null;
   starts_at?: string | null;
+  ruleset_notes?: string | null;
   scoreboard_rotation_seconds?: number | null;
   scoreboard_theme?: {
     primary_color?: string | null;
@@ -64,6 +65,7 @@ export const POST = createApiHandler<RouteParams>(
       slug: payload.slug,
       format: payload.format,
       startsAt: payload.starts_at ?? null,
+      rulesetNotes: payload.ruleset_notes,
       registrationWindow: {
         opensAt: payload.registration_window.opens_at,
         closesAt: payload.registration_window.closes_at,
@@ -97,6 +99,8 @@ export const POST = createApiHandler<RouteParams>(
         status: editionResult.edition.status,
         format: editionResult.edition.format,
         starts_at: startsAtValue,
+        ruleset_notes: editionResult.editionSettings.rulesetNotes ?? null,
+        has_rules: Boolean(editionResult.editionSettings.rulesetNotes?.trim()),
         registration_window: {
           opens_at: toIsoOrNull(editionResult.edition.registrationOpensAt),
           closes_at: toIsoOrNull(editionResult.edition.registrationClosesAt),

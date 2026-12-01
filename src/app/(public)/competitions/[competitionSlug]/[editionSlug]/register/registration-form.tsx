@@ -12,6 +12,7 @@ import {
 } from "@/lib/api/registration-client";
 import { signOut } from "@/lib/auth-client";
 import { ProblemError } from "@/lib/errors/problem";
+import { extractMarkdownSummary } from "@/lib/utils/markdown";
 import { Badge } from "@/ui/components/badge";
 import { Button } from "@/ui/components/button";
 import {
@@ -110,8 +111,15 @@ export function PublicRegistrationForm({
   const startsAtLabel = formatDateTime(edition.starts_at, edition.timezone);
 
   const isOpen = edition.registration_status === "open";
+  const competitionSummary = extractMarkdownSummary(
+    competition.description,
+    240,
+  );
+  const competitionHref = `/competitions/${competition.slug}` as Route;
   const scoreboardHref =
     `/competitions/${competition.slug}/${edition.slug}/scoreboard` as Route;
+  const rulesHref =
+    `/competitions/${competition.slug}/${edition.slug}/rules` as Route;
 
   async function handleSignOut() {
     setIsSigningOut(true);
@@ -354,9 +362,9 @@ export function PublicRegistrationForm({
           <h1 className="text-3xl font-bold text-foreground sm:text-4xl">
             Påmelding til {edition.label}
           </h1>
-          {competition.description ? (
+          {competitionSummary ? (
             <p className="text-sm text-muted-foreground">
-              {competition.description}
+              {competitionSummary}
             </p>
           ) : null}
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-muted-foreground">
@@ -377,6 +385,20 @@ export function PublicRegistrationForm({
               className="font-medium text-primary underline-offset-4 hover:underline"
             >
               Se turneringsside / scoreboard →
+            </Link>
+            {edition.has_rules ? (
+              <Link
+                href={rulesHref}
+                className="font-medium text-primary underline-offset-4 hover:underline"
+              >
+                Les reglement →
+              </Link>
+            ) : null}
+            <Link
+              href={competitionHref}
+              className="font-medium text-primary underline-offset-4 hover:underline"
+            >
+              Alle utgaver →
             </Link>
           </div>
         </header>

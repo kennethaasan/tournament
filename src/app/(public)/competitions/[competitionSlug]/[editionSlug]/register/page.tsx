@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { ProblemError } from "@/lib/errors/problem";
+import { extractMarkdownSummary } from "@/lib/utils/markdown";
 import { getPublicRegistrationInfo } from "@/modules/public/registration-service";
 import { getSessionFromHeaders } from "@/server/auth";
 import { PublicRegistrationForm } from "./registration-form";
@@ -39,8 +40,9 @@ export async function generateMetadata({
     const baseDescription = startsAtLabel
       ? `Meld på lag til ${info.edition.label} (${info.competition.name}). Turneringsstart: ${startsAtLabel}.`
       : `Meld på lag til ${info.edition.label} (${info.competition.name}).`;
-    const description = info.competition.description
-      ? `${baseDescription} ${info.competition.description}`
+    const summary = extractMarkdownSummary(info.competition.description, 160);
+    const description = summary
+      ? `${baseDescription} ${summary}`
       : baseDescription;
 
     return {

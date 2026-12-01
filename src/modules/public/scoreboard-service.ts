@@ -81,6 +81,7 @@ type EditionRow = {
   registrationOpensAt: Date | null;
   registrationClosesAt: Date | null;
   startsAt?: Date | null;
+  hasRules?: boolean;
   rotationSeconds: number;
   scoreboardModules: ScoreboardSection[];
   scoreboardTheme: ThemeRecord;
@@ -241,6 +242,7 @@ async function findEditionFromDatabase(
       registrationClosesAt: editions.registrationClosesAt,
       rotationSeconds: editionSettings.scoreboardRotationSeconds,
       registrationRequirements: editionSettings.registrationRequirements,
+      rulesetNotes: editionSettings.rulesetNotes,
       scoreboardTheme: editionSettings.scoreboardTheme,
       publishedAt: editions.updatedAt,
     })
@@ -282,6 +284,7 @@ async function findEditionFromDatabase(
     registrationOpensAt: row.registrationOpensAt,
     registrationClosesAt: row.registrationClosesAt,
     startsAt,
+    hasRules: Boolean(row.rulesetNotes?.trim()),
     rotationSeconds,
     scoreboardModules: modules,
     scoreboardTheme: theme,
@@ -686,6 +689,7 @@ function mapEditionRowToDto(row: EditionRow): ScoreboardEdition {
     timezone: row.timezone,
     publishedAt: row.publishedAt,
     startsAt: row.startsAt ?? null,
+    hasRules: row.hasRules ?? false,
     registrationWindow: {
       opensAt: row.registrationOpensAt,
       closesAt: row.registrationClosesAt,

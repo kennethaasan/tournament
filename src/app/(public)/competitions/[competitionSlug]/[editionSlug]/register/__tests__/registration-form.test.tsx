@@ -50,6 +50,7 @@ const baseInfo: PublicRegistrationInfo = {
     contact_phone: null,
     entries_locked_at: null,
     starts_at: "2026-12-30T09:00:00.000Z",
+    has_rules: true,
     registration_status: "open",
   },
 };

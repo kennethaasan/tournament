@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import Markdown from "react-markdown";
 import { toast } from "sonner";
 import { apiClient, unwrapResponse } from "@/lib/api/client";
 import {
@@ -76,6 +77,7 @@ type EditionData = {
     scoreboard_modules: string[];
     entries_locked_at: string | null;
     starts_at: string | null;
+    ruleset_notes: string | null;
     scoreboard_theme: {
       primary_color: string;
       secondary_color: string;
@@ -250,6 +252,16 @@ export function EditionDashboard({ editionId }: EditionDashboardProps) {
       <RegistrationLockCard
         editionId={editionId}
         entriesLockedAt={edition.entries_locked_at}
+      />
+
+      <RulesetNotesCard
+        edition={edition}
+        editionId={editionId}
+        onUpdate={() =>
+          queryClient.invalidateQueries({
+            queryKey: editionQueryKey(editionId),
+          })
+        }
       />
 
       <RegistrationRequestsCard editionId={editionId} />
@@ -822,6 +834,149 @@ function PublicRegistrationLinkBox({
         </p>
       )}
     </div>
+  );
+}
+
+function RulesetNotesCard({
+  edition,
+  editionId,
+  onUpdate,
+}: {
+  edition: EditionData["edition"];
+  editionId: string;
+  onUpdate: () => void;
+}) {
+  const [isEditing, setIsEditing] = useState(false);
+  const [rulesetNotes, setRulesetNotes] = useState(edition.ruleset_notes ?? "");
+
+  useEffect(() => {
+    if (!isEditing) {
+      setRulesetNotes(edition.ruleset_notes ?? "");
+    }
+  }, [edition.ruleset_notes, isEditing]);
+
+  const mutation = useMutation({
+    mutationFn: async () => {
+      const { data, error, response } = await apiClient.PATCH(
+        "/api/editions/{edition_id}",
+        {
+          params: { path: { edition_id: editionId } },
+          body: {
+            ruleset_notes: rulesetNotes.trim() || null,
+          },
+          credentials: "include",
+        },
+      );
+      return unwrapResponse({ data, error, response });
+    },
+    onSuccess: () => {
+      toast.success("Reglementet er oppdatert.");
+      onUpdate();
+      setIsEditing(false);
+    },
+    onError: (error) => {
+      toast.error(
+        `Kunne ikke lagre reglement: ${
+          error instanceof Error ? error.message : "Ukjent feil"
+        }`,
+      );
+    },
+  });
+
+  const handleCancel = () => {
+    setRulesetNotes(edition.ruleset_notes ?? "");
+    setIsEditing(false);
+  };
+
+  const rulesPath = edition.competition_slug
+    ? `/competitions/${edition.competition_slug}/${edition.slug}/rules`
+    : null;
+
+  return (
+    <Card className="border-border/70 bg-card/70">
+      <CardHeader className="flex flex-row items-start justify-between gap-4">
+        <div>
+          <CardTitle className="text-lg text-foreground">
+            Reglement og kampregler (Markdown)
+          </CardTitle>
+          <CardDescription>
+            Publiseres på den offentlige reglementsiden og lenkes fra påmelding
+            og scoreboard.
+          </CardDescription>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {rulesPath ? (
+            <Button size="sm" variant="ghost" asChild>
+              <a href={rulesPath} target="_blank" rel="noopener noreferrer">
+                Åpne reglement
+              </a>
+            </Button>
+          ) : null}
+          {!isEditing ? (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setIsEditing(true)}
+            >
+              Rediger
+            </Button>
+          ) : null}
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {isEditing ? (
+          <>
+            <div className="space-y-2">
+              <Label htmlFor="edition-ruleset-notes">
+                Kampregler (Markdown)
+              </Label>
+              <textarea
+                id="edition-ruleset-notes"
+                rows={12}
+                maxLength={50000}
+                value={rulesetNotes}
+                onChange={(event) => setRulesetNotes(event.target.value)}
+                placeholder="Skriv turneringsreglement i Markdown (overskrifter, punkter, nummererte lister)..."
+                disabled={mutation.isPending}
+                className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 font-mono text-sm shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+              />
+            </div>
+            {mutation.error ? (
+              <p className="text-sm text-destructive">
+                {mutation.error instanceof Error
+                  ? mutation.error.message
+                  : "Kunne ikke lagre reglement"}
+              </p>
+            ) : null}
+            <div className="flex gap-2">
+              <Button
+                size="sm"
+                onClick={() => mutation.mutate()}
+                disabled={mutation.isPending}
+              >
+                {mutation.isPending ? "Lagrer..." : "Lagre reglement"}
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={handleCancel}
+                disabled={mutation.isPending}
+              >
+                Avbryt
+              </Button>
+            </div>
+          </>
+        ) : edition.ruleset_notes && edition.ruleset_notes.trim().length > 0 ? (
+          <div className="prose prose-sm prose-slate max-h-96 max-w-none overflow-y-auto rounded-lg border border-border/50 bg-background/50 p-4 dark:prose-invert">
+            <Markdown>{edition.ruleset_notes}</Markdown>
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground italic">
+            Ingen kampregler er lagt inn for denne utgaven ennå.
+          </p>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 

@@ -16,6 +16,7 @@ type PatchEditionBody = {
   format?: "round_robin" | "knockout" | "hybrid" | null;
   timezone?: string | null;
   starts_at?: string | null;
+  ruleset_notes?: string | null;
   registration_window?: {
     opens_at?: string | null;
     closes_at?: string | null;
@@ -87,7 +88,8 @@ export const PATCH = createApiHandler<RouteParams>(
       payload.scoreboard_modules !== undefined ||
       payload.scoreboard_theme !== undefined ||
       payload.entries_locked !== undefined ||
-      payload.starts_at !== undefined;
+      payload.starts_at !== undefined ||
+      payload.ruleset_notes !== undefined;
 
     // Update core edition fields if provided
     if (hasCoreUpdates) {
@@ -136,6 +138,7 @@ export const PATCH = createApiHandler<RouteParams>(
             : payload.starts_at === null || payload.starts_at === ""
               ? null
               : new Date(payload.starts_at),
+        rulesetNotes: payload.ruleset_notes,
       });
     }
 
@@ -188,6 +191,8 @@ function serializeEditionResponse(
       starts_at: scoreboardSummary.edition.startsAt
         ? scoreboardSummary.edition.startsAt.toISOString()
         : null,
+      ruleset_notes: scoreboardSummary.edition.rulesetNotes,
+      has_rules: Boolean(scoreboardSummary.edition.rulesetNotes?.trim()),
       scoreboard_theme: {
         primary_color: scoreboardSummary.edition.scoreboardTheme.primaryColor,
         secondary_color:

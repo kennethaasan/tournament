@@ -640,6 +640,46 @@ export interface paths {
     patch: operations["mark_notifications"];
     trace?: never;
   };
+  "/api/public/competitions/{competition_slug}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Fetch public competition overview with editions and history
+     * @description Returns competition metadata, Markdown description/history, and all published and archived editions.
+     */
+    get: operations["get_public_competition"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/public/competitions/{competition_slug}/editions/{edition_slug}/rules": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Fetch public edition rules and regulations
+     * @description Returns the Markdown ruleset and edition metadata for a published or archived edition.
+     */
+    get: operations["get_public_edition_rules"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/public/competitions/{competition_slug}/editions/{edition_slug}/scoreboard": {
     parameters: {
       query?: never;
@@ -845,6 +885,8 @@ export interface components {
       entries_locked_at?: string | null;
       /** Format: date-time */
       starts_at?: string | null;
+      ruleset_notes?: string | null;
+      has_rules?: boolean;
       /** Format: date-time */
       published_at?: string | null;
     };
@@ -855,6 +897,7 @@ export interface components {
       format: "round_robin" | "knockout" | "hybrid";
       /** Format: date-time */
       starts_at?: string | null;
+      ruleset_notes?: string | null;
       registration_window: components["schemas"]["RegistrationWindow"];
       scoreboard_theme?: components["schemas"]["ScoreboardTheme"];
     };
@@ -868,6 +911,7 @@ export interface components {
       timezone?: string;
       /** Format: date-time */
       starts_at?: string | null;
+      ruleset_notes?: string | null;
       registration_window?: components["schemas"]["RegistrationWindow"];
       /** Format: email */
       contact_email?: string | null;
@@ -885,6 +929,7 @@ export interface components {
     };
     UpdateCompetitionArchiveRequest: {
       archived?: boolean;
+      description?: string | null;
     };
     ScoreboardTheme: {
       primary_color?: string;
@@ -1512,6 +1557,7 @@ export interface components {
         entries_locked_at?: string | null;
         /** Format: date-time */
         starts_at?: string | null;
+        has_rules?: boolean;
         /** @enum {string} */
         registration_status: "open" | "not_open_yet" | "closed" | "locked";
       };
@@ -1568,6 +1614,56 @@ export interface components {
         roster: string;
         dashboard: string;
       };
+    };
+    PublicCompetitionEditionSummary: {
+      /** Format: uuid */
+      id: string;
+      label: string;
+      slug: string;
+      /** @enum {string} */
+      format: "round_robin" | "knockout" | "hybrid";
+      timezone: string;
+      /** @enum {string} */
+      status: "published" | "archived";
+      /** Format: date-time */
+      starts_at?: string | null;
+      registration_window: {
+        /** Format: date-time */
+        opens_at?: string | null;
+        /** Format: date-time */
+        closes_at?: string | null;
+      };
+      /** @enum {string} */
+      registration_status: "open" | "not_open_yet" | "closed" | "locked";
+      has_rules: boolean;
+      /** Format: int32 */
+      approved_team_count: number;
+      /** Format: email */
+      contact_email?: string | null;
+      contact_phone?: string | null;
+    };
+    PublicCompetitionOverviewResponse: {
+      competition: {
+        /** Format: uuid */
+        id: string;
+        name: string;
+        slug: string;
+        description?: string | null;
+        default_timezone: string;
+        primary_color?: string | null;
+        secondary_color?: string | null;
+      };
+      editions: components["schemas"]["PublicCompetitionEditionSummary"][];
+    };
+    PublicEditionRulesResponse: {
+      competition: {
+        /** Format: uuid */
+        id: string;
+        name: string;
+        slug: string;
+      };
+      edition: components["schemas"]["PublicCompetitionEditionSummary"];
+      ruleset_notes: string | null;
     };
   };
   responses: {
@@ -3203,6 +3299,69 @@ export interface operations {
       };
       400: components["responses"]["ProblemDetails"];
       401: components["responses"]["ProblemDetails"];
+      429: components["responses"]["TooManyRequests"];
+      500: components["responses"]["InternalServerError"];
+    };
+  };
+  get_public_competition: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        competition_slug: components["parameters"]["CompetitionSlug"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Public competition overview */
+      200: {
+        headers: {
+          "Access-Control-Allow-Origin": components["headers"]["Access-Control-Allow-Origin"];
+          "RateLimit-Limit": components["headers"]["RateLimit-Limit"];
+          "RateLimit-Remaining": components["headers"]["RateLimit-Remaining"];
+          "RateLimit-Reset": components["headers"]["RateLimit-Reset"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PublicCompetitionOverviewResponse"];
+        };
+      };
+      400: components["responses"]["ProblemDetails"];
+      401: components["responses"]["ProblemDetails"];
+      404: components["responses"]["ProblemDetails"];
+      429: components["responses"]["TooManyRequests"];
+      500: components["responses"]["InternalServerError"];
+    };
+  };
+  get_public_edition_rules: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        competition_slug: components["parameters"]["CompetitionSlug"];
+        edition_slug: components["parameters"]["EditionSlug"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Public edition rules */
+      200: {
+        headers: {
+          "Access-Control-Allow-Origin": components["headers"]["Access-Control-Allow-Origin"];
+          "RateLimit-Limit": components["headers"]["RateLimit-Limit"];
+          "RateLimit-Remaining": components["headers"]["RateLimit-Remaining"];
+          "RateLimit-Reset": components["headers"]["RateLimit-Reset"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PublicEditionRulesResponse"];
+        };
+      };
+      400: components["responses"]["ProblemDetails"];
+      401: components["responses"]["ProblemDetails"];
+      404: components["responses"]["ProblemDetails"];
       429: components["responses"]["TooManyRequests"];
       500: components["responses"]["InternalServerError"];
     };

@@ -1135,6 +1135,47 @@ paths:
         '204':
           description: Notifications updated
           headers: *standardResponseHeaders
+  /api/public/competitions/{competition_slug}:
+    get:
+      tags:
+        - public
+      summary: Fetch public competition overview with editions and history
+      description: Returns competition metadata, Markdown description/history, and all published and archived editions.
+      operationId: get_public_competition
+      parameters:
+        - $ref: '#/components/parameters/CompetitionSlug'
+      responses:
+        <<: *standardErrorResponses
+        '200':
+          description: Public competition overview
+          headers: *standardResponseHeaders
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicCompetitionOverviewResponse'
+        '404':
+          $ref: '#/components/responses/ProblemDetails'
+  /api/public/competitions/{competition_slug}/editions/{edition_slug}/rules:
+    get:
+      tags:
+        - public
+      summary: Fetch public edition rules and regulations
+      description: Returns the Markdown ruleset and edition metadata for a published or archived edition.
+      operationId: get_public_edition_rules
+      parameters:
+        - $ref: '#/components/parameters/CompetitionSlug'
+        - $ref: '#/components/parameters/EditionSlug'
+      responses:
+        <<: *standardErrorResponses
+        '200':
+          description: Public edition rules
+          headers: *standardResponseHeaders
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicEditionRulesResponse'
+        '404':
+          $ref: '#/components/responses/ProblemDetails'
   /api/public/competitions/{competition_slug}/editions/{edition_slug}/scoreboard:
     get:
       tags:
@@ -1727,6 +1768,14 @@ components:
             - 'null'
           format: date-time
           maxLength: 30
+        ruleset_notes:
+          type:
+            - string
+            - 'null'
+          maxLength: 50000
+          pattern: ^[\s\S]{0,50000}$
+        has_rules:
+          type: boolean
         published_at:
           type: string
           format: date-time
@@ -1760,6 +1809,12 @@ components:
             - 'null'
           format: date-time
           maxLength: 30
+        ruleset_notes:
+          type:
+            - string
+            - 'null'
+          maxLength: 50000
+          pattern: ^[\s\S]{0,50000}$
         registration_window:
           $ref: '#/components/schemas/RegistrationWindow'
         scoreboard_theme:
@@ -1796,6 +1851,12 @@ components:
             - 'null'
           format: date-time
           maxLength: 30
+        ruleset_notes:
+          type:
+            - string
+            - 'null'
+          maxLength: 50000
+          pattern: ^[\s\S]{0,50000}$
         registration_window:
           $ref: '#/components/schemas/RegistrationWindow'
         contact_email:
@@ -1831,6 +1892,12 @@ components:
       properties:
         archived:
           type: boolean
+        description:
+          type:
+            - string
+            - 'null'
+          maxLength: 50000
+          pattern: ^[\s\S]{0,50000}$
     ScoreboardTheme:
       type: object
       properties:
@@ -3548,8 +3615,8 @@ components:
               type:
                 - string
                 - 'null'
-              maxLength: 2000
-              pattern: ^[\s\S]{0,2000}$
+              maxLength: 50000
+              pattern: ^[\s\S]{0,50000}$
         edition:
           type: object
           additionalProperties: false
@@ -3631,6 +3698,8 @@ components:
                 - 'null'
               format: date-time
               maxLength: 30
+            has_rules:
+              type: boolean
             registration_status:
               type: string
               enum:
@@ -3815,6 +3884,187 @@ components:
               type: string
               maxLength: 512
               pattern: ^/.*$
+    PublicCompetitionEditionSummary:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - label
+        - slug
+        - format
+        - timezone
+        - status
+        - registration_window
+        - registration_status
+        - has_rules
+        - approved_team_count
+      properties:
+        id:
+          type: string
+          format: uuid
+          maxLength: 36
+        label:
+          type: string
+          maxLength: 160
+          pattern: ^.{1,160}$
+        slug:
+          type: string
+          maxLength: 160
+          pattern: ^[a-z0-9-]+$
+        format:
+          type: string
+          enum:
+            - round_robin
+            - knockout
+            - hybrid
+        timezone:
+          type: string
+          maxLength: 64
+          pattern: ^[A-Za-z0-9_/+.-]+$
+        status:
+          type: string
+          enum:
+            - published
+            - archived
+        starts_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+          maxLength: 30
+        registration_window:
+          type: object
+          additionalProperties: false
+          properties:
+            opens_at:
+              type:
+                - string
+                - 'null'
+              format: date-time
+              maxLength: 30
+            closes_at:
+              type:
+                - string
+                - 'null'
+              format: date-time
+              maxLength: 30
+        registration_status:
+          type: string
+          enum:
+            - open
+            - not_open_yet
+            - closed
+            - locked
+        has_rules:
+          type: boolean
+        approved_team_count:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 10000
+        contact_email:
+          type:
+            - string
+            - 'null'
+          format: email
+          maxLength: 254
+        contact_phone:
+          type:
+            - string
+            - 'null'
+          maxLength: 40
+          pattern: ^.{0,40}$
+    PublicCompetitionOverviewResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - competition
+        - editions
+      properties:
+        competition:
+          type: object
+          additionalProperties: false
+          required:
+            - id
+            - name
+            - slug
+            - default_timezone
+          properties:
+            id:
+              type: string
+              format: uuid
+              maxLength: 36
+            name:
+              type: string
+              maxLength: 160
+              pattern: ^.{1,160}$
+            slug:
+              type: string
+              maxLength: 160
+              pattern: ^[a-z0-9-]+$
+            description:
+              type:
+                - string
+                - 'null'
+              maxLength: 50000
+              pattern: ^[\s\S]{0,50000}$
+            default_timezone:
+              type: string
+              maxLength: 64
+              pattern: ^[A-Za-z0-9_/+.-]+$
+            primary_color:
+              type:
+                - string
+                - 'null'
+              maxLength: 16
+              pattern: ^#([A-Fa-f0-9]{6})$
+            secondary_color:
+              type:
+                - string
+                - 'null'
+              maxLength: 16
+              pattern: ^#([A-Fa-f0-9]{6})$
+        editions:
+          type: array
+          maxItems: 200
+          items:
+            $ref: '#/components/schemas/PublicCompetitionEditionSummary'
+    PublicEditionRulesResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - competition
+        - edition
+        - ruleset_notes
+      properties:
+        competition:
+          type: object
+          additionalProperties: false
+          required:
+            - id
+            - name
+            - slug
+          properties:
+            id:
+              type: string
+              format: uuid
+              maxLength: 36
+            name:
+              type: string
+              maxLength: 160
+              pattern: ^.{1,160}$
+            slug:
+              type: string
+              maxLength: 160
+              pattern: ^[a-z0-9-]+$
+        edition:
+          $ref: '#/components/schemas/PublicCompetitionEditionSummary'
+        ruleset_notes:
+          type:
+            - string
+            - 'null'
+          maxLength: 50000
+          pattern: ^[\s\S]{0,50000}$
   securitySchemes:
     bearerAuth:
       type: http

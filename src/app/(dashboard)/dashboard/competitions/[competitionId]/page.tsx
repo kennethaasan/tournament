@@ -1,6 +1,7 @@
 import type { Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { extractMarkdownSummary } from "@/lib/utils/markdown";
 import { getCompetitionDetail } from "@/modules/admin/service";
 import { Badge } from "@/ui/components/badge";
 import { Button } from "@/ui/components/button";
@@ -13,6 +14,7 @@ import {
 } from "@/ui/components/card";
 import { PageHero } from "@/ui/components/page-hero";
 import { CompetitionArchiveControls } from "./competition-archive-controls";
+import { CompetitionDescriptionCard } from "./competition-description-card";
 
 type PageProps = {
   params: Promise<{
@@ -55,7 +57,7 @@ export default async function CompetitionDetailPage({
         eyebrow="Konkurranse · Administrasjon"
         title={competition.name}
         description={
-          competition.description ??
+          extractMarkdownSummary(competition.description, 220) ??
           "Administrer utgaver, innstillinger og rettigheter for konkurransen."
         }
       />
@@ -71,6 +73,11 @@ export default async function CompetitionDetailPage({
             href={`/dashboard/competitions/${competition.id}/venues` as Route}
           >
             Arenaer
+          </Link>
+        </Button>
+        <Button asChild size="sm" variant="outline" className="rounded-full">
+          <Link href={`/competitions/${competition.slug}` as Route}>
+            Offentlig konkurranseside
           </Link>
         </Button>
         <Button asChild size="sm" variant="outline" className="rounded-full">
@@ -297,6 +304,12 @@ export default async function CompetitionDetailPage({
           )}
         </CardContent>
       </Card>
+
+      <CompetitionDescriptionCard
+        competitionId={competition.id}
+        competitionSlug={competition.slug}
+        initialDescription={competition.description}
+      />
 
       <CompetitionArchiveControls
         competitionId={competition.id}

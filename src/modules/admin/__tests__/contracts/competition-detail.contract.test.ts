@@ -31,11 +31,12 @@ describe("OpenAPI contract › GET /api/competitions/{competition_id}", () => {
     >();
   });
 
-  it("supports archive state updates with PATCH", () => {
+  it("supports archive state and description updates with PATCH", () => {
     expectTypeOf<
       CompetitionPatch["requestBody"]["content"]["application/json"]
     >().toEqualTypeOf<{
       archived?: boolean;
+      description?: string | null;
     }>();
 
     expectTypeOf<
