@@ -74,7 +74,7 @@ function mapEditionSummary(
     registrationRequirements: unknown;
     rulesetNotes: string | null;
   },
-  approvedTeamCount: number,
+  counts: { approved: number; registered: number },
   now: Date,
 ): PublicCompetitionEditionSummary {
   const entriesLockedAt = extractEntriesLockedAt(row.registrationRequirements);
@@ -103,7 +103,8 @@ function mapEditionSummary(
     },
     registration_status: registrationStatus,
     has_rules: Boolean(row.rulesetNotes?.trim()),
-    approved_team_count: approvedTeamCount,
+    approved_team_count: counts.approved,
+    registered_team_count: counts.registered,
     contact_email: row.contactEmail ?? null,
     contact_phone: row.contactPhone ?? null,
   };
@@ -158,31 +159,48 @@ export async function getPublicCompetitionOverview(
     .orderBy(desc(editions.createdAt));
 
   const editionIds = editionRows.map((row) => row.id);
-  const teamCountMap = new Map<string, number>();
+  const teamCountMap = new Map<
+    string,
+    { approved: number; registered: number }
+  >();
 
   if (editionIds.length > 0) {
     const countRows = await db
       .select({
         editionId: entries.editionId,
+        status: entries.status,
         count: sql<number>`count(*)::int`,
       })
       .from(entries)
       .where(
         and(
           inArray(entries.editionId, editionIds),
-          eq(entries.status, "approved"),
+          inArray(entries.status, ["approved", "pending"]),
         ),
       )
-      .groupBy(entries.editionId);
+      .groupBy(entries.editionId, entries.status);
 
     for (const row of countRows) {
-      teamCountMap.set(row.editionId, Number(row.count) || 0);
+      const current = teamCountMap.get(row.editionId) ?? {
+        approved: 0,
+        registered: 0,
+      };
+      const count = Number(row.count) || 0;
+      current.registered += count;
+      if (row.status === "approved") {
+        current.approved += count;
+      }
+      teamCountMap.set(row.editionId, current);
     }
   }
 
   const summaries = editionRows
     .map((row) => ({
-      summary: mapEditionSummary(row, teamCountMap.get(row.id) ?? 0, now),
+      summary: mapEditionSummary(
+        row,
+        teamCountMap.get(row.id) ?? { approved: 0, registered: 0 },
+        now,
+      ),
       sortTime:
         extractTournamentStartsAt(row.registrationRequirements)?.getTime() ??
         row.registrationClosesAt?.getTime() ??
@@ -258,12 +276,27 @@ export async function getPublicEditionRules(options: {
   }
 
   const countRows = await db
-    .select({ count: sql<number>`count(*)::int` })
+    .select({
+      status: entries.status,
+      count: sql<number>`count(*)::int`,
+    })
     .from(entries)
     .where(
-      and(eq(entries.editionId, row.editionId), eq(entries.status, "approved")),
-    );
-  const approvedTeamCount = Number(countRows[0]?.count) || 0;
+      and(
+        eq(entries.editionId, row.editionId),
+        inArray(entries.status, ["approved", "pending"]),
+      ),
+    )
+    .groupBy(entries.status);
+
+  const teamCounts = { approved: 0, registered: 0 };
+  for (const countRow of countRows) {
+    const count = Number(countRow.count) || 0;
+    teamCounts.registered += count;
+    if (countRow.status === "approved") {
+      teamCounts.approved += count;
+    }
+  }
 
   return {
     competition: {
@@ -286,7 +319,7 @@ export async function getPublicEditionRules(options: {
         registrationRequirements: row.registrationRequirements,
         rulesetNotes: row.rulesetNotes,
       },
-      approvedTeamCount,
+      teamCounts,
       now,
     ),
     ruleset_notes: row.rulesetNotes ?? null,

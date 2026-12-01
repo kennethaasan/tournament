@@ -3180,6 +3180,32 @@ components:
               - standings
               - top_scorers
           maxItems: 200
+        entries:
+          type: array
+          description: Public list of registered teams (approved or pending) for this edition
+          items:
+            $ref: '#/components/schemas/ScoreboardEntry'
+          maxItems: 500
+    ScoreboardEntry:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - name
+      properties:
+        id:
+          type: string
+          format: uuid
+          maxLength: 36
+        name:
+          type: string
+          maxLength: 160
+          pattern: ^.{1,160}$
+        status:
+          type: string
+          enum:
+            - pending
+            - approved
     ScoreboardMatch:
       type: object
       required:
@@ -3584,12 +3610,40 @@ components:
       properties:
         status:
           type: boolean
+    PublicRegisteredTeamSummary:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - team_name
+        - status
+      properties:
+        id:
+          type: string
+          format: uuid
+          maxLength: 36
+        team_name:
+          type: string
+          maxLength: 160
+          pattern: ^.{1,160}$
+        status:
+          type: string
+          enum:
+            - pending
+            - approved
+        submitted_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+          maxLength: 30
     PublicRegistrationInfoResponse:
       type: object
       additionalProperties: false
       required:
         - competition
         - edition
+        - entries
       properties:
         competition:
           type: object
@@ -3707,6 +3761,12 @@ components:
                 - not_open_yet
                 - closed
                 - locked
+        entries:
+          type: array
+          description: Public list of registered teams (approved or pending)
+          items:
+            $ref: '#/components/schemas/PublicRegisteredTeamSummary'
+          maxItems: 500
     PublicRegistrationRequest:
       type: object
       additionalProperties: false
@@ -3958,6 +4018,11 @@ components:
         has_rules:
           type: boolean
         approved_team_count:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 10000
+        registered_team_count:
           type: integer
           format: int32
           minimum: 0

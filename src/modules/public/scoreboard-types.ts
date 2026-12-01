@@ -84,6 +84,12 @@ export type ScoreboardGroupTable = {
   standings: ScoreboardStanding[];
 };
 
+export type ScoreboardEntry = {
+  id: string;
+  name: string;
+  status?: "pending" | "approved";
+};
+
 export type ScoreboardData = {
   edition: ScoreboardEdition;
   matches: ScoreboardMatch[];
@@ -92,7 +98,7 @@ export type ScoreboardData = {
   topScorers: ScoreboardTopScorer[];
   rotation: ScoreboardSection[];
   overlayMessage: string | null;
-  entries: Array<{ id: string; name: string }>;
+  entries: ScoreboardEntry[];
 };
 
 export const DEFAULT_ROTATION: ScoreboardSection[] = [
@@ -236,7 +242,11 @@ export function toApiScoreboardPayload(
       jersey_number: scorer.jerseyNumber ?? null,
     })),
     rotation: data.rotation,
-    // entries are server-only metadata and are intentionally omitted from the API payload
+    entries: data.entries.map((entry) => ({
+      id: entry.id,
+      name: entry.name,
+      ...(entry.status ? { status: entry.status } : {}),
+    })),
   };
 }
 
@@ -357,7 +367,12 @@ export function fromApiScoreboardPayload(
       })) ?? [],
     rotation: payload.rotation.length ? payload.rotation : DEFAULT_ROTATION,
     overlayMessage,
-    entries: [],
+    entries:
+      payload.entries?.map((entry) => ({
+        id: entry.id,
+        name: entry.name,
+        ...(entry.status ? { status: entry.status } : {}),
+      })) ?? [],
   };
 }
 

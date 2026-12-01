@@ -292,6 +292,17 @@ export function LandingLayout({
         </div>
       ) : null}
 
+      {/* Registered Teams (prominent before matches are scheduled) */}
+      {data.matches.length === 0 ? (
+        <CollapsibleSection
+          title="Påmeldte lag"
+          count={data.entries.length}
+          defaultOpen
+        >
+          <RegisteredTeamsContent entries={data.entries} />
+        </CollapsibleSection>
+      ) : null}
+
       {/* Live and Upcoming Matches */}
       <div
         className={`grid gap-6 ${liveMatches.length > 0 ? "lg:grid-cols-2" : ""}`}
@@ -373,7 +384,59 @@ export function LandingLayout({
           />
         </CollapsibleSection>
       ) : null}
+
+      {/* Registered Teams (collapsed once schedule is published) */}
+      {data.matches.length > 0 && data.entries.length > 0 ? (
+        <CollapsibleSection
+          title="Påmeldte lag"
+          count={data.entries.length}
+          defaultOpen={false}
+        >
+          <RegisteredTeamsContent entries={data.entries} />
+        </CollapsibleSection>
+      ) : null}
     </div>
+  );
+}
+
+function RegisteredTeamsContent({
+  entries,
+}: {
+  entries: LandingLayoutProps["data"]["entries"];
+}) {
+  if (entries.length === 0) {
+    return (
+      <div className="p-5 text-sm text-white/70">
+        Ingen påmeldte lag registrert ennå.
+      </div>
+    );
+  }
+
+  return (
+    <ul className="grid gap-2 p-5 sm:grid-cols-2 lg:grid-cols-3">
+      {entries.map((entry, index) => (
+        <li
+          key={entry.id}
+          className="flex items-center justify-between gap-2 rounded-lg border border-white/15 bg-white/5 px-3.5 py-2 text-sm text-white"
+        >
+          <span className="truncate font-medium">
+            <span className="mr-2 text-xs text-white/50">{index + 1}.</span>
+            {entry.name}
+          </span>
+          {entry.status ? (
+            <span
+              className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-medium ${
+                entry.status === "approved"
+                  ? "border-emerald-400/40 bg-emerald-400/15 text-emerald-200"
+                  : "border-white/25 bg-white/10 text-white/75"
+              }`}
+            >
+              {entry.status === "approved" ? "Godkjent" : "Påmeldt"}
+            </span>
+          ) : null}
+        </li>
+      ))}
+    </ul>
   );
 }
 

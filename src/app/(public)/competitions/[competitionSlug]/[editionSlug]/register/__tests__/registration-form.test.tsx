@@ -1,5 +1,11 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   type PublicRegistrationInfo,
   setAccountPassword,
@@ -53,10 +59,22 @@ const baseInfo: PublicRegistrationInfo = {
     has_rules: true,
     registration_status: "open",
   },
+  entries: [
+    {
+      id: "01a22e32-eb3e-72b9-9dea-1f5572735a99",
+      team_name: "7 Slag",
+      status: "approved",
+      submitted_at: "2026-11-30T20:15:00.000Z",
+    },
+  ],
 };
 
 beforeEach(() => {
   vi.clearAllMocks();
+});
+
+afterEach(() => {
+  cleanup();
 });
 
 describe("PublicRegistrationForm", () => {
@@ -243,5 +261,18 @@ describe("PublicRegistrationForm", () => {
       screen.getByRole("heading", { name: "Påmeldingen er stengt" }),
     ).toBeInTheDocument();
     expect(screen.queryByLabelText("Lagnavn")).not.toBeInTheDocument();
+    expect(screen.getByText("Påmeldte lag")).toBeInTheDocument();
+    expect(screen.getByText("7 Slag")).toBeInTheDocument();
+  });
+
+  test("displays contact email and public registered teams list while registration is open", () => {
+    render(<PublicRegistrationForm info={baseInfo} initialUser={null} />);
+
+    expect(
+      screen.getByRole("link", { name: "post@vanvikan.no" }),
+    ).toHaveAttribute("href", "mailto:post@vanvikan.no");
+    expect(screen.getByText("Påmeldte lag")).toBeInTheDocument();
+    expect(screen.getByText("7 Slag")).toBeInTheDocument();
+    expect(screen.getByText("Godkjent")).toBeInTheDocument();
   });
 });

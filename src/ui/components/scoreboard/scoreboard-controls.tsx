@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import type {
   ConnectionStatus,
   ScoreboardMode,
@@ -141,12 +142,20 @@ function SeasonSelect({ value, onChange }: SeasonSelectProps) {
 type ConnectionStatusIndicatorProps = {
   status: ConnectionStatus;
   lastUpdated: Date | null;
+  timeZone?: string;
 };
 
 export function ConnectionStatusIndicator({
   status,
   lastUpdated,
+  timeZone = "Europe/Oslo",
 }: ConnectionStatusIndicatorProps) {
+  const [hasMounted, setHasMounted] = useState(false);
+
+  useEffect(() => {
+    setHasMounted(true);
+  }, []);
+
   const statusConfig = {
     connected: { color: "bg-green-500", label: "Tilkoblet" },
     connecting: {
@@ -165,14 +174,15 @@ export function ConnectionStatusIndicator({
         aria-hidden="true"
       />
       <span className="sr-only">{config.label}</span>
-      {lastUpdated ? (
+      {hasMounted && lastUpdated ? (
         <span>
           Sist oppdatert{" "}
-          <time dateTime={lastUpdated.toISOString()}>
+          <time dateTime={lastUpdated.toISOString()} suppressHydrationWarning>
             {new Intl.DateTimeFormat("nb-NO", {
               hour: "2-digit",
               minute: "2-digit",
               second: "2-digit",
+              timeZone,
             }).format(lastUpdated)}
           </time>
         </span>

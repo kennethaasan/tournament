@@ -73,6 +73,9 @@ export function PublicRegistrationForm({
 
   const [currentUser, setCurrentUser] =
     useState<AuthenticatedUserSummary | null>(initialUser);
+  const [registeredEntries, setRegisteredEntries] = useState(
+    info.entries ?? [],
+  );
   const [teamName, setTeamName] = useState("");
   const [contactName, setContactName] = useState(initialUser?.name ?? "");
   const [contactEmail, setContactEmail] = useState(initialUser?.email ?? "");
@@ -159,6 +162,23 @@ export function PublicRegistrationForm({
       );
 
       setResult(response);
+      setRegisteredEntries((prev) => {
+        if (prev.some((entry) => entry.id === response.entry.id)) {
+          return prev;
+        }
+        return [
+          ...prev,
+          {
+            id: response.entry.id,
+            team_name: response.team.name,
+            status:
+              response.entry.status === "approved"
+                ? ("approved" as const)
+                : ("pending" as const),
+            submitted_at: response.entry.submitted_at,
+          },
+        ].sort((a, b) => a.team_name.localeCompare(b.team_name, "nb-NO"));
+      });
       router.refresh();
     } catch (error) {
       if (error instanceof ProblemError) {
@@ -378,6 +398,28 @@ export function PublicRegistrationForm({
               <span>
                 Påmeldingsfrist:{" "}
                 <strong className="text-foreground">{closesAtLabel}</strong>
+              </span>
+            ) : null}
+            {edition.contact_email ? (
+              <span>
+                Kontakt:{" "}
+                <a
+                  href={`mailto:${edition.contact_email}`}
+                  className="font-medium text-foreground underline-offset-4 hover:underline"
+                >
+                  {edition.contact_email}
+                </a>
+              </span>
+            ) : null}
+            {edition.contact_phone ? (
+              <span>
+                Telefon:{" "}
+                <a
+                  href={`tel:${edition.contact_phone}`}
+                  className="font-medium text-foreground underline-offset-4 hover:underline"
+                >
+                  {edition.contact_phone}
+                </a>
               </span>
             ) : null}
             <Link
@@ -621,6 +663,54 @@ export function PublicRegistrationForm({
             </CardContent>
           </Card>
         )}
+
+        <Card className="border-border/70 bg-card/80">
+          <CardHeader className="space-y-1">
+            <div className="flex items-center justify-between gap-2">
+              <CardTitle className="text-lg text-foreground">
+                Påmeldte lag
+              </CardTitle>
+              <Badge variant="outline">
+                {registeredEntries.length}{" "}
+                {registeredEntries.length === 1 ? "lag" : "lag"}
+              </Badge>
+            </div>
+            <CardDescription>
+              Oversikt over lag som har meldt seg på {edition.label}.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {registeredEntries.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                Ingen lag er påmeldt ennå. Bli det første laget!
+              </p>
+            ) : (
+              <ul className="grid gap-2 sm:grid-cols-2">
+                {registeredEntries.map((entry, index) => (
+                  <li
+                    key={entry.id}
+                    className="flex items-center justify-between gap-2 rounded-lg border border-border/60 bg-background/60 px-3 py-2 text-sm"
+                  >
+                    <span className="truncate font-medium text-foreground">
+                      <span className="mr-2 text-xs text-muted-foreground">
+                        {index + 1}.
+                      </span>
+                      {entry.team_name}
+                    </span>
+                    <Badge
+                      variant={
+                        entry.status === "approved" ? "accent" : "outline"
+                      }
+                      className="shrink-0 text-[11px]"
+                    >
+                      {entry.status === "approved" ? "Godkjent" : "Påmeldt"}
+                    </Badge>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
       </div>
     </main>
   );

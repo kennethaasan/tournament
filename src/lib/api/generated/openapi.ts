@@ -1383,6 +1383,15 @@ export interface components {
       top_scorers: components["schemas"]["TopScorer"][];
       /** @description Configured rotation sections for big-screen display */
       rotation: ("live_matches" | "upcoming" | "standings" | "top_scorers")[];
+      /** @description Public list of registered teams (approved or pending) for this edition */
+      entries?: components["schemas"]["ScoreboardEntry"][];
+    };
+    ScoreboardEntry: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      /** @enum {string} */
+      status?: "pending" | "approved";
     };
     ScoreboardMatch: {
       /** Format: uuid */
@@ -1526,6 +1535,15 @@ export interface components {
     SetPasswordResponse: {
       status: boolean;
     };
+    PublicRegisteredTeamSummary: {
+      /** Format: uuid */
+      id: string;
+      team_name: string;
+      /** @enum {string} */
+      status: "pending" | "approved";
+      /** Format: date-time */
+      submitted_at?: string | null;
+    };
     PublicRegistrationInfoResponse: {
       competition: {
         /** Format: uuid */
@@ -1561,6 +1579,8 @@ export interface components {
         /** @enum {string} */
         registration_status: "open" | "not_open_yet" | "closed" | "locked";
       };
+      /** @description Public list of registered teams (approved or pending) */
+      entries: components["schemas"]["PublicRegisteredTeamSummary"][];
     };
     PublicRegistrationRequest: {
       team_name: string;
@@ -1638,6 +1658,8 @@ export interface components {
       has_rules: boolean;
       /** Format: int32 */
       approved_team_count: number;
+      /** Format: int32 */
+      registered_team_count?: number;
       /** Format: email */
       contact_email?: string | null;
       contact_phone?: string | null;
