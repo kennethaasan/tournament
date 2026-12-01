@@ -3615,8 +3615,8 @@ components:
               type:
                 - string
                 - 'null'
-              maxLength: 2000
-              pattern: ^[\s\S]{0,2000}$
+              maxLength: 50000
+              pattern: ^[\s\S]{0,50000}$
         edition:
           type: object
           additionalProperties: false

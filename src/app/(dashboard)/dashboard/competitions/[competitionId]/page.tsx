@@ -1,6 +1,7 @@
 import type { Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { extractMarkdownSummary } from "@/lib/utils/markdown";
 import { getCompetitionDetail } from "@/modules/admin/service";
 import { Badge } from "@/ui/components/badge";
 import { Button } from "@/ui/components/button";
@@ -56,7 +57,7 @@ export default async function CompetitionDetailPage({
         eyebrow="Konkurranse · Administrasjon"
         title={competition.name}
         description={
-          competition.description ??
+          extractMarkdownSummary(competition.description, 220) ??
           "Administrer utgaver, innstillinger og rettigheter for konkurransen."
         }
       />

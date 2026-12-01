@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import Markdown from "react-markdown";
 import { ProblemError } from "@/lib/errors/problem";
+import { extractMarkdownSummary } from "@/lib/utils/markdown";
 import {
   getPublicCompetitionOverview,
   type PublicCompetitionEditionSummary,
@@ -54,22 +55,6 @@ function formatDateTime(
   }).format(parsed);
 }
 
-function summarizeMarkdown(markdown: string | null | undefined): string | null {
-  if (!markdown) {
-    return null;
-  }
-
-  const plain = markdown
-    .replace(/[#*_`>[\]()]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-  if (!plain) {
-    return null;
-  }
-
-  return plain.length > 180 ? `${plain.slice(0, 177)}...` : plain;
-}
-
 export async function generateMetadata({
   params,
 }: PageProps): Promise<Metadata> {
@@ -80,7 +65,7 @@ export async function generateMetadata({
       resolvedParams.competitionSlug,
     );
     const description =
-      summarizeMarkdown(overview.competition.description) ??
+      extractMarkdownSummary(overview.competition.description, 180) ??
       `Oversikt over utgaver, påmelding, reglement og resultater for ${overview.competition.name}.`;
 
     return {

@@ -12,6 +12,7 @@ import {
 } from "@/lib/api/registration-client";
 import { signOut } from "@/lib/auth-client";
 import { ProblemError } from "@/lib/errors/problem";
+import { extractMarkdownSummary } from "@/lib/utils/markdown";
 import { Badge } from "@/ui/components/badge";
 import { Button } from "@/ui/components/button";
 import {
@@ -110,6 +111,10 @@ export function PublicRegistrationForm({
   const startsAtLabel = formatDateTime(edition.starts_at, edition.timezone);
 
   const isOpen = edition.registration_status === "open";
+  const competitionSummary = extractMarkdownSummary(
+    competition.description,
+    240,
+  );
   const competitionHref = `/competitions/${competition.slug}` as Route;
   const scoreboardHref =
     `/competitions/${competition.slug}/${edition.slug}/scoreboard` as Route;
@@ -357,9 +362,9 @@ export function PublicRegistrationForm({
           <h1 className="text-3xl font-bold text-foreground sm:text-4xl">
             Påmelding til {edition.label}
           </h1>
-          {competition.description ? (
+          {competitionSummary ? (
             <p className="text-sm text-muted-foreground">
-              {competition.description}
+              {competitionSummary}
             </p>
           ) : null}
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-muted-foreground">
