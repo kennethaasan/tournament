@@ -1386,9 +1386,11 @@ export function MatchEditorCard({
                                 className="h-8 rounded-md border border-input bg-card px-1.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                               >
                                 <option value="goal">Mål</option>
+                                <option value="penalty_goal">Straffemål</option>
+                                <option value="own_goal">Selvmål</option>
+                                <option value="assist">Assist</option>
                                 <option value="yellow_card">Gult</option>
                                 <option value="red_card">Rødt</option>
-                                <option value="own_goal">Selvmål</option>
                               </select>
                             </td>
                             <td className="px-2 py-2">
