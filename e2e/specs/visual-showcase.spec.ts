@@ -87,6 +87,20 @@ test.describe("UI/UX Visual Showcase", () => {
     ).toBeVisible();
     await capturePage(page, "07-signup-desktop");
 
+    await page.goto("/auth/forgot-password", { waitUntil: "domcontentloaded" });
+    await expect(
+      page.getByRole("heading", { name: /Glemt passord/i }),
+    ).toBeVisible();
+    await capturePage(page, "40-forgot-password-desktop");
+
+    await page.goto("/auth/reset-password?token=demo-token", {
+      waitUntil: "domcontentloaded",
+    });
+    await expect(
+      page.getByRole("heading", { name: /Velg nytt passord/i }),
+    ).toBeVisible();
+    await capturePage(page, "41-reset-password-desktop");
+
     // 4. Mobile views (390x844)
     await page.setViewportSize(MOBILE_VIEWPORT);
 

@@ -9,6 +9,7 @@ import { createProblem } from "@/lib/errors/problem";
 import { logger } from "@/lib/logger/powertools";
 import { db } from "@/server/db/client";
 import { type roleScopeEnum, schema } from "@/server/db/schema";
+import { sendPasswordResetEmail } from "@/server/email/password-reset";
 
 export const auth = betterAuth({
   secret: env.BETTER_AUTH_SECRET,
@@ -18,6 +19,15 @@ export const auth = betterAuth({
   },
   emailAndPassword: {
     enabled: true,
+    revokeSessionsOnPasswordReset: true,
+    resetPasswordTokenExpiresIn: 60 * 60,
+    sendResetPassword: async ({ user, url }) => {
+      await sendPasswordResetEmail({
+        toEmail: user.email,
+        recipientName: user.name,
+        resetUrl: url,
+      });
+    },
   },
   database: drizzleAdapter(db, {
     provider: "pg",
