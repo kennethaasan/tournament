@@ -414,4 +414,80 @@ describe("MatchEditorCard event sync", () => {
       expect(onDelete).toHaveBeenCalledTimes(1);
     });
   });
+
+  test("increments score with steppers, toggles 1-click status, and auto-syncs goal events", async () => {
+    matchDetailData = { ...baseMatch, events: [] };
+    const onSave = vi.fn(
+      async (_payload: components["schemas"]["UpdateMatchRequest"]) => true,
+    );
+
+    render(
+      <MatchEditorCard
+        match={baseMatch}
+        entries={entries}
+        entryMap={new Map(entries.map((entry) => [entry.entry.id, entry]))}
+        venues={[]}
+        isSaving={false}
+        isDeleting={false}
+        onSave={
+          onSave as unknown as (
+            payload: components["schemas"]["UpdateMatchRequest"],
+          ) => Promise<boolean>
+        }
+        onDelete={async () => true}
+      />,
+    );
+
+    // Click "Mål Team A" quick button -> adds a goal event AND auto-increments home score from 0 to 1
+    fireEvent.click(screen.getByRole("button", { name: /^Mål Team A$/i }));
+    expect(screen.getByLabelText("Mål Team A")).toHaveValue(1);
+
+    // Increment away score with stepper
+    fireEvent.click(screen.getByRole("button", { name: /Øk mål for Team B/i }));
+    expect(screen.getByLabelText("Mål Team B")).toHaveValue(1);
+
+    // 1-click status switch to Fullført
+    fireEvent.click(screen.getByRole("button", { name: "Fullført" }));
+
+    // Save match
+    fireEvent.click(screen.getByRole("button", { name: /^Lagre kamp$/i }));
+
+    await waitFor(() => {
+      expect(onSave).toHaveBeenCalledTimes(1);
+    });
+
+    const payload = onSave.mock.calls[0]?.[0];
+    expect(payload?.status).toBe("finalized");
+    expect(payload?.score?.home?.regulation).toBe(1);
+    expect(payload?.score?.away?.regulation).toBe(1);
+    expect(payload?.events).toHaveLength(1);
+  });
+
+  test("invokes onSaveAndNext when clicking Lagre og neste", async () => {
+    matchDetailData = { ...baseMatch, events: [] };
+    const onSave = vi.fn(async () => true);
+    const onSaveAndNext = vi.fn(async () => true);
+
+    render(
+      <MatchEditorCard
+        match={baseMatch}
+        entries={entries}
+        entryMap={new Map(entries.map((entry) => [entry.entry.id, entry]))}
+        venues={[]}
+        isSaving={false}
+        isDeleting={false}
+        hasNextMatch
+        onSave={onSave}
+        onSaveAndNext={onSaveAndNext}
+        onDelete={async () => true}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /Lagre og neste/i }));
+
+    await waitFor(() => {
+      expect(onSaveAndNext).toHaveBeenCalledTimes(1);
+    });
+    expect(onSave).not.toHaveBeenCalled();
+  });
 });

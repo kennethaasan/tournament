@@ -276,7 +276,36 @@ test.describe("UI/UX Visual Showcase", () => {
           await expect(page.getByRole("main")).toBeVisible();
           await waitForLoaded(page);
           await capturePage(page, shotName);
+
+          if (shotName === "25-edition-results-desktop") {
+            const firstEditButton = page
+              .getByRole("button", { name: /^Rediger$/i })
+              .first();
+            if (await firstEditButton.isVisible()) {
+              await firstEditButton.click();
+              await expect(page.getByRole("dialog")).toBeVisible();
+              await expect(
+                page.getByRole("button", { name: /Lagre kamp/i }),
+              ).toBeVisible();
+              await waitForLoaded(page);
+              await expect(
+                page.getByRole("button", { name: /Annen hendelse/i }),
+              ).toBeVisible();
+              await capturePage(page, "34-edition-match-editor-modal", {
+                fullPage: false,
+              });
+              await page.keyboard.press("Escape");
+              await expect(page.getByRole("dialog")).toBeHidden();
+            }
+          }
         }
+
+        await page.goto(`${editionBase}/events`, {
+          waitUntil: "domcontentloaded",
+        });
+        await expect(page.getByRole("main")).toBeVisible();
+        await waitForLoaded(page);
+        await capturePage(page, "35-edition-events-desktop");
       }
     }
 

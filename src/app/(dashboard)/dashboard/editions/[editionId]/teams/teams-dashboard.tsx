@@ -2,8 +2,9 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Search, X } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import {
@@ -58,6 +59,8 @@ export function EditionTeamsDashboard({
 }: EditionTeamsDashboardProps) {
   const queryClient = useQueryClient();
   const [showAddTeam, setShowAddTeam] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<EntryStatus | "all">("all");
 
   const entriesQuery = useQuery({
     queryKey: editionEntriesQueryKey(editionId),
@@ -65,18 +68,82 @@ export function EditionTeamsDashboard({
   });
 
   const entries = entriesQuery.data ?? [];
+  const filteredEntries = useMemo(() => {
+    const trimmed = searchQuery.trim().toLowerCase();
+    return entries.filter((item) => {
+      if (statusFilter !== "all" && item.entry.status !== statusFilter) {
+        return false;
+      }
+      if (!trimmed) return true;
+      return (
+        item.team.name.toLowerCase().includes(trimmed) ||
+        item.team.slug.toLowerCase().includes(trimmed)
+      );
+    });
+  }, [entries, searchQuery, statusFilter]);
   const loadError =
     entriesQuery.error instanceof Error ? entriesQuery.error.message : null;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <EditionHeader
         editionId={editionId}
         pageTitle="Lagoversikt"
-        pageDescription="Her finner du lagene som er påmeldt denne utgaven. Bruk «Stall» for å legge til eller oppdatere spillere."
+        pageDescription="Her finner du lagene som er påmeldt denne utgaven. Bruk «Stall» eller «Tropp» for rask innlegging av spillere."
       />
 
-      <div className="flex justify-end">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-1 flex-wrap items-center gap-2">
+          {entries.length > 0 ? (
+            <>
+              <div className="relative w-full sm:max-w-xs">
+                <Search
+                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                  aria-hidden="true"
+                />
+                <input
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Søk lag..."
+                  aria-label="Søk i lag"
+                  className="min-h-10 w-full rounded-lg border border-input bg-card pl-9 pr-8 py-2 text-sm text-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
+                />
+                {searchQuery ? (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    aria-label="Tøm søk"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                ) : null}
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(
+                  [
+                    { value: "all", label: "Alle" },
+                    { value: "approved", label: "Godkjent" },
+                    { value: "pending", label: "Venter" },
+                  ] as const
+                ).map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    onClick={() => setStatusFilter(option.value)}
+                    className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                      statusFilter === option.value
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-border bg-card text-foreground hover:bg-muted"
+                    }`}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+            </>
+          ) : null}
+        </div>
         <Button onClick={() => setShowAddTeam(!showAddTeam)}>
           {showAddTeam ? "Avbryt" : "Registrer lag"}
         </Button>
@@ -112,9 +179,13 @@ export function EditionTeamsDashboard({
         <div className="rounded-lg border border-dashed border-border bg-card/60 px-4 py-6 text-sm text-muted-foreground">
           Ingen lag er registrert for denne utgaven ennå.
         </div>
+      ) : filteredEntries.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-border bg-card px-4 py-8 text-center text-sm text-muted-foreground">
+          Ingen lag matcher søket eller filteret.
+        </div>
       ) : (
         <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
-          {entries.map((item) => {
+          {filteredEntries.map((item) => {
             const entry = item.entry;
             return (
               <article

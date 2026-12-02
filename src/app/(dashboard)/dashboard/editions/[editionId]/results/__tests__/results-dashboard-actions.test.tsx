@@ -281,4 +281,104 @@ describe("ResultsDashboard Delete Action", () => {
       );
     });
   });
+
+  test("starts a scheduled match in one click", async () => {
+    vi.mocked(updateMatch).mockResolvedValue({
+      ...mockMatches[0],
+      status: "in_progress",
+      events: [],
+    });
+
+    render(<ResultsDashboard editionId="edition-1" />);
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /Start Team A mot Team B/i }),
+    );
+
+    await waitFor(() => {
+      expect(updateMatch).toHaveBeenCalledWith("match-1", {
+        status: "in_progress",
+        score: {
+          home: { regulation: 0 },
+          away: { regulation: 0 },
+        },
+      });
+    });
+  });
+
+  test("supports inline score steppers, 1-click finalize, and status filters on live matches", async () => {
+    const liveMatches = [
+      {
+        ...mockMatches[0],
+        id: "match-live",
+        status: "in_progress",
+        home_entry_name: "Team A",
+        away_entry_name: "Team B",
+        home_score: { regulation: 1 },
+        away_score: { regulation: 0 },
+      },
+      {
+        ...mockMatches[0],
+        id: "match-done",
+        status: "finalized",
+        home_entry_name: "Team C",
+        away_entry_name: "Team D",
+        home_score: { regulation: 3 },
+        away_score: { regulation: 2 },
+      },
+    ];
+
+    vi.mocked(useQuery).mockImplementation((options) => {
+      const queryKey = options.queryKey;
+      if (queryKey[0] === "matches") {
+        return { data: liveMatches, isLoading: false };
+      }
+      if (queryKey[0] === "entries") {
+        return { data: [], isLoading: false };
+      }
+      if (queryKey[0] === "venues") {
+        return { data: [], isLoading: false };
+      }
+      return { data: null, isLoading: false };
+    });
+
+    vi.mocked(updateMatch).mockResolvedValue({
+      ...liveMatches[0],
+      home_score: { regulation: 2 },
+      events: [],
+    });
+
+    render(<ResultsDashboard editionId="edition-1" />);
+
+    // Status filter pill filters down to only live matches
+    fireEvent.click(screen.getByRole("tab", { name: /Pågår/i }));
+    expect(screen.getByText(/Team A/)).toBeInTheDocument();
+    expect(screen.queryByText(/Team C/)).toBeNull();
+
+    // 1-click inline score increment
+    fireEvent.click(screen.getByRole("button", { name: /Øk mål for Team A/i }));
+    await waitFor(() => {
+      expect(updateMatch).toHaveBeenCalledWith("match-live", {
+        status: "in_progress",
+        score: {
+          home: { regulation: 2 },
+          away: { regulation: 0 },
+        },
+      });
+    });
+
+    // 1-click Fullfør
+    fireEvent.click(
+      screen.getByRole("button", { name: /Fullfør Team A mot Team B/i }),
+    );
+    await waitFor(() => {
+      expect(updateMatch).toHaveBeenCalledWith("match-live", {
+        status: "finalized",
+        score: {
+          home: { regulation: 1 },
+          away: { regulation: 0 },
+        },
+      });
+    });
+  });
 });
