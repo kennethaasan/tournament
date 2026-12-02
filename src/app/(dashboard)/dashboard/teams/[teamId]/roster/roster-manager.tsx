@@ -22,6 +22,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/ui/components/alert-dialog";
+import { Badge } from "@/ui/components/badge";
 import { Button } from "@/ui/components/button";
 import {
   Dialog,
@@ -50,6 +51,19 @@ type EditMemberFormState = {
   country: string;
   role: TeamMemberRole;
 };
+
+const DEADLINE_FORMATTER = new Intl.DateTimeFormat("nb-NO", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "Europe/Oslo",
+});
+
+function formatDeadline(iso: string | null | undefined): string | null {
+  if (!iso) return null;
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return DEADLINE_FORMATTER.format(parsed);
+}
 
 type RosterManagerProps = {
   teamId: string;
@@ -129,6 +143,9 @@ export function RosterManager({ teamId }: RosterManagerProps) {
       setNameError(null);
       void queryClient.invalidateQueries({
         queryKey: teamRosterQueryKey(teamId),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ["edition"],
       });
       toast.success("Lagnavn oppdatert.");
     },
@@ -264,8 +281,13 @@ export function RosterManager({ teamId }: RosterManagerProps) {
     rosterQuery.error instanceof Error ? rosterQuery.error.message : null;
   const roster = rosterQuery.data;
   const editPolicy = roster?.edit_policy;
+  const isAdmin = editPolicy?.is_admin ?? false;
   const canModifyExisting = editPolicy ? editPolicy.can_modify : true;
+  const canRenameTeam = editPolicy ? editPolicy.can_rename : canModifyExisting;
   const isLockedForManager = editPolicy?.is_locked_for_manager ?? false;
+  const formattedRenameDeadline = formatDeadline(
+    editPolicy?.rename_deadline_at,
+  );
 
   // Filter to only show active members
   const activeMembers =
@@ -333,16 +355,24 @@ export function RosterManager({ teamId }: RosterManagerProps) {
               </div>
             ) : null}
 
-            <div className="mb-6 rounded-lg border border-border bg-card/60 px-4 py-3 text-sm text-foreground">
-              {isEditingName && canModifyExisting ? (
-                <form onSubmit={handleSaveName} className="space-y-2">
-                  <div className="flex items-center gap-2">
+            <div className="mb-6 rounded-xl border border-border bg-muted/30 px-4 py-3.5 text-sm text-foreground">
+              {isEditingName && canRenameTeam ? (
+                <form
+                  onSubmit={handleSaveName}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") {
+                      handleCancelEditName();
+                    }
+                  }}
+                  className="space-y-2"
+                >
+                  <div className="flex flex-wrap items-center gap-2">
                     <Input
                       ref={nameInputRef}
                       type="text"
                       value={editedName}
                       onChange={(e) => setEditedName(e.target.value)}
-                      className="flex-1"
+                      className="min-w-[200px] flex-1 bg-card"
                       aria-label="Lagnavn"
                     />
                     <Button
@@ -367,14 +397,33 @@ export function RosterManager({ teamId }: RosterManagerProps) {
                   )}
                 </form>
               ) : (
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="font-medium">{roster?.team.name}</p>
-                    <p className="text-xs text-muted-foreground">
-                      Team-ID: {roster?.team.id}
-                    </p>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="space-y-0.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="font-display text-base font-semibold text-foreground">
+                        {roster?.team.name}
+                      </p>
+                      {!canRenameTeam && !isLockedForManager ? (
+                        <Badge variant="warning">Lagnavn låst</Badge>
+                      ) : null}
+                    </div>
+                    {canRenameTeam && !isAdmin && formattedRenameDeadline ? (
+                      <p className="text-xs text-muted-foreground tabular-nums">
+                        Lagnavn kan endres frem til påmeldingsfristen:{" "}
+                        {formattedRenameDeadline}
+                      </p>
+                    ) : !canRenameTeam && !isLockedForManager ? (
+                      <p className="text-xs text-muted-foreground">
+                        {editPolicy?.rename_reason ??
+                          "Påmeldingsfristen har utløpt. Lagnavnet kan kun endres av turneringsadministrator."}
+                      </p>
+                    ) : (
+                      <p className="text-xs text-muted-foreground">
+                        Team-ID: {roster?.team.id}
+                      </p>
+                    )}
                   </div>
-                  {canModifyExisting ? (
+                  {canRenameTeam ? (
                     <Button
                       type="button"
                       onClick={handleStartEditName}

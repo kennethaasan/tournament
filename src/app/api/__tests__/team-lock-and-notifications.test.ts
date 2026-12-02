@@ -246,6 +246,7 @@ describe("team and squad lock policy + admin notifications", () => {
       is_locked_for_manager: true,
       can_add: true,
       can_modify: false,
+      can_rename: false,
     });
 
     const teamGetRes = await getTeam(
@@ -474,11 +475,62 @@ describe("team and squad lock policy + admin notifications", () => {
     );
   });
 
-  test("allows team_manager to edit team and players after registration closes as long as tournament has not started yet", async () => {
+  test("allows team_manager to rename team before registration deadline expires and exposes deadline in policy", async () => {
+    mockGetSession.mockResolvedValue(buildManagerAuth());
+
+    const teamGetRes = await getTeam(
+      new NextRequest(`http://localhost/api/teams/${TEAM_ID}`),
+      { params: Promise.resolve({ teamId: TEAM_ID }) },
+    );
+    const teamGetBody = await teamGetRes.json();
+    expect(teamGetRes.status).toBe(200);
+    expect(teamGetBody.edit_policy).toMatchObject({
+      is_admin: false,
+      can_modify: true,
+      can_rename: true,
+      rename_reason: null,
+    });
+    expect(teamGetBody.edit_policy.rename_deadline_at).toBeTruthy();
+
+    // Empty name is rejected with 400
+    const emptyNameRes = await patchTeam(
+      new NextRequest(`http://localhost/api/teams/${TEAM_ID}`, {
+        method: "PATCH",
+        body: JSON.stringify({ name: "   " }),
+      }),
+      { params: Promise.resolve({ teamId: TEAM_ID }) },
+    );
+    expect(emptyNameRes.status).toBe(400);
+
+    // Valid rename before deadline succeeds
+    const renameRes = await patchTeam(
+      new NextRequest(`http://localhost/api/teams/${TEAM_ID}`, {
+        method: "PATCH",
+        body: JSON.stringify({ name: "Vanvikan Oldboys 2026" }),
+      }),
+      { params: Promise.resolve({ teamId: TEAM_ID }) },
+    );
+    expect(renameRes.status).toBe(200);
+    const renamedBody = await renameRes.json();
+    expect(renamedBody.name).toBe("Vanvikan Oldboys 2026");
+
+    const adminNotifications = await db
+      .select()
+      .from(notifications)
+      .where(eq(notifications.userId, ADMIN_USER_ID));
+    expect(adminNotifications).toHaveLength(1);
+    expect(adminNotifications[0]?.payload).toMatchObject({
+      action: "team_updated",
+      during_locked_tournament: false,
+    });
+  });
+
+  test("blocks team_manager from renaming team after registration deadline expires, while still allowing player edits, contact updates, and admin renames", async () => {
     // Registration deadline passed & entries_locked_at set, with future match kickoff
+    const expiredDeadline = new Date(Date.now() - 3600_000);
     await db
       .update(editions)
-      .set({ registrationClosesAt: new Date(Date.now() - 3600_000) })
+      .set({ registrationClosesAt: expiredDeadline })
       .where(eq(editions.id, EDITION_ID));
 
     await db
@@ -500,15 +552,50 @@ describe("team and squad lock policy + admin notifications", () => {
 
     mockGetSession.mockResolvedValue(buildManagerAuth());
 
-    const patchTeamRes = await patchTeam(
+    // Policy shows can_modify=true, can_rename=false with Norwegian reason
+    const teamGetRes = await getTeam(
+      new NextRequest(`http://localhost/api/teams/${TEAM_ID}`),
+      { params: Promise.resolve({ teamId: TEAM_ID }) },
+    );
+    const teamGetBody = await teamGetRes.json();
+    expect(teamGetRes.status).toBe(200);
+    expect(teamGetBody.edit_policy).toMatchObject({
+      is_admin: false,
+      is_locked_for_manager: false,
+      can_modify: true,
+      can_rename: false,
+      rename_reason:
+        "Påmeldingsfristen har utløpt. Lagnavnet kan kun endres av turneringsadministrator.",
+    });
+
+    const squadGetRes = await getSquadMembers(
+      new NextRequest(`http://localhost/api/squads/${SQUAD_ID}/members`),
+      { params: Promise.resolve({ squadId: SQUAD_ID }) },
+    );
+    const squadGetBody = await squadGetRes.json();
+    expect(squadGetBody.edit_policy.can_rename).toBe(false);
+
+    // Manager CANNOT rename the team after registration deadline
+    const renameTeamRes = await patchTeam(
       new NextRequest(`http://localhost/api/teams/${TEAM_ID}`, {
         method: "PATCH",
         body: JSON.stringify({ name: "Vanvikan Oldboys 2026" }),
       }),
       { params: Promise.resolve({ teamId: TEAM_ID }) },
     );
-    expect(patchTeamRes.status).toBe(200);
+    expect(renameTeamRes.status).toBe(403);
 
+    // Manager CAN still update contact details without changing the name
+    const contactUpdateRes = await patchTeam(
+      new NextRequest(`http://localhost/api/teams/${TEAM_ID}`, {
+        method: "PATCH",
+        body: JSON.stringify({ contact_phone: "+47 900 00 000" }),
+      }),
+      { params: Promise.resolve({ teamId: TEAM_ID }) },
+    );
+    expect(contactUpdateRes.status).toBe(200);
+
+    // Manager CAN still edit players in squad before tournament starts
     const patchSquadRes = await patchSquadMember(
       new NextRequest(
         `http://localhost/api/squads/${SQUAD_ID}/members/${SQUAD_MEMBER_ID}`,
@@ -526,7 +613,7 @@ describe("team and squad lock policy + admin notifications", () => {
     );
     expect(patchSquadRes.status).toBe(200);
 
-    // Admins are still notified of both changes
+    // Admins are still notified of allowed manager changes
     const adminNotifications = await db
       .select()
       .from(notifications)
@@ -535,6 +622,19 @@ describe("team and squad lock policy + admin notifications", () => {
     expect(adminNotifications[0]?.payload).toMatchObject({
       during_locked_tournament: false,
     });
+
+    // Competition admin CAN still rename the team after the registration deadline
+    mockGetSession.mockResolvedValue(buildAdminAuth());
+    const adminRenameRes = await patchTeam(
+      new NextRequest(`http://localhost/api/teams/${TEAM_ID}`, {
+        method: "PATCH",
+        body: JSON.stringify({ name: "Vanvikan Oldboys (Admin)" }),
+      }),
+      { params: Promise.resolve({ teamId: TEAM_ID }) },
+    );
+    expect(adminRenameRes.status).toBe(200);
+    const adminRenamedBody = await adminRenameRes.json();
+    expect(adminRenamedBody.name).toBe("Vanvikan Oldboys (Admin)");
   });
 
   test("locks team_manager edits once configured tournament starts_at has passed", async () => {

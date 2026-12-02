@@ -2696,6 +2696,7 @@ components:
         - is_locked_for_manager
         - can_add
         - can_modify
+        - can_rename
       properties:
         is_admin:
           type: boolean
@@ -2705,12 +2706,26 @@ components:
           type: boolean
         can_modify:
           type: boolean
+        can_rename:
+          type: boolean
         reason:
           type:
             - string
             - 'null'
           maxLength: 500
           pattern: ^[\s\S]{0,500}$
+        rename_reason:
+          type:
+            - string
+            - 'null'
+          maxLength: 500
+          pattern: ^[\s\S]{0,500}$
+        rename_deadline_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+          maxLength: 30
     TeamRoster:
       type: object
       required:
