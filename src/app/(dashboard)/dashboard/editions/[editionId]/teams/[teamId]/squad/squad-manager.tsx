@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Search, UserPlus, X } from "lucide-react";
+import { Pencil, Search, UserPlus, X } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -15,11 +15,29 @@ import {
   setEntrySquadLock,
   updateSquadMember,
 } from "@/lib/api/squads-client";
-import { fetchTeamRoster, teamRosterQueryKey } from "@/lib/api/teams-client";
+import {
+  fetchTeamRoster,
+  teamRosterQueryKey,
+  updateTeam,
+} from "@/lib/api/teams-client";
+import { Badge } from "@/ui/components/badge";
 import { Button } from "@/ui/components/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/ui/components/card";
 import { Input } from "@/ui/components/input";
 import { Label } from "@/ui/components/label";
+
+const DEADLINE_FORMATTER = new Intl.DateTimeFormat("nb-NO", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "Europe/Oslo",
+});
+
+function formatDeadline(iso: string | null | undefined): string | null {
+  if (!iso) return null;
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return DEADLINE_FORMATTER.format(parsed);
+}
 
 type SquadManagerProps = {
   editionId: string;
@@ -38,6 +56,9 @@ export function SquadManager({ editionId, teamId }: SquadManagerProps) {
 
   const [showAddForm, setShowAddForm] = useState(false);
   const [rosterSearch, setRosterSearch] = useState("");
+  const [isEditingTeamName, setIsEditingTeamName] = useState(false);
+  const [editedTeamName, setEditedTeamName] = useState("");
+  const [teamNameError, setTeamNameError] = useState<string | null>(null);
   const [newPlayerForm, setNewPlayerForm] = useState({
     firstName: "",
     lastName: "",
@@ -92,10 +113,17 @@ export function SquadManager({ editionId, teamId }: SquadManagerProps) {
   const roster =
     rosterQuery.data?.members.filter((m) => m.status === "active") ?? [];
   const squadMembers = squadMembersQuery.data?.members ?? [];
-  const editPolicy = squadMembersQuery.data?.edit_policy;
+  const editPolicy =
+    squadMembersQuery.data?.edit_policy ?? rosterQuery.data?.edit_policy;
   const isAdmin = editPolicy?.is_admin ?? false;
   const isLockedForManager = editPolicy?.is_locked_for_manager ?? false;
   const canModifyExisting = editPolicy ? editPolicy.can_modify : true;
+  const canRenameTeam = editPolicy ? editPolicy.can_rename : canModifyExisting;
+  const formattedRenameDeadline = formatDeadline(
+    editPolicy?.rename_deadline_at,
+  );
+  const currentTeamName =
+    rosterQuery.data?.team.name ?? entry?.team.name ?? "Laster...";
   const squadLockedAt =
     squadMembersQuery.data?.locked_at ?? squadQuery.data?.locked_at ?? null;
   const isManuallyLocked = Boolean(squadLockedAt);
@@ -118,6 +146,39 @@ export function SquadManager({ editionId, teamId }: SquadManagerProps) {
   }, [roster, rosterSearch]);
 
   // Mutations
+  const renameTeamMutation = useMutation({
+    mutationFn: (name: string) => updateTeam(teamId, { name }),
+    onSuccess: () => {
+      setIsEditingTeamName(false);
+      setTeamNameError(null);
+      void queryClient.invalidateQueries({
+        queryKey: ["edition", editionId, "entries"],
+      });
+      void queryClient.invalidateQueries({
+        queryKey: teamRosterQueryKey(teamId),
+      });
+      toast.success("Lagnavn oppdatert.");
+    },
+    onError: (err) => {
+      const message =
+        err instanceof Error
+          ? err.message
+          : "Kunne ikke oppdatere lagnavnet. Prøv igjen.";
+      setTeamNameError(message);
+      toast.error(message);
+    },
+  });
+
+  const handleSaveTeamName = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const trimmed = editedTeamName.trim();
+    if (!trimmed) {
+      setTeamNameError("Lagnavnet kan ikke være tomt.");
+      return;
+    }
+    renameTeamMutation.mutate(trimmed);
+  };
+
   const addAllMutation = useMutation({
     mutationFn: async (membershipIds: string[]) => {
       if (!squadId) return;
@@ -304,16 +365,95 @@ export function SquadManager({ editionId, teamId }: SquadManagerProps) {
   return (
     <div className="space-y-8">
       <header className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1">
-          <p className="text-sm font-medium text-primary">
-            {entry?.team.name ?? "Laster..."}
-          </p>
+        <div className="min-w-0 flex-1 space-y-1.5">
+          {isEditingTeamName && canRenameTeam ? (
+            <form
+              onSubmit={handleSaveTeamName}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") {
+                  setIsEditingTeamName(false);
+                  setTeamNameError(null);
+                }
+              }}
+              className="max-w-lg space-y-1.5"
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                <Input
+                  autoFocus
+                  type="text"
+                  value={editedTeamName}
+                  onChange={(e) => setEditedTeamName(e.target.value)}
+                  className="h-9 min-w-[200px] flex-1 bg-card text-sm"
+                  aria-label="Lagnavn"
+                />
+                <Button
+                  type="submit"
+                  size="sm"
+                  disabled={renameTeamMutation.isPending}
+                >
+                  {renameTeamMutation.isPending ? "Lagrer..." : "Lagre"}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={renameTeamMutation.isPending}
+                  onClick={() => {
+                    setIsEditingTeamName(false);
+                    setTeamNameError(null);
+                  }}
+                >
+                  Avbryt
+                </Button>
+              </div>
+              {teamNameError ? (
+                <p className="text-xs text-destructive">{teamNameError}</p>
+              ) : null}
+            </form>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-sm font-semibold text-primary">
+                {currentTeamName}
+              </p>
+              {canRenameTeam ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
+                  onClick={() => {
+                    setEditedTeamName(
+                      rosterQuery.data?.team.name ?? entry?.team.name ?? "",
+                    );
+                    setTeamNameError(null);
+                    setIsEditingTeamName(true);
+                  }}
+                >
+                  <Pencil className="mr-1 h-3 w-3" aria-hidden="true" />
+                  Endre lagnavn
+                </Button>
+              ) : !isLockedForManager ? (
+                <Badge variant="warning">Lagnavn låst</Badge>
+              ) : null}
+            </div>
+          )}
           <h1 className="font-display text-2xl font-bold tracking-tight">
             Administrer tropp
           </h1>
           <p className="text-sm text-muted-foreground">
             Velg spillere fra stallen og tildel draktnummer for denne utgaven.
           </p>
+          {canRenameTeam && !isAdmin && formattedRenameDeadline ? (
+            <p className="text-xs text-muted-foreground tabular-nums">
+              Lagnavn kan endres frem til påmeldingsfristen:{" "}
+              {formattedRenameDeadline}
+            </p>
+          ) : !canRenameTeam && !isLockedForManager ? (
+            <p className="text-xs text-muted-foreground">
+              {editPolicy?.rename_reason ??
+                "Påmeldingsfristen har utløpt. Lagnavnet kan kun endres av turneringsadministrator."}
+            </p>
+          ) : null}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {isAdmin && entryId ? (

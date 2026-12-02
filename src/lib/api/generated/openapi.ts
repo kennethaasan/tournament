@@ -1220,7 +1220,11 @@ export interface components {
       is_locked_for_manager: boolean;
       can_add: boolean;
       can_modify: boolean;
+      can_rename: boolean;
       reason?: string | null;
+      rename_reason?: string | null;
+      /** Format: date-time */
+      rename_deadline_at?: string | null;
     };
     TeamRoster: {
       team: components["schemas"]["Team"];
