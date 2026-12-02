@@ -1,6 +1,7 @@
 "use client";
 
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, CheckCircle2 } from "lucide-react";
+import type { Route } from "next";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -22,6 +23,7 @@ type FormState = "idle" | "loading" | "error";
 export function LoginForm() {
   const searchParams = useSearchParams();
   const callbackUrl = getSafeCallbackUrl(searchParams.get("callbackUrl"));
+  const resetSucceeded = searchParams.get("reset") === "success";
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -71,6 +73,22 @@ export function LoginForm() {
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-4">
+              {resetSucceeded ? (
+                <div
+                  role="status"
+                  className="flex items-start gap-2.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-900 dark:text-emerald-200"
+                >
+                  <CheckCircle2
+                    className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400"
+                    aria-hidden="true"
+                  />
+                  <span>
+                    Passordet er oppdatert. Du kan nå logge inn med ditt nye
+                    passord.
+                  </span>
+                </div>
+              ) : null}
+
               {errorMessage ? (
                 <div
                   role="alert"
@@ -100,7 +118,19 @@ export function LoginForm() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="password">Passord</Label>
+                <div className="flex items-center justify-between gap-2">
+                  <Label htmlFor="password">Passord</Label>
+                  <Link
+                    href={
+                      (email.trim()
+                        ? `/auth/forgot-password?email=${encodeURIComponent(email.trim())}`
+                        : "/auth/forgot-password") as Route
+                    }
+                    className="text-xs font-semibold text-primary underline-offset-4 hover:underline"
+                  >
+                    Glemt passord?
+                  </Link>
+                </div>
                 <Input
                   id="password"
                   name="password"

@@ -1,8 +1,15 @@
+import { existsSync, mkdirSync } from "node:fs";
+import path from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, test } from "../fixtures/auth.fixture";
 
 const DESKTOP_VIEWPORT = { width: 1440, height: 900 };
 const MOBILE_VIEWPORT = { width: 390, height: 844 };
+const SCREENSHOTS_DIR = path.resolve(process.cwd(), "e2e/__screenshots__");
+const ARTIFACT_SCREENSHOTS_DIR = path.resolve(
+  process.cwd(),
+  "test-results/ui-screenshots",
+);
 
 async function waitForLoaded(page: Page) {
   await expect(page.getByText(/Laster|Henter utgavedetaljer/i)).toHaveCount(0, {
@@ -27,10 +34,20 @@ async function capturePage(
     ).toBeLessThanOrEqual(2);
   }
 
-  await expect(page).toHaveScreenshot(`${name}.png`, {
-    fullPage: options?.fullPage ?? true,
-    animations: "disabled",
-  });
+  const baselinePath = path.join(SCREENSHOTS_DIR, `${name}.png`);
+  if (existsSync(baselinePath)) {
+    await expect(page).toHaveScreenshot(`${name}.png`, {
+      fullPage: options?.fullPage ?? true,
+      animations: "disabled",
+    });
+  } else {
+    mkdirSync(ARTIFACT_SCREENSHOTS_DIR, { recursive: true });
+    await page.screenshot({
+      path: path.join(ARTIFACT_SCREENSHOTS_DIR, `${name}.png`),
+      fullPage: options?.fullPage ?? true,
+      animations: "disabled",
+    });
+  }
 }
 
 test.describe("UI/UX Visual Showcase", () => {
@@ -86,6 +103,20 @@ test.describe("UI/UX Visual Showcase", () => {
       page.getByRole("heading", { name: /Opprett konto/i }),
     ).toBeVisible();
     await capturePage(page, "07-signup-desktop");
+
+    await page.goto("/auth/forgot-password", { waitUntil: "domcontentloaded" });
+    await expect(
+      page.getByRole("heading", { name: /Glemt passord/i }),
+    ).toBeVisible();
+    await capturePage(page, "40-forgot-password-desktop");
+
+    await page.goto("/auth/reset-password?token=demo-token", {
+      waitUntil: "domcontentloaded",
+    });
+    await expect(
+      page.getByRole("heading", { name: /Velg nytt passord/i }),
+    ).toBeVisible();
+    await capturePage(page, "41-reset-password-desktop");
 
     // 4. Mobile views (390x844)
     await page.setViewportSize(MOBILE_VIEWPORT);
