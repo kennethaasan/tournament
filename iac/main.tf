@@ -306,7 +306,7 @@ resource "aws_ses_event_destination" "ses_events" {
   name                   = "ses-events"
   configuration_set_name = aws_ses_configuration_set.app[0].name
   enabled                = true
-  matching_types         = ["bounce", "complaint", "delivery"]
+  matching_types         = ["bounce", "complaint"]
   depends_on             = [aws_sns_topic_policy.ses_events]
 
   sns_destination {
