@@ -118,11 +118,6 @@ export function PublicRegistrationForm({
     competition.description,
     240,
   );
-  const competitionHref = `/competitions/${competition.slug}` as Route;
-  const scoreboardHref =
-    `/competitions/${competition.slug}/${edition.slug}/scoreboard` as Route;
-  const rulesHref =
-    `/competitions/${competition.slug}/${edition.slug}/rules` as Route;
 
   async function handleSignOut() {
     setIsSigningOut(true);
@@ -162,23 +157,22 @@ export function PublicRegistrationForm({
       );
 
       setResult(response);
-      setRegisteredEntries((prev) => {
-        if (prev.some((entry) => entry.id === response.entry.id)) {
-          return prev;
-        }
-        return [
-          ...prev,
-          {
-            id: response.entry.id,
-            team_name: response.team.name,
-            status:
-              response.entry.status === "approved"
-                ? ("approved" as const)
-                : ("pending" as const),
-            submitted_at: response.entry.submitted_at,
-          },
-        ].sort((a, b) => a.team_name.localeCompare(b.team_name, "nb-NO"));
-      });
+      if (response.entry.status === "approved") {
+        setRegisteredEntries((prev) => {
+          if (prev.some((entry) => entry.id === response.entry.id)) {
+            return prev;
+          }
+          return [
+            ...prev,
+            {
+              id: response.entry.id,
+              team_name: response.team.name,
+              status: "approved" as const,
+              submitted_at: response.entry.submitted_at,
+            },
+          ].sort((a, b) => a.team_name.localeCompare(b.team_name, "nb-NO"));
+        });
+      }
       router.refresh();
     } catch (error) {
       if (error instanceof ProblemError) {
@@ -418,26 +412,6 @@ export function PublicRegistrationForm({
                 </a>
               </span>
             ) : null}
-            <Link
-              href={scoreboardHref}
-              className="font-medium text-primary underline-offset-4 hover:underline"
-            >
-              Se turneringsside / scoreboard →
-            </Link>
-            {edition.has_rules ? (
-              <Link
-                href={rulesHref}
-                className="font-medium text-primary underline-offset-4 hover:underline"
-              >
-                Les reglement →
-              </Link>
-            ) : null}
-            <Link
-              href={competitionHref}
-              className="font-medium text-primary underline-offset-4 hover:underline"
-            >
-              Alle utgaver →
-            </Link>
           </div>
         </header>
 

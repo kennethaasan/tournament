@@ -250,6 +250,7 @@ test.describe("UI/UX Visual Showcase", () => {
     if (firstCompetitionHref) {
       await page.goto(firstCompetitionHref, { waitUntil: "domcontentloaded" });
       await expect(page.getByRole("main")).toBeVisible();
+      await expect(page.getByText("Aktiv kontekst")).toBeVisible();
       await capturePage(page, "21-competition-detail-desktop");
 
       const firstEditionHref = await page

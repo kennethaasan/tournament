@@ -17,14 +17,6 @@ test.describe("Organizer onboarding", () => {
     });
     await expect(brandLink).toHaveAttribute("href", "/");
 
-    const scoreboardDemo = page.getByRole("link", {
-      name: /Scoreboard-demo/i,
-    });
-    await expect(scoreboardDemo).toHaveAttribute(
-      "href",
-      "/competitions/trondheim-cup/2025/scoreboard",
-    );
-
     const helpNav = page.getByRole("link", { name: /^Hjelp$/i });
     await expect(helpNav).toHaveAttribute("href", "/hjelp");
 
@@ -64,10 +56,7 @@ test.describe("Organizer onboarding", () => {
       { title: "Global admin", href: "/dashboard/admin/overview" },
       { title: "Revisjon", href: "/dashboard/admin/audit" },
       { title: "Ny konkurranse", href: "/dashboard/competitions/new" },
-      {
-        title: "Offentlig scoreboard",
-        href: "/competitions/trondheim-cup/2025/scoreboard",
-      },
+      { title: "Brukerveiledning", href: "/hjelp" },
     ];
 
     for (const shortcut of shortcuts) {

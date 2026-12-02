@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronDown } from "lucide-react";
 import { useMemo, useState } from "react";
 import {
   CountdownBadge,
@@ -154,16 +155,16 @@ function FilterBar({
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {/* Status Filter */}
-        <div className="flex rounded-lg border border-white/20 bg-white/5 p-0.5">
+        <div className="inline-flex h-9 items-center gap-0.5 rounded-xl border border-white/20 bg-black/25 p-1">
           {statusOptions.map((option) => (
             <button
               key={option.value}
               type="button"
               onClick={() => onStatusFilterChange(option.value)}
-              className={`rounded-md px-3 py-1 text-xs font-medium transition ${
+              className={`inline-flex h-7 items-center rounded-lg px-2.5 text-xs font-semibold transition-colors duration-150 ${
                 statusFilter === option.value
-                  ? "bg-white text-slate-900"
-                  : "text-white/70 hover:text-white"
+                  ? "bg-white text-slate-950 shadow-sm"
+                  : "text-white/80 hover:bg-white/10 hover:text-white"
               }`}
             >
               {option.label}
@@ -172,24 +173,30 @@ function FilterBar({
         </div>
 
         {/* Sort Dropdown */}
-        <select
-          value={sortOption}
-          onChange={(e) =>
-            onSortOptionChange(e.target.value as MatchSortOption)
-          }
-          className="rounded-lg border border-white/25 bg-black/25 px-3 py-1.5 text-xs font-medium text-white outline-none focus:ring-2 focus:ring-white/30"
-          aria-label="Sorter etter"
-        >
-          {sortOptions.map((option) => (
-            <option
-              key={option.value}
-              value={option.value}
-              className="bg-slate-900 text-white"
-            >
-              Sorter: {option.label}
-            </option>
-          ))}
-        </select>
+        <div className="relative inline-flex items-center">
+          <select
+            value={sortOption}
+            onChange={(e) =>
+              onSortOptionChange(e.target.value as MatchSortOption)
+            }
+            className="h-9 appearance-none rounded-xl border border-white/20 bg-black/25 pl-3 pr-8 text-xs font-semibold text-white outline-none transition-colors duration-150 hover:bg-black/35 focus-visible:ring-2 focus-visible:ring-white/50"
+            aria-label="Sorter etter"
+          >
+            {sortOptions.map((option) => (
+              <option
+                key={option.value}
+                value={option.value}
+                className="bg-slate-900 text-white"
+              >
+                Sorter: {option.label}
+              </option>
+            ))}
+          </select>
+          <ChevronDown
+            className="pointer-events-none absolute right-2.5 h-3.5 w-3.5 text-white/75"
+            aria-hidden="true"
+          />
+        </div>
       </div>
     </div>
   );
@@ -533,7 +540,7 @@ function MatchSection({
                 >
                   <span className="text-left">{homeName}</span>
                   {showScore ? (
-                    <span className="rounded-lg border border-white/20 bg-black/20 px-3 py-1 text-center text-xl tabular-nums">
+                    <span className="shrink-0 whitespace-nowrap rounded-lg border border-white/20 bg-black/20 px-2.5 py-1 text-center text-lg tabular-nums sm:px-3 sm:text-xl">
                       {formattedScore}
                     </span>
                   ) : null}

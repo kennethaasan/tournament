@@ -58,16 +58,17 @@ describe("DashboardHeader", () => {
     expect(screen.getByRole("banner")).toBeInTheDocument();
   });
 
-  test("renders home link with brand name", () => {
+  test("renders dashboard link with brand name", () => {
     render(<DashboardHeader sections={sections} />);
     const homeLink = screen.getByRole("link", { name: /turneringsadmin/i });
-    expect(homeLink).toHaveAttribute("href", "/");
+    expect(homeLink).toHaveAttribute("href", "/dashboard");
   });
 
-  test("renders menu button and theme toggle", () => {
+  test("renders desktop sign out and mobile menu button with theme toggle", () => {
     render(<DashboardHeader sections={sections} />);
     expect(screen.getByRole("button", { name: /meny/i })).toBeInTheDocument();
     expect(screen.getByText("Theme Toggle")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Logg ut" })).toBeInTheDocument();
   });
 
   test("opens mobile drawer with full navigation including global admin and sign out", () => {

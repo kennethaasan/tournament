@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, gt } from "drizzle-orm";
 import { createProblem } from "@/lib/errors/problem";
 import {
   buildBracketRoundMap,
@@ -308,7 +308,7 @@ async function listEntriesFromDatabase(editionId: string) {
     .where(
       and(
         eq(entriesTable.editionId, editionId),
-        inArray(entriesTable.status, ["approved", "pending"]),
+        eq(entriesTable.status, "approved"),
       ),
     )
     .orderBy(asc(teams.name));

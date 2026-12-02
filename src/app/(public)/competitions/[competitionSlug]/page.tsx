@@ -347,14 +347,6 @@ export default async function PublicCompetitionPage({ params }: PageProps) {
                         {edition.approved_team_count > 0 ? (
                           <span className="block">
                             {edition.approved_team_count} godkjente lag
-                            {(edition.registered_team_count ?? 0) >
-                            edition.approved_team_count
-                              ? ` (${edition.registered_team_count} påmeldte totalt)`
-                              : ""}
-                          </span>
-                        ) : (edition.registered_team_count ?? 0) > 0 ? (
-                          <span className="block">
-                            {edition.registered_team_count} påmeldte lag
                           </span>
                         ) : null}
                       </CardDescription>

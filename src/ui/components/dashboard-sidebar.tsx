@@ -8,16 +8,17 @@ import { useParams, usePathname } from "next/navigation";
 import { apiClient, unwrapResponse } from "@/lib/api/client";
 import { cn } from "@/lib/utils/cn";
 import { translateEditionStatus } from "@/lib/utils/translations";
+import { BrandMark } from "@/ui/components/brand-mark";
 import type { NavSection } from "@/ui/components/navigation-data";
-
-type NavSectionProps = {
-  label: string;
-  links: NavSection["links"];
-  pathname: string;
-};
 
 type DashboardSidebarProps = {
   sections: NavSection[];
+};
+
+type SidebarLinkItem = {
+  label: string;
+  path: string;
+  external?: boolean;
 };
 
 export type SidebarContextData = {
@@ -84,8 +85,9 @@ export function useDashboardContext() {
 
   const context = query.data;
   const effectiveCompetitionId = context?.competition?.id;
+  const competitionSlug = context?.competition?.slug;
 
-  const competitionLinks = effectiveCompetitionId
+  const competitionLinks: SidebarLinkItem[] = effectiveCompetitionId
     ? [
         {
           label: "Oversikt",
@@ -99,10 +101,19 @@ export function useDashboardContext() {
           label: "Ny utgave",
           path: `/dashboard/competitions/${effectiveCompetitionId}/editions/new`,
         },
+        ...(competitionSlug
+          ? [
+              {
+                label: "Offentlig side",
+                path: `/competitions/${competitionSlug}`,
+                external: true,
+              },
+            ]
+          : []),
       ]
     : [];
 
-  const editionLinks =
+  const editionLinks: SidebarLinkItem[] =
     editionId && context?.edition
       ? [
           { label: "Oversikt", path: `/dashboard/editions/${editionId}` },
@@ -127,6 +138,16 @@ export function useDashboardContext() {
             path: `/dashboard/editions/${editionId}/scoreboard`,
           },
           {
+            label: "Offentlig påmelding",
+            path: `/competitions/${context.edition.competition_slug}/${context.edition.slug}/register`,
+            external: true,
+          },
+          {
+            label: "Offentlig reglement",
+            path: `/competitions/${context.edition.competition_slug}/${context.edition.slug}/rules`,
+            external: true,
+          },
+          {
             label: "Offentlig scoreboard",
             path: `/competitions/${context.edition.competition_slug}/${context.edition.slug}/scoreboard`,
             external: true,
@@ -143,7 +164,15 @@ export function useDashboardContext() {
   };
 }
 
-export function DashboardSidebar({ sections }: DashboardSidebarProps) {
+type DashboardNavContentProps = {
+  sections: NavSection[];
+  onNavigate?: () => void;
+};
+
+export function DashboardNavContent({
+  sections,
+  onNavigate,
+}: DashboardNavContentProps) {
   const pathname = usePathname();
   const {
     context,
@@ -153,148 +182,63 @@ export function DashboardSidebar({ sections }: DashboardSidebarProps) {
     editionLinks,
   } = useDashboardContext();
 
-  const visibleSections = sections
-    .filter(
-      (section) =>
-        section.label !== "Global administrasjon" &&
-        section.label !== "Verktøy",
-    )
-    .map((section) => ({
-      ...section,
-      links: section.links.filter(
-        (link) =>
-          ![
-            "/dashboard",
-            "/dashboard/invitations",
-            "/dashboard/notifications",
-          ].includes(link.href),
-      ),
-    }))
-    .filter((section) => section.links.length > 0);
-
   const hasContext = Boolean(context?.competition || context?.edition);
-  if (!hasContext && visibleSections.length === 0) {
-    return null;
-  }
 
   return (
-    <aside className="hidden w-64 shrink-0 border-r border-border bg-card/60 lg:block">
-      <div className="sticky top-16 flex max-h-[calc(100dvh-4rem)] flex-col space-y-6 overflow-y-auto px-4 py-6">
-        {(context?.competition || context?.edition) && (
-          <div className="space-y-3">
-            <p className="px-2 text-xs font-semibold text-muted-foreground">
-              Aktiv kontekst
-            </p>
-            <div className="space-y-2">
-              {context.competition && (
-                <div className="space-y-2">
-                  <Link
-                    href={`/dashboard/competitions/${context.competition.id}`}
-                    className={cn(
-                      "group flex items-center gap-2.5 rounded-lg px-2.5 py-2 transition-colors duration-150",
-                      pathname ===
-                        `/dashboard/competitions/${context.competition.id}`
-                        ? "bg-accent text-accent-foreground"
-                        : "text-foreground hover:bg-muted",
-                    )}
-                  >
-                    <Trophy
-                      className="h-4 w-4 shrink-0 text-primary"
-                      aria-hidden="true"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm font-semibold">
-                        {context.competition.name}
-                      </div>
-                      <div className="text-xs text-muted-foreground">
-                        Konkurranse
-                      </div>
-                    </div>
-                  </Link>
-
-                  {competitionLinks.length > 0 && (
-                    <nav
-                      aria-label="Konkurransenavigasjon"
-                      className="ml-4 space-y-0.5 border-l border-border pl-3"
-                    >
-                      {competitionLinks.map((item) => {
-                        const isActive =
-                          item.path ===
-                          `/dashboard/competitions/${effectiveCompetitionId}`
-                            ? pathname === item.path
-                            : pathname.startsWith(item.path);
-                        return (
-                          <Link
-                            key={item.label}
-                            href={item.path as Route}
-                            aria-current={isActive ? "page" : undefined}
-                            className={cn(
-                              "block rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors duration-150",
-                              isActive
-                                ? "bg-accent text-accent-foreground"
-                                : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                            )}
-                          >
-                            {item.label}
-                          </Link>
-                        );
-                      })}
-                    </nav>
+    <div className="space-y-6">
+      {hasContext && context ? (
+        <div className="space-y-3 border-b border-border pb-5">
+          <p className="px-2 text-xs font-semibold text-muted-foreground">
+            Aktiv kontekst
+          </p>
+          <div className="space-y-2.5">
+            {context.competition ? (
+              <div className="space-y-1.5">
+                <Link
+                  href={`/dashboard/competitions/${context.competition.id}`}
+                  onClick={onNavigate}
+                  className={cn(
+                    "group flex items-center gap-2.5 rounded-lg px-2.5 py-2 transition-colors duration-150",
+                    pathname ===
+                      `/dashboard/competitions/${context.competition.id}`
+                      ? "bg-accent text-accent-foreground"
+                      : "text-foreground hover:bg-muted",
                   )}
-                </div>
-              )}
-
-              {context.edition && (
-                <div className="space-y-2 pt-2">
-                  <Link
-                    href={`/dashboard/editions/${context.edition.id}`}
-                    className={cn(
-                      "group flex items-center gap-2.5 rounded-lg px-2.5 py-2 transition-colors duration-150",
-                      pathname === `/dashboard/editions/${context.edition.id}`
-                        ? "bg-accent text-accent-foreground"
-                        : "text-foreground hover:bg-muted",
-                    )}
-                  >
-                    <Calendar
-                      className="h-4 w-4 shrink-0 text-primary"
-                      aria-hidden="true"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm font-semibold">
-                        {context.edition.label}
-                      </div>
-                      <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                        <span>Utgave</span>
-                        <span aria-hidden="true">·</span>
-                        <span>
-                          {translateEditionStatus(context.edition.status)}
-                        </span>
-                      </div>
+                >
+                  <Trophy
+                    className="h-4 w-4 shrink-0 text-primary"
+                    aria-hidden="true"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-sm font-semibold">
+                      {context.competition.name}
                     </div>
-                  </Link>
+                    <div className="text-xs text-muted-foreground">
+                      Konkurranse
+                    </div>
+                  </div>
+                </Link>
 
+                {competitionLinks.length > 0 ? (
                   <nav
-                    aria-label="Utgavenavigasjon"
+                    aria-label="Konkurransenavigasjon"
                     className="ml-4 space-y-0.5 border-l border-border pl-3"
                   >
-                    {editionLinks.map((item) => {
+                    {competitionLinks.map((item) => {
                       const isActive =
-                        item.path === `/dashboard/editions/${editionId}`
+                        !item.external &&
+                        (item.path ===
+                        `/dashboard/competitions/${effectiveCompetitionId}`
                           ? pathname === item.path
-                          : pathname.startsWith(item.path);
+                          : pathname.startsWith(item.path));
                       return (
                         <Link
-                          key={item.label}
+                          key={item.path}
                           href={item.path as Route}
-                          target={
-                            "external" in item && item.external
-                              ? "_blank"
-                              : undefined
-                          }
+                          onClick={onNavigate}
+                          target={item.external ? "_blank" : undefined}
                           rel={
-                            "external" in item && item.external
-                              ? "noopener noreferrer"
-                              : undefined
+                            item.external ? "noopener noreferrer" : undefined
                           }
                           aria-current={isActive ? "page" : undefined}
                           className={cn(
@@ -305,7 +249,7 @@ export function DashboardSidebar({ sections }: DashboardSidebarProps) {
                           )}
                         >
                           <span>{item.label}</span>
-                          {"external" in item && item.external ? (
+                          {item.external ? (
                             <ExternalLink
                               className="h-3.5 w-3.5 shrink-0 opacity-70"
                               aria-hidden="true"
@@ -315,57 +259,139 @@ export function DashboardSidebar({ sections }: DashboardSidebarProps) {
                       );
                     })}
                   </nav>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
+                ) : null}
+              </div>
+            ) : null}
 
-        <div className="space-y-6">
-          {visibleSections.map((section) => (
-            <SidebarSection
-              key={section.label}
-              label={section.label}
-              links={section.links}
-              pathname={pathname}
-            />
-          ))}
+            {context.edition ? (
+              <div className="space-y-1.5 pt-1">
+                <Link
+                  href={`/dashboard/editions/${context.edition.id}`}
+                  onClick={onNavigate}
+                  className={cn(
+                    "group flex items-center gap-2.5 rounded-lg px-2.5 py-2 transition-colors duration-150",
+                    pathname === `/dashboard/editions/${context.edition.id}`
+                      ? "bg-accent text-accent-foreground"
+                      : "text-foreground hover:bg-muted",
+                  )}
+                >
+                  <Calendar
+                    className="h-4 w-4 shrink-0 text-primary"
+                    aria-hidden="true"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-sm font-semibold">
+                      {context.edition.label}
+                    </div>
+                    <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                      <span>Utgave</span>
+                      <span aria-hidden="true">·</span>
+                      <span>
+                        {translateEditionStatus(context.edition.status)}
+                      </span>
+                    </div>
+                  </div>
+                </Link>
+
+                <nav
+                  aria-label="Utgavenavigasjon"
+                  className="ml-4 space-y-0.5 border-l border-border pl-3"
+                >
+                  {editionLinks.map((item) => {
+                    const isActive =
+                      !item.external &&
+                      (item.path === `/dashboard/editions/${editionId}`
+                        ? pathname === item.path
+                        : pathname.startsWith(item.path));
+                    return (
+                      <Link
+                        key={item.path}
+                        href={item.path as Route}
+                        onClick={onNavigate}
+                        target={item.external ? "_blank" : undefined}
+                        rel={item.external ? "noopener noreferrer" : undefined}
+                        aria-current={isActive ? "page" : undefined}
+                        className={cn(
+                          "flex items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors duration-150",
+                          isActive
+                            ? "bg-accent text-accent-foreground"
+                            : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                        )}
+                      >
+                        <span>{item.label}</span>
+                        {item.external ? (
+                          <ExternalLink
+                            className="h-3.5 w-3.5 shrink-0 opacity-70"
+                            aria-hidden="true"
+                          />
+                        ) : null}
+                      </Link>
+                    );
+                  })}
+                </nav>
+              </div>
+            ) : null}
+          </div>
         </div>
+      ) : null}
+
+      <div className="space-y-5">
+        {sections.map((section) => (
+          <div key={section.label} className="space-y-1">
+            <p className="px-2 text-xs font-semibold text-muted-foreground">
+              {section.label}
+            </p>
+            <nav aria-label={section.label} className="space-y-0.5">
+              {section.links.map((link) => {
+                const isActive =
+                  link.href === "/dashboard"
+                    ? pathname === "/dashboard"
+                    : pathname === link.href ||
+                      pathname.startsWith(`${link.href}/`);
+
+                return (
+                  <Link
+                    key={link.href}
+                    href={link.href as Route}
+                    onClick={onNavigate}
+                    aria-current={isActive ? "page" : undefined}
+                    className={cn(
+                      "block rounded-lg px-2.5 py-2 text-sm font-medium transition-colors duration-150",
+                      isActive
+                        ? "bg-accent font-semibold text-accent-foreground"
+                        : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                    )}
+                  >
+                    {link.label}
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
+        ))}
       </div>
-    </aside>
+    </div>
   );
 }
 
-function SidebarSection({ label, links, pathname }: NavSectionProps) {
+export function DashboardSidebar({ sections }: DashboardSidebarProps) {
   return (
-    <div className="space-y-1.5">
-      <p className="px-2 text-xs font-semibold text-muted-foreground">
-        {label}
-      </p>
-      <nav aria-label={label} className="space-y-0.5">
-        {links.map((link) => {
-          const isActive =
-            link.href === "/dashboard"
-              ? pathname === "/dashboard"
-              : pathname.startsWith(link.href);
+    <aside className="hidden w-64 shrink-0 border-r border-border bg-card/70 lg:block">
+      <div className="sticky top-0 flex h-dvh flex-col">
+        <div className="flex h-14 shrink-0 items-center border-b border-border px-4">
+          <Link
+            href="/dashboard"
+            className="flex items-center gap-2.5 font-display text-base font-bold tracking-tight text-foreground transition-opacity duration-150 hover:opacity-90"
+          >
+            <BrandMark className="h-6 w-6 text-primary" />
+            <span>Turneringsadmin</span>
+          </Link>
+        </div>
 
-          return (
-            <Link
-              key={link.href}
-              href={link.href as Route}
-              aria-current={isActive ? "page" : undefined}
-              className={cn(
-                "block rounded-lg px-2.5 py-2 text-sm font-medium transition-colors duration-150",
-                isActive
-                  ? "bg-accent text-accent-foreground font-semibold"
-                  : "text-muted-foreground hover:bg-muted hover:text-foreground",
-              )}
-            >
-              {link.label}
-            </Link>
-          );
-        })}
-      </nav>
-    </div>
+        <div className="flex-1 overflow-y-auto px-3 py-5">
+          <DashboardNavContent sections={sections} />
+        </div>
+      </div>
+    </aside>
   );
 }
