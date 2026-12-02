@@ -1,15 +1,8 @@
-import { existsSync, mkdirSync } from "node:fs";
-import path from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, test } from "../fixtures/auth.fixture";
 
 const DESKTOP_VIEWPORT = { width: 1440, height: 900 };
 const MOBILE_VIEWPORT = { width: 390, height: 844 };
-const SCREENSHOTS_DIR = path.resolve(process.cwd(), "e2e/__screenshots__");
-const ARTIFACT_SCREENSHOTS_DIR = path.resolve(
-  process.cwd(),
-  "test-results/ui-screenshots",
-);
 
 async function waitForLoaded(page: Page) {
   await expect(page.getByText(/Laster|Henter utgavedetaljer/i)).toHaveCount(0, {
@@ -34,20 +27,10 @@ async function capturePage(
     ).toBeLessThanOrEqual(2);
   }
 
-  const baselinePath = path.join(SCREENSHOTS_DIR, `${name}.png`);
-  if (existsSync(baselinePath)) {
-    await expect(page).toHaveScreenshot(`${name}.png`, {
-      fullPage: options?.fullPage ?? true,
-      animations: "disabled",
-    });
-  } else {
-    mkdirSync(ARTIFACT_SCREENSHOTS_DIR, { recursive: true });
-    await page.screenshot({
-      path: path.join(ARTIFACT_SCREENSHOTS_DIR, `${name}.png`),
-      fullPage: options?.fullPage ?? true,
-      animations: "disabled",
-    });
-  }
+  await expect(page).toHaveScreenshot(`${name}.png`, {
+    fullPage: options?.fullPage ?? true,
+    animations: "disabled",
+  });
 }
 
 test.describe("UI/UX Visual Showcase", () => {
