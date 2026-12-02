@@ -304,6 +304,10 @@ test.describe("UI/UX Visual Showcase", () => {
               await expect(
                 page.getByRole("button", { name: /Lagre kamp/i }),
               ).toBeVisible();
+              await waitForLoaded(page);
+              await expect(
+                page.getByRole("button", { name: /Annen hendelse/i }),
+              ).toBeVisible();
               await capturePage(page, "34-edition-match-editor-modal", {
                 fullPage: false,
               });
