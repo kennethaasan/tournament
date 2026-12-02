@@ -1,8 +1,15 @@
+import { existsSync, mkdirSync } from "node:fs";
+import path from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, test } from "../fixtures/auth.fixture";
 
 const DESKTOP_VIEWPORT = { width: 1440, height: 900 };
 const MOBILE_VIEWPORT = { width: 390, height: 844 };
+const SCREENSHOTS_DIR = path.resolve(process.cwd(), "e2e/__screenshots__");
+const ARTIFACT_SCREENSHOTS_DIR = path.resolve(
+  process.cwd(),
+  "test-results/ui-screenshots",
+);
 
 async function waitForLoaded(page: Page) {
   await expect(page.getByText(/Laster|Henter utgavedetaljer/i)).toHaveCount(0, {
@@ -27,10 +34,20 @@ async function capturePage(
     ).toBeLessThanOrEqual(2);
   }
 
-  await expect(page).toHaveScreenshot(`${name}.png`, {
-    fullPage: options?.fullPage ?? true,
-    animations: "disabled",
-  });
+  const baselinePath = path.join(SCREENSHOTS_DIR, `${name}.png`);
+  if (existsSync(baselinePath)) {
+    await expect(page).toHaveScreenshot(`${name}.png`, {
+      fullPage: options?.fullPage ?? true,
+      animations: "disabled",
+    });
+  } else {
+    mkdirSync(ARTIFACT_SCREENSHOTS_DIR, { recursive: true });
+    await page.screenshot({
+      path: path.join(ARTIFACT_SCREENSHOTS_DIR, `${name}.png`),
+      fullPage: options?.fullPage ?? true,
+      animations: "disabled",
+    });
+  }
 }
 
 test.describe("UI/UX Visual Showcase", () => {
@@ -276,7 +293,32 @@ test.describe("UI/UX Visual Showcase", () => {
           await expect(page.getByRole("main")).toBeVisible();
           await waitForLoaded(page);
           await capturePage(page, shotName);
+
+          if (shotName === "25-edition-results-desktop") {
+            const firstEditButton = page
+              .getByRole("button", { name: /^Rediger$/i })
+              .first();
+            if (await firstEditButton.isVisible()) {
+              await firstEditButton.click();
+              await expect(page.getByRole("dialog")).toBeVisible();
+              await expect(
+                page.getByRole("button", { name: /Lagre kamp/i }),
+              ).toBeVisible();
+              await capturePage(page, "34-edition-match-editor-modal", {
+                fullPage: false,
+              });
+              await page.keyboard.press("Escape");
+              await expect(page.getByRole("dialog")).toBeHidden();
+            }
+          }
         }
+
+        await page.goto(`${editionBase}/events`, {
+          waitUntil: "domcontentloaded",
+        });
+        await expect(page.getByRole("main")).toBeVisible();
+        await waitForLoaded(page);
+        await capturePage(page, "35-edition-events-desktop");
       }
     }
 

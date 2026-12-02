@@ -69,6 +69,7 @@ export function RosterManager({ teamId }: RosterManagerProps) {
   const [editedName, setEditedName] = useState("");
   const [nameError, setNameError] = useState<string | null>(null);
   const nameInputRef = useRef<HTMLInputElement>(null);
+  const firstNameInputRef = useRef<HTMLInputElement>(null);
 
   // Edit member modal state
   const [editingMember, setEditingMember] = useState<TeamMember | null>(null);
@@ -110,6 +111,7 @@ export function RosterManager({ teamId }: RosterManagerProps) {
       void queryClient.invalidateQueries({
         queryKey: teamRosterQueryKey(teamId),
       });
+      firstNameInputRef.current?.focus();
       toast.success("Medlem lagt til.");
     },
     onError: (err) => {
@@ -462,6 +464,7 @@ export function RosterManager({ teamId }: RosterManagerProps) {
             <div className="space-y-2">
               <Label htmlFor="first-name">Fornavn</Label>
               <Input
+                ref={firstNameInputRef}
                 id="first-name"
                 type="text"
                 value={form.firstName}

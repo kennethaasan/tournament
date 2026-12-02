@@ -1,7 +1,8 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { ChevronLeft, ChevronRight, Search, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   type EntryReview,
@@ -21,6 +22,8 @@ import {
   fetchEditionVenues,
   type Venue,
 } from "@/lib/api/venues-client";
+import { cn } from "@/lib/utils/cn";
+import { Button } from "@/ui/components/button";
 import {
   Dialog,
   DialogContent,
@@ -41,8 +44,17 @@ const EMPTY_ENTRIES: EntryReview[] = [];
 const EMPTY_MATCHES: Match[] = [];
 const EMPTY_VENUES: Venue[] = [];
 
+const STATUS_TABS: Array<{ value: MatchStatus | "all"; label: string }> = [
+  { value: "all", label: "Alle" },
+  { value: "in_progress", label: "Pågår" },
+  { value: "scheduled", label: "Planlagt" },
+  { value: "finalized", label: "Fullført" },
+  { value: "disputed", label: "Tvist" },
+];
+
 export function ResultsDashboard({ editionId }: { editionId: string }) {
   const queryClient = useQueryClient();
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const [filters, setFilters] = useState<ResultsFilters>({
     query: "",
     status: "all",
@@ -53,9 +65,41 @@ export function ResultsDashboard({ editionId }: { editionId: string }) {
     view: "comfortable",
   });
   const [editingMatchId, setEditingMatchId] = useState<string | null>(null);
+  const [updatingMatchId, setUpdatingMatchId] = useState<string | null>(null);
   const [collapsedGroupKeys, setCollapsedGroupKeys] = useState<Set<string>>(
     () => new Set(),
   );
+
+  // Support deep-linking directly into a specific match (?match=<id>)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const matchParam = new URLSearchParams(window.location.search).get("match");
+    if (matchParam) {
+      setEditingMatchId(matchParam);
+    }
+  }, []);
+
+  // Keyboard shortcut: press "/" outside inputs to jump straight to match search
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "/" || editingMatchId) return;
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      event.preventDefault();
+      searchInputRef.current?.focus();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [editingMatchId]);
 
   const matchesQuery = useQuery({
     queryKey: editionMatchesQueryKey(editionId),
@@ -175,6 +219,22 @@ export function ResultsDashboard({ editionId }: { editionId: string }) {
     [matches],
   );
 
+  const statusCounts = useMemo(() => {
+    const counts: Record<MatchStatus | "all", number> = {
+      all: sortedMatches.length,
+      scheduled: 0,
+      in_progress: 0,
+      finalized: 0,
+      disputed: 0,
+    };
+    for (const match of sortedMatches) {
+      if (match.status in counts) {
+        counts[match.status as MatchStatus] += 1;
+      }
+    }
+    return counts;
+  }, [sortedMatches]);
+
   const matchIndexes = useMemo(
     () => matches.map((match) => buildMatchIndex(match, entryMap, venueMap)),
     [entryMap, matches, venueMap],
@@ -238,9 +298,24 @@ export function ResultsDashboard({ editionId }: { editionId: string }) {
     () => groupMatches(filteredMatches),
     [filteredMatches],
   );
+
+  const navigationList =
+    filteredMatches.length > 0 ? filteredMatches : sortedMatches;
+  const activeMatchIndex = editingMatchId
+    ? navigationList.findIndex((match) => match.id === editingMatchId)
+    : -1;
   const activeMatch = editingMatchId
     ? (matches.find((match) => match.id === editingMatchId) ?? null)
     : null;
+  const previousMatch =
+    activeMatchIndex > 0
+      ? (navigationList[activeMatchIndex - 1] ?? null)
+      : null;
+  const nextMatch =
+    activeMatchIndex >= 0 && activeMatchIndex < navigationList.length - 1
+      ? (navigationList[activeMatchIndex + 1] ?? null)
+      : null;
+
   const activeMatchLabel = activeMatch
     ? (matchIndexById.get(activeMatch.id)?.matchLabel ??
       activeMatch.code ??
@@ -248,10 +323,19 @@ export function ResultsDashboard({ editionId }: { editionId: string }) {
       "Kamp")
     : "Kamp";
 
+  const hasActiveFilters =
+    filters.query.trim().length > 0 ||
+    filters.status !== "all" ||
+    filters.roundLabel !== "all" ||
+    filters.groupCode !== "all" ||
+    filters.venueId !== "all" ||
+    filters.teamId !== "all";
+
   async function handleSaveMatch(
     matchId: string,
     payload: components["schemas"]["UpdateMatchRequest"],
   ) {
+    setUpdatingMatchId(matchId);
     try {
       await updateMutation.mutateAsync({
         matchId,
@@ -260,6 +344,8 @@ export function ResultsDashboard({ editionId }: { editionId: string }) {
       return true;
     } catch {
       return false;
+    } finally {
+      setUpdatingMatchId(null);
     }
   }
 
@@ -271,87 +357,246 @@ export function ResultsDashboard({ editionId }: { editionId: string }) {
         match={match}
         labels={labels}
         view={filters.view}
+        isUpdating={updatingMatchId === match.id && updateMutation.isPending}
         onEdit={() => setEditingMatchId(match.id)}
+        onQuickUpdate={(payload) => handleSaveMatch(match.id, payload)}
       />
     );
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <EditionHeader
         editionId={editionId}
         pageTitle="Kamp-administrasjon"
-        pageDescription="Oppdater status, poeng og kampdetaljer. Endringer oppdaterer scoreboardet fortløpende."
+        pageDescription="Start kamper, registrer mål direkte i listen, eller åpne en kamp for målscorere og kort. Endringer oppdaterer scoreboardet umiddelbart."
       />
 
       {isLoading ? (
-        <div className="rounded-lg border border-border bg-card/60 px-4 py-3 text-sm text-muted-foreground">
+        <div className="rounded-xl border border-border bg-card px-4 py-4 text-sm text-muted-foreground">
           Laster kamper …
         </div>
       ) : loadError ? (
         <div
           role="alert"
-          className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+          className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
         >
           {loadError}
         </div>
       ) : sortedMatches.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-border bg-card/60 px-4 py-6 text-sm text-muted-foreground">
+        <div className="rounded-xl border border-dashed border-border bg-card px-4 py-8 text-center text-sm text-muted-foreground">
           Ingen kamper registrert ennå.
         </div>
       ) : (
         <>
-          <section className="rounded-xl border border-border bg-card p-4">
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7">
-              <div className="col-span-2 space-y-1.5 md:col-span-3 lg:col-span-2 xl:col-span-2">
+          <section className="space-y-4 rounded-xl border border-border bg-card p-4">
+            {/* 1-click Matchday Status Tabs */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div
+                role="tablist"
+                aria-label="Filtrer kamper etter status"
+                className="flex flex-wrap items-center gap-1.5"
+              >
+                {STATUS_TABS.map((tab) => {
+                  const count = statusCounts[tab.value];
+                  if (tab.value === "disputed" && count === 0) {
+                    return null;
+                  }
+                  const isActive = filters.status === tab.value;
+                  const isLiveTab = tab.value === "in_progress" && count > 0;
+                  return (
+                    <button
+                      key={tab.value}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      onClick={() =>
+                        setFilters((current) => ({
+                          ...current,
+                          status: tab.value,
+                        }))
+                      }
+                      className={cn(
+                        "inline-flex min-h-9 items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors duration-150 tabular-nums",
+                        isActive
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-border bg-background text-foreground hover:bg-muted",
+                      )}
+                    >
+                      {isLiveTab ? (
+                        <span
+                          className={cn(
+                            "h-2 w-2 rounded-full",
+                            isActive ? "bg-white" : "bg-red-500",
+                          )}
+                          aria-hidden="true"
+                        />
+                      ) : null}
+                      <span>{tab.label}</span>
+                      <span
+                        className={cn(
+                          "rounded-full px-1.5 py-0.5 text-[11px] leading-none",
+                          isActive
+                            ? "bg-white/20 text-primary-foreground"
+                            : "bg-muted text-muted-foreground",
+                        )}
+                      >
+                        {count}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <div className="inline-flex rounded-lg border border-border bg-background p-0.5">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setFilters((current) => ({
+                        ...current,
+                        view: "compact",
+                      }))
+                    }
+                    className={cn(
+                      "rounded-md px-2.5 py-1 text-xs font-semibold transition-colors",
+                      filters.view === "compact"
+                        ? "bg-accent text-accent-foreground"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    Kompakt
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setFilters((current) => ({
+                        ...current,
+                        view: "comfortable",
+                      }))
+                    }
+                    className={cn(
+                      "rounded-md px-2.5 py-1 text-xs font-semibold transition-colors",
+                      filters.view === "comfortable"
+                        ? "bg-accent text-accent-foreground"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    Komfort
+                  </button>
+                </div>
+                {hasActiveFilters ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() =>
+                      setFilters((current) => ({
+                        ...current,
+                        query: "",
+                        status: "all",
+                        roundLabel: "all",
+                        groupCode: "all",
+                        venueId: "all",
+                        teamId: "all",
+                      }))
+                    }
+                  >
+                    Nullstill
+                  </Button>
+                ) : null}
+              </div>
+            </div>
+
+            {/* 1-click Venue / Pitch pills when multiple arenas exist */}
+            {venues.length >= 2 && venues.length <= 8 ? (
+              <div className="flex flex-wrap items-center gap-1.5 border-t border-border pt-3">
+                <span className="mr-1 text-xs font-medium text-muted-foreground">
+                  Bane:
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setFilters((current) => ({ ...current, venueId: "all" }))
+                  }
+                  className={cn(
+                    "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+                    filters.venueId === "all"
+                      ? "border-primary bg-accent text-accent-foreground"
+                      : "border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground",
+                  )}
+                >
+                  Alle baner
+                </button>
+                {venues.map((venue) => (
+                  <button
+                    key={venue.id}
+                    type="button"
+                    onClick={() =>
+                      setFilters((current) => ({
+                        ...current,
+                        venueId: venue.id,
+                      }))
+                    }
+                    className={cn(
+                      "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+                      filters.venueId === venue.id
+                        ? "border-primary bg-accent text-accent-foreground"
+                        : "border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground",
+                    )}
+                  >
+                    {venue.name}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+
+            {/* Search + detailed filters */}
+            <div className="grid grid-cols-2 gap-3 border-t border-border pt-3 md:grid-cols-4 lg:grid-cols-6">
+              <div className="col-span-2 space-y-1.5 lg:col-span-2">
                 <label
                   htmlFor="match-search"
-                  className="text-sm font-medium text-foreground"
+                  className="text-xs font-medium text-muted-foreground"
                 >
-                  Søk
+                  Søk (trykk / for hurtigsøk)
                 </label>
-                <input
-                  id="match-search"
-                  value={filters.query}
-                  onChange={(event) =>
-                    setFilters((current) => ({
-                      ...current,
-                      query: event.target.value,
-                    }))
-                  }
-                  placeholder="Lag, kode, runde..."
-                  className="min-h-10 w-full rounded-lg border border-input bg-card px-3 py-2 text-sm text-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
-                />
+                <div className="relative">
+                  <Search
+                    className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                  <input
+                    ref={searchInputRef}
+                    id="match-search"
+                    value={filters.query}
+                    onChange={(event) =>
+                      setFilters((current) => ({
+                        ...current,
+                        query: event.target.value,
+                      }))
+                    }
+                    placeholder="Lag, kode, runde..."
+                    className="min-h-10 w-full rounded-lg border border-input bg-card pl-9 pr-8 py-2 text-sm text-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
+                  />
+                  {filters.query ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setFilters((current) => ({ ...current, query: "" }))
+                      }
+                      aria-label="Tøm søk"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-muted-foreground hover:text-foreground"
+                    >
+                      <X className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  ) : null}
+                </div>
               </div>
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="match-status"
-                  className="text-sm font-medium text-foreground"
-                >
-                  Status
-                </label>
-                <select
-                  id="match-status"
-                  value={filters.status}
-                  onChange={(event) =>
-                    setFilters((current) => ({
-                      ...current,
-                      status: event.target.value as MatchStatus | "all",
-                    }))
-                  }
-                  className="min-h-10 w-full rounded-lg border border-input bg-card px-2.5 py-2 text-sm text-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30 sm:px-3"
-                >
-                  <option value="all">Alle</option>
-                  <option value="scheduled">Planlagt</option>
-                  <option value="in_progress">Pågår</option>
-                  <option value="finalized">Fullført</option>
-                  <option value="disputed">Tvist</option>
-                </select>
-              </div>
+
               <div className="space-y-1.5">
                 <label
                   htmlFor="match-round"
-                  className="text-sm font-medium text-foreground"
+                  className="text-xs font-medium text-muted-foreground"
                 >
                   Runde
                 </label>
@@ -374,10 +619,11 @@ export function ResultsDashboard({ editionId }: { editionId: string }) {
                   ))}
                 </select>
               </div>
+
               <div className="space-y-1.5">
                 <label
                   htmlFor="match-group"
-                  className="text-sm font-medium text-foreground"
+                  className="text-xs font-medium text-muted-foreground"
                 >
                   Gruppe
                 </label>
@@ -400,10 +646,11 @@ export function ResultsDashboard({ editionId }: { editionId: string }) {
                   ))}
                 </select>
               </div>
+
               <div className="space-y-1.5">
                 <label
                   htmlFor="match-venue"
-                  className="text-sm font-medium text-foreground"
+                  className="text-xs font-medium text-muted-foreground"
                 >
                   Arena
                 </label>
@@ -426,10 +673,11 @@ export function ResultsDashboard({ editionId }: { editionId: string }) {
                   ))}
                 </select>
               </div>
+
               <div className="space-y-1.5">
                 <label
                   htmlFor="match-team"
-                  className="text-sm font-medium text-foreground"
+                  className="text-xs font-medium text-muted-foreground"
                 >
                   Lag
                 </label>
@@ -453,79 +701,21 @@ export function ResultsDashboard({ editionId }: { editionId: string }) {
                 </select>
               </div>
             </div>
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setFilters((current) => ({
-                      ...current,
-                      view: "compact",
-                    }))
-                  }
-                  className={`rounded-md border px-2.5 py-1.5 text-xs font-semibold transition sm:px-3 sm:py-2 ${
-                    filters.view === "compact"
-                      ? "border-primary bg-primary/10 text-primary"
-                      : "border-border/70 text-foreground hover:bg-primary/5"
-                  }`}
-                >
-                  Kompakt
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setFilters((current) => ({
-                      ...current,
-                      view: "comfortable",
-                    }))
-                  }
-                  className={`rounded-md border px-2.5 py-1.5 text-xs font-semibold transition sm:px-3 sm:py-2 ${
-                    filters.view === "comfortable"
-                      ? "border-primary bg-primary/10 text-primary"
-                      : "border-border/70 text-foreground hover:bg-primary/5"
-                  }`}
-                >
-                  Komfort
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setFilters((current) => ({
-                      ...current,
-                      query: "",
-                      status: "all",
-                      roundLabel: "all",
-                      groupCode: "all",
-                      venueId: "all",
-                      teamId: "all",
-                    }))
-                  }
-                  className="rounded-md border border-border/70 px-2.5 py-1.5 text-xs font-semibold text-foreground transition hover:bg-primary/5 sm:px-3 sm:py-2"
-                >
-                  Nullstill
-                </button>
-              </div>
-              <div className="text-xs text-muted-foreground">
-                {filteredMatches.length} av {sortedMatches.length} kamper
-              </div>
-            </div>
-          </section>
 
-          {filteredMatches.length === 0 ? (
-            <div className="rounded-lg border border-dashed border-border bg-card/60 px-4 py-6 text-sm text-muted-foreground">
-              Ingen kamper matcher filteret.
-            </div>
-          ) : (
-            <div className="space-y-4">
+            <div className="flex items-center justify-between text-xs text-muted-foreground tabular-nums">
+              <span>
+                Viser {filteredMatches.length} av {sortedMatches.length} kamper
+              </span>
               {groupedMatches.length > 1 ? (
-                <div className="flex flex-wrap items-center justify-end gap-2">
+                <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setCollapsedGroupKeys(new Set())}
-                    className="rounded-md border border-border/70 px-3 py-1.5 text-xs font-semibold text-foreground transition hover:border-border hover:bg-primary/5"
+                    className="font-medium text-primary hover:underline"
                   >
-                    Åpne alle grupper
+                    Åpne alle
                   </button>
+                  <span aria-hidden="true">·</span>
                   <button
                     type="button"
                     onClick={() =>
@@ -533,36 +723,43 @@ export function ResultsDashboard({ editionId }: { editionId: string }) {
                         new Set(groupedMatches.map((group) => group.key)),
                       )
                     }
-                    className="rounded-md border border-border/70 px-3 py-1.5 text-xs font-semibold text-foreground transition hover:border-border hover:bg-primary/5"
+                    className="font-medium text-primary hover:underline"
                   >
-                    Skjul alle grupper
+                    Skjul alle
                   </button>
                 </div>
               ) : null}
+            </div>
+          </section>
 
+          {filteredMatches.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-border bg-card px-4 py-8 text-center text-sm text-muted-foreground">
+              Ingen kamper matcher filteret.
+            </div>
+          ) : (
+            <div className="space-y-4">
               {groupedMatches.map((group) => {
                 const isCollapsed = collapsedGroupKeys.has(group.key);
                 return (
                   <section
                     key={group.key}
-                    className="rounded-2xl border border-border/60 bg-card/40 p-4 shadow-sm"
+                    className="rounded-2xl border border-border bg-card p-4"
                   >
                     <header className="flex flex-wrap items-center justify-between gap-3">
                       <div>
-                        <h3 className="text-sm font-semibold text-foreground">
+                        <h3 className="font-display text-sm font-semibold text-foreground">
                           {group.title}
                         </h3>
-                        {group.subtitle ? (
-                          <p className="text-xs text-muted-foreground">
-                            {group.subtitle}
-                          </p>
-                        ) : null}
-                        <p className="text-xs text-muted-foreground">
-                          {group.matches.length} kamper
+                        <p className="text-xs text-muted-foreground tabular-nums">
+                          {group.subtitle ? `${group.subtitle} · ` : ""}
+                          {group.matches.length}{" "}
+                          {group.matches.length === 1 ? "kamp" : "kamper"}
                         </p>
                       </div>
-                      <button
+                      <Button
                         type="button"
+                        size="sm"
+                        variant="outline"
                         onClick={() =>
                           setCollapsedGroupKeys((current) => {
                             const next = new Set(current);
@@ -574,14 +771,13 @@ export function ResultsDashboard({ editionId }: { editionId: string }) {
                             return next;
                           })
                         }
-                        className="rounded-md border border-border/70 px-3 py-1.5 text-xs font-semibold text-foreground transition hover:border-border hover:bg-primary/5"
                       >
                         {isCollapsed ? "Vis" : "Skjul"}
-                      </button>
+                      </Button>
                     </header>
 
                     {isCollapsed ? null : (
-                      <div className="mt-4 space-y-3">
+                      <div className="mt-3 space-y-2.5">
                         {group.matches.map((match) => renderMatchBlock(match))}
                       </div>
                     )}
@@ -603,7 +799,43 @@ export function ResultsDashboard({ editionId }: { editionId: string }) {
       >
         <DialogContent size="3xl">
           <DialogHeader>
-            <DialogTitle>Rediger {activeMatchLabel}</DialogTitle>
+            <div className="flex flex-wrap items-center justify-between gap-3 pr-8">
+              <div>
+                <DialogTitle>Rediger {activeMatchLabel}</DialogTitle>
+                {activeMatchIndex >= 0 ? (
+                  <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
+                    Kamp {activeMatchIndex + 1} av {navigationList.length}
+                  </p>
+                ) : null}
+              </div>
+
+              {navigationList.length > 1 ? (
+                <div className="flex items-center gap-1.5">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={!previousMatch || updateMutation.isPending}
+                    onClick={() =>
+                      previousMatch && setEditingMatchId(previousMatch.id)
+                    }
+                  >
+                    <ChevronLeft className="mr-1 h-4 w-4" aria-hidden="true" />
+                    Forrige
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={!nextMatch || updateMutation.isPending}
+                    onClick={() => nextMatch && setEditingMatchId(nextMatch.id)}
+                  >
+                    Neste
+                    <ChevronRight className="ml-1 h-4 w-4" aria-hidden="true" />
+                  </Button>
+                </div>
+              ) : null}
+            </div>
           </DialogHeader>
           {activeMatch ? (
             <MatchEditorCard
@@ -613,7 +845,19 @@ export function ResultsDashboard({ editionId }: { editionId: string }) {
               venues={venues}
               isSaving={updateMutation.isPending}
               isDeleting={deleteMutation.isPending}
+              hasNextMatch={Boolean(nextMatch)}
               onSave={(payload) => handleSaveMatch(activeMatch.id, payload)}
+              onSaveAndNext={
+                nextMatch
+                  ? async (payload) => {
+                      const ok = await handleSaveMatch(activeMatch.id, payload);
+                      if (ok) {
+                        setEditingMatchId(nextMatch.id);
+                      }
+                      return ok;
+                    }
+                  : undefined
+              }
               onDelete={async () => {
                 try {
                   await deleteMutation.mutateAsync(activeMatch.id);

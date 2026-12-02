@@ -39,6 +39,20 @@ const MODULE_OPTIONS: Array<{ id: ScoreboardModule; label: string }> = [
   { id: "top_scorers", label: "Toppscorere" },
 ];
 
+const HIGHLIGHT_PRESETS = [
+  "Finalen starter om 5 minutter!",
+  "Kiosken er åpen i hallen",
+  "Premieutdeling rett etter finalen",
+  "Lagledermøte ved sekretariatet",
+];
+
+const HIGHLIGHT_DURATION_PRESETS: Array<{ seconds: string; label: string }> = [
+  { seconds: "30", label: "30 sek" },
+  { seconds: "60", label: "1 min" },
+  { seconds: "120", label: "2 min" },
+  { seconds: "300", label: "5 min" },
+];
+
 export function ScoreboardControl({ editionId }: ScoreboardControlProps) {
   const queryClient = useQueryClient();
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -457,6 +471,24 @@ export function ScoreboardControl({ editionId }: ScoreboardControlProps) {
 
             <form onSubmit={handleHighlightSubmit} className="space-y-6">
               <div className="space-y-2">
+                <p className="text-xs font-medium text-muted-foreground">
+                  Hurtigmaler for turneringsdagen
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {HIGHLIGHT_PRESETS.map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setHighlightMessage(preset)}
+                      className="rounded-full border border-border bg-background px-3 py-1 text-xs font-medium text-foreground transition-colors hover:border-primary/50 hover:bg-muted"
+                    >
+                      {preset}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-2">
                 <label
                   htmlFor="highlight-message"
                   className="text-sm font-medium text-foreground"
@@ -473,8 +505,9 @@ export function ScoreboardControl({ editionId }: ScoreboardControlProps) {
                   required
                   className="w-full rounded-lg border border-input bg-card px-3 py-2 text-sm shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
                 />
-                <p className="text-xs text-muted-foreground">
-                  Maks 160 tegn. Vises umiddelbart på scoreboarden.
+                <p className="text-xs text-muted-foreground tabular-nums">
+                  {highlightMessage.length}/160 tegn. Vises umiddelbart på
+                  scoreboardet.
                 </p>
               </div>
 
@@ -486,6 +519,22 @@ export function ScoreboardControl({ editionId }: ScoreboardControlProps) {
                   >
                     Varighet (sekunder)
                   </label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {HIGHLIGHT_DURATION_PRESETS.map((preset) => (
+                      <button
+                        key={preset.seconds}
+                        type="button"
+                        onClick={() => setHighlightDuration(preset.seconds)}
+                        className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
+                          highlightDuration === preset.seconds
+                            ? "border-primary bg-primary text-primary-foreground"
+                            : "border-border bg-background text-foreground hover:bg-muted"
+                        }`}
+                      >
+                        {preset.label}
+                      </button>
+                    ))}
+                  </div>
                   <input
                     id="highlight-duration"
                     type="number"
@@ -496,7 +545,7 @@ export function ScoreboardControl({ editionId }: ScoreboardControlProps) {
                       setHighlightDuration(event.target.value)
                     }
                     required
-                    className="w-full rounded-lg border border-input bg-card px-3 py-2 text-sm shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+                    className="w-full rounded-lg border border-input bg-card px-3 py-2 text-sm shadow-sm tabular-nums focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
                   />
                   <p className="text-xs text-muted-foreground">
                     Standard er 30 sekunder. Maks 10 minutter.

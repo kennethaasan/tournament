@@ -1,5 +1,14 @@
+"use client";
+
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowRight,
+  Check,
+  ChevronDown,
+  Minus,
+  Plus,
+} from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { EntryReview } from "@/lib/api/entries-client";
 import type { components } from "@/lib/api/generated/openapi";
@@ -16,6 +25,7 @@ import {
   teamRosterQueryKey,
 } from "@/lib/api/teams-client";
 import type { Venue } from "@/lib/api/venues-client";
+import { cn } from "@/lib/utils/cn";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -26,6 +36,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/ui/components/alert-dialog";
+import { Badge } from "@/ui/components/badge";
 import { Button } from "@/ui/components/button";
 import {
   buildRosterOptions,
@@ -57,7 +68,11 @@ type MatchEditorCardProps = {
   venues: Venue[];
   isSaving: boolean;
   isDeleting: boolean;
+  hasNextMatch?: boolean;
   onSave: (
+    payload: components["schemas"]["UpdateMatchRequest"],
+  ) => Promise<boolean>;
+  onSaveAndNext?: (
     payload: components["schemas"]["UpdateMatchRequest"],
   ) => Promise<boolean>;
   onDelete: () => Promise<boolean>;
@@ -66,6 +81,19 @@ type MatchEditorCardProps = {
 
 const EMPTY_SQUAD_MEMBERS: components["schemas"]["SquadMember"][] = [];
 
+const STATUS_OPTIONS: Array<{ value: MatchStatus; label: string }> = [
+  { value: "scheduled", label: "Planlagt" },
+  { value: "in_progress", label: "Pågår" },
+  { value: "finalized", label: "Fullført" },
+  { value: "disputed", label: "Tvist" },
+];
+
+const KICKOFF_FORMATTER = new Intl.DateTimeFormat("nb-NO", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "Europe/Oslo",
+});
+
 export function MatchEditorCard({
   match,
   entries,
@@ -73,7 +101,9 @@ export function MatchEditorCard({
   venues,
   isSaving,
   isDeleting,
+  hasNextMatch = false,
   onSave,
+  onSaveAndNext,
   onDelete,
   onClose,
 }: MatchEditorCardProps) {
@@ -106,7 +136,7 @@ export function MatchEditorCard({
     null,
   );
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [eventsOpen, _setEventsOpen] = useState(true);
+  const [eventsOpen] = useState(true);
   const [eventRows, setEventRows] = useState<MatchEventDraft[]>([]);
   const [eventsDirty, setEventsDirty] = useState(false);
   const [eventsError, setEventsError] = useState<string | null>(null);
@@ -345,15 +375,38 @@ export function MatchEditorCard({
     }
   }, [idBase, pendingEventFocusId]);
 
-  function handleScoreChange(side: "home" | "away", value: string) {
-    const nextScore = parseScore(value);
-    const nextHomeScore = side === "home" ? nextScore : homeScore;
-    const nextAwayScore = side === "away" ? nextScore : awayScore;
+  const loggedGoals = useMemo(() => {
+    let home = 0;
+    let away = 0;
+    for (const row of eventRows) {
+      if (row.eventType === "goal" || row.eventType === "own_goal") {
+        if (row.teamSide === "home") {
+          home += 1;
+        } else {
+          away += 1;
+        }
+      }
+    }
+    return { home, away };
+  }, [eventRows]);
+
+  const hasOptionalScores =
+    optionalScoreInputs.homeExtraTime.trim().length > 0 ||
+    optionalScoreInputs.awayExtraTime.trim().length > 0 ||
+    optionalScoreInputs.homePenalties.trim().length > 0 ||
+    optionalScoreInputs.awayPenalties.trim().length > 0;
+
+  const missingTeams = !homeEntryId || !awayEntryId;
+
+  function applyScoreChange(side: "home" | "away", nextScore: number) {
+    const safeScore = Math.max(0, nextScore);
+    const nextHomeScore = side === "home" ? safeScore : homeScore;
+    const nextAwayScore = side === "away" ? safeScore : awayScore;
 
     if (side === "home") {
-      setHomeScore(nextScore);
+      setHomeScore(safeScore);
     } else {
-      setAwayScore(nextScore);
+      setAwayScore(safeScore);
     }
 
     if (hasAnyScoreValues(nextHomeScore, nextAwayScore, optionalScoreInputs)) {
@@ -366,6 +419,10 @@ export function MatchEditorCard({
     } else {
       setStatusNotice(null);
     }
+  }
+
+  function handleScoreChange(side: "home" | "away", value: string) {
+    applyScoreChange(side, parseScore(value));
   }
 
   function handleOptionalScoreChange(
@@ -504,72 +561,22 @@ export function MatchEditorCard({
 
   function addGoalRow(side: MatchEventSide) {
     const draft = createEventDraft({ teamSide: side, eventType: "goal" });
+    const nextLoggedCount =
+      (side === "home" ? loggedGoals.home : loggedGoals.away) + 1;
     setEventRows((prev) => [...prev, draft]);
     setEventsDirty(true);
     setPendingEventFocusId(draft.id);
+
+    // Keep scoreboard in sync when adding goals past the current tally
+    const currentSideScore = side === "home" ? homeScore : awayScore;
+    if (nextLoggedCount > currentSideScore) {
+      applyScoreChange(side, nextLoggedCount);
+    }
   }
 
   function removeEventRow(id: string) {
     setEventRows((prev) => prev.filter((row) => row.id !== id));
     setEventsDirty(true);
-  }
-
-  async function handleSaveMatch() {
-    setMatchError(null);
-    const hasHomeEntry = homeEntryId.trim().length > 0;
-    const hasAwayEntry = awayEntryId.trim().length > 0;
-    const teamsChanged =
-      homeEntryId !== (match.home_entry_id ?? "") ||
-      awayEntryId !== (match.away_entry_id ?? "");
-    if (teamsChanged) {
-      if (
-        !hasHomeEntry &&
-        !hasAwayEntry &&
-        !homePlaceholder.trim() &&
-        !awayPlaceholder.trim()
-      ) {
-        setMatchError(
-          "Legg inn minst ett lag eller visningsnavn før du lagrer.",
-        );
-        return;
-      }
-      if (hasHomeEntry && hasAwayEntry && homeEntryId === awayEntryId) {
-        setMatchError("Hjemmelag og bortelag kan ikke være det samme.");
-        return;
-      }
-    }
-
-    const optionalScores = resolveOptionalScoresForPayload();
-    if (!optionalScores) {
-      return;
-    }
-
-    const shouldSaveEvents = eventsDirty;
-    let resolvedEvents: MatchEventInput[] | null = null;
-
-    try {
-      if (shouldSaveEvents) {
-        setEventsSaving(true);
-        resolvedEvents = await resolveEventInputs();
-        if (!resolvedEvents) {
-          return;
-        }
-      }
-
-      const payload = buildMatchPayload(optionalScores);
-      if (resolvedEvents) {
-        payload.events = resolvedEvents;
-      }
-
-      const didSave = await onSave(payload);
-      if (didSave && resolvedEvents) {
-        setEventsDirty(false);
-      }
-    } finally {
-      if (shouldSaveEvents) {
-        setEventsSaving(false);
-      }
-    }
   }
 
   async function resolveEventInputs(): Promise<MatchEventInput[] | null> {
@@ -656,6 +663,88 @@ export function MatchEditorCard({
     }
   }
 
+  async function saveWithHandler(
+    handler: (
+      payload: components["schemas"]["UpdateMatchRequest"],
+    ) => Promise<boolean>,
+  ) {
+    setMatchError(null);
+    const hasHomeEntry = homeEntryId.trim().length > 0;
+    const hasAwayEntry = awayEntryId.trim().length > 0;
+    const teamsChanged =
+      homeEntryId !== (match.home_entry_id ?? "") ||
+      awayEntryId !== (match.away_entry_id ?? "");
+    if (teamsChanged) {
+      if (
+        !hasHomeEntry &&
+        !hasAwayEntry &&
+        !homePlaceholder.trim() &&
+        !awayPlaceholder.trim()
+      ) {
+        setMatchError(
+          "Legg inn minst ett lag eller visningsnavn før du lagrer.",
+        );
+        return;
+      }
+      if (hasHomeEntry && hasAwayEntry && homeEntryId === awayEntryId) {
+        setMatchError("Hjemmelag og bortelag kan ikke være det samme.");
+        return;
+      }
+    }
+
+    const optionalScores = resolveOptionalScoresForPayload();
+    if (!optionalScores) {
+      return;
+    }
+
+    const shouldSaveEvents = eventsDirty;
+    let resolvedEvents: MatchEventInput[] | null = null;
+
+    try {
+      if (shouldSaveEvents) {
+        setEventsSaving(true);
+        resolvedEvents = await resolveEventInputs();
+        if (!resolvedEvents) {
+          return;
+        }
+      }
+
+      const payload = buildMatchPayload(optionalScores);
+      if (resolvedEvents) {
+        payload.events = resolvedEvents;
+      }
+
+      const didSave = await handler(payload);
+      if (didSave && resolvedEvents) {
+        setEventsDirty(false);
+      }
+    } finally {
+      if (shouldSaveEvents) {
+        setEventsSaving(false);
+      }
+    }
+  }
+
+  async function handleSaveMatch() {
+    await saveWithHandler(onSave);
+  }
+
+  const saveMatchRef = useRef(handleSaveMatch);
+  saveMatchRef.current = handleSaveMatch;
+
+  // Keyboard shortcut: Cmd/Ctrl + Enter saves match & events immediately
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
+        if (isSaving || isDeleting || eventsSaving) return;
+        event.preventDefault();
+        void saveMatchRef.current();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [eventsSaving, isDeleting, isSaving]);
+
   async function handleSaveEvents() {
     const optionalScores = resolveOptionalScoresForPayload();
     if (!optionalScores) {
@@ -695,405 +784,526 @@ export function MatchEditorCard({
     }
   }
 
+  const kickoffText =
+    match.kickoff_at && Number.isFinite(new Date(match.kickoff_at).getTime())
+      ? KICKOFF_FORMATTER.format(new Date(match.kickoff_at))
+      : "Tidspunkt ikke satt";
+
+  const goalsMatchScore =
+    loggedGoals.home === homeScore && loggedGoals.away === awayScore;
+
   return (
     <article className="max-h-full space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-primary">
-            {matchLabel}
-          </p>
-          <h2 className="text-lg font-semibold text-foreground">
+      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
+        <div className="space-y-0.5">
+          <p className="text-xs font-semibold text-primary">{matchLabel}</p>
+          <h2 className="font-display text-lg font-bold text-foreground">
             {homeLabel} – {awayLabel}
           </h2>
-          <p className="text-xs text-muted-foreground">
-            {match.kickoff_at
-              ? new Date(match.kickoff_at).toLocaleString("no-NB")
-              : "Tidspunkt ikke satt"}
+          <p className="text-xs text-muted-foreground tabular-nums">
+            {kickoffText}
+            {match.venue_name ? ` · ${match.venue_name}` : ""}
           </p>
         </div>
-        <span className="rounded-full border border-border px-3 py-1 text-xs font-semibold text-foreground">
-          {statusLabel(status)}
-        </span>
+        <div className="flex items-center gap-2">
+          {eventsDirty ? (
+            <Badge variant="warning">Ulagrede hendelser</Badge>
+          ) : null}
+          <Badge
+            variant={
+              status === "in_progress"
+                ? "destructive"
+                : status === "finalized"
+                  ? "success"
+                  : status === "disputed"
+                    ? "warning"
+                    : "outline"
+            }
+          >
+            {statusLabel(status)}
+          </Badge>
+        </div>
       </header>
 
       {matchError ? (
         <div
           role="alert"
-          className="rounded-md border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+          className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
         >
           {matchError}
         </div>
       ) : null}
 
-      <div className="grid gap-8 lg:grid-cols-2 lg:items-start">
-        <div className="space-y-6">
-          <div className="grid gap-4 md:grid-cols-3">
-            <div className="space-y-2">
-              <label
-                htmlFor={`${idBase}-home-entry`}
-                className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
-              >
-                Hjemmelag
-              </label>
-              <select
-                id={`${idBase}-home-entry`}
-                value={homeEntryId}
-                onChange={(event) => {
-                  const nextValue = event.target.value;
-                  setHomeEntryId(nextValue);
-                  if (nextValue) {
-                    setHomePlaceholder("");
-                    setHomePlaceholderTouched(false);
-                  }
-                }}
-                className="w-full rounded border border-border bg-background px-3 py-2 text-sm shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
-              >
-                <option value="">Velg lag</option>
-                {entries.map((entry) => (
-                  <option key={entry.entry.id} value={entry.entry.id}>
-                    {entry.team.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="space-y-2">
-              <label
-                htmlFor={`${idBase}-away-entry`}
-                className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
-              >
-                Bortelag
-              </label>
-              <select
-                id={`${idBase}-away-entry`}
-                value={awayEntryId}
-                onChange={(event) => {
-                  const nextValue = event.target.value;
-                  setAwayEntryId(nextValue);
-                  if (nextValue) {
-                    setAwayPlaceholder("");
-                    setAwayPlaceholderTouched(false);
-                  }
-                }}
-                className="w-full rounded border border-border bg-background px-3 py-2 text-sm shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
-              >
-                <option value="">Velg lag</option>
-                {entries.map((entry) => (
-                  <option key={entry.entry.id} value={entry.entry.id}>
-                    {entry.team.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="space-y-2">
-              <label
-                htmlFor={`${idBase}-code`}
-                className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
-              >
-                Kampkode
-              </label>
-              <input
-                id={`${idBase}-code`}
-                value={code}
-                onChange={(event) => setCode(event.target.value)}
-                placeholder="Valgfritt"
-                className="w-full rounded border border-border px-3 py-2 text-sm shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
-              />
-            </div>
-          </div>
-
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="space-y-2">
-              <label
-                htmlFor={`${idBase}-home-placeholder`}
-                className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
-              >
-                Hjemmelag visningsnavn
-              </label>
-              <input
-                id={`${idBase}-home-placeholder`}
-                value={homePlaceholder}
-                onChange={(event) => {
-                  setHomePlaceholder(event.target.value);
-                  setHomePlaceholderTouched(true);
-                }}
-                placeholder="Vises når lag ikke er satt"
-                disabled={Boolean(homeEntryId)}
-                className="w-full rounded border border-border px-3 py-2 text-sm shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-70"
-              />
-            </div>
-            <div className="space-y-2">
-              <label
-                htmlFor={`${idBase}-away-placeholder`}
-                className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
-              >
-                Bortelag visningsnavn
-              </label>
-              <input
-                id={`${idBase}-away-placeholder`}
-                value={awayPlaceholder}
-                onChange={(event) => {
-                  setAwayPlaceholder(event.target.value);
-                  setAwayPlaceholderTouched(true);
-                }}
-                placeholder="Vises når lag ikke er satt"
-                disabled={Boolean(awayEntryId)}
-                className="w-full rounded border border-border px-3 py-2 text-sm shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-70"
-              />
-            </div>
-          </div>
-
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_200px]">
-            <div className="space-y-3">
-              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                Resultat
-              </p>
-              <div className="grid gap-2 sm:grid-cols-2">
-                <div className="grid items-center gap-3 rounded-xl border border-border/60 bg-card/60 px-4 py-3 md:grid-cols-[minmax(0,1fr)_64px]">
-                  <div>
-                    <p className="text-[0.65rem] font-semibold uppercase tracking-wide text-muted-foreground">
-                      Hjemme
-                    </p>
-                    <p className="truncate text-sm font-semibold text-foreground">
-                      {homeLabel}
-                    </p>
-                  </div>
+      <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
+        {/* LEFT COLUMN: Matchday Result & Status first, secondary details collapsible */}
+        <div className="space-y-5">
+          {/* Scoreboard with tactile steppers */}
+          <div className="space-y-3">
+            <h3 className="font-display text-sm font-semibold text-foreground">
+              Resultat
+            </h3>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-2 rounded-xl border border-border bg-muted/30 p-3.5">
+                <div>
+                  <p className="text-xs font-medium text-muted-foreground">
+                    Hjemmelag
+                  </p>
+                  <p className="truncate text-sm font-semibold text-foreground">
+                    {homeLabel}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="h-10 w-10 shrink-0 px-0"
+                    disabled={homeScore <= 0}
+                    onClick={() => applyScoreChange("home", homeScore - 1)}
+                    aria-label={`Reduser mål for ${homeLabel}`}
+                  >
+                    <Minus className="h-4 w-4" aria-hidden="true" />
+                  </Button>
                   <input
+                    aria-label={`Mål ${homeLabel}`}
                     type="number"
                     min="0"
                     value={homeScore}
                     onChange={(event) =>
                       handleScoreChange("home", event.target.value)
                     }
-                    className="w-full rounded border border-border px-2 py-1 text-center text-lg font-bold shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 sm:px-3 sm:py-2"
+                    className="h-10 min-w-0 flex-1 rounded-lg border border-input bg-card px-2 text-center font-display text-xl font-bold tabular-nums focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
                   />
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="h-10 w-10 shrink-0 px-0"
+                    onClick={() => applyScoreChange("home", homeScore + 1)}
+                    aria-label={`Øk mål for ${homeLabel}`}
+                  >
+                    <Plus className="h-4 w-4" aria-hidden="true" />
+                  </Button>
                 </div>
-                <div className="grid items-center gap-3 rounded-xl border border-border/60 bg-card/60 px-4 py-3 md:grid-cols-[minmax(0,1fr)_64px]">
-                  <div>
-                    <p className="text-[0.65rem] font-semibold uppercase tracking-wide text-muted-foreground">
-                      Borte
-                    </p>
-                    <p className="truncate text-sm font-semibold text-foreground">
-                      {awayLabel}
-                    </p>
-                  </div>
+              </div>
+
+              <div className="space-y-2 rounded-xl border border-border bg-muted/30 p-3.5">
+                <div>
+                  <p className="text-xs font-medium text-muted-foreground">
+                    Bortelag
+                  </p>
+                  <p className="truncate text-sm font-semibold text-foreground">
+                    {awayLabel}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="h-10 w-10 shrink-0 px-0"
+                    disabled={awayScore <= 0}
+                    onClick={() => applyScoreChange("away", awayScore - 1)}
+                    aria-label={`Reduser mål for ${awayLabel}`}
+                  >
+                    <Minus className="h-4 w-4" aria-hidden="true" />
+                  </Button>
                   <input
+                    aria-label={`Mål ${awayLabel}`}
                     type="number"
                     min="0"
                     value={awayScore}
                     onChange={(event) =>
                       handleScoreChange("away", event.target.value)
                     }
-                    className="w-full rounded border border-border px-2 py-1 text-center text-lg font-bold shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 sm:px-3 sm:py-2"
+                    className="h-10 min-w-0 flex-1 rounded-lg border border-input bg-card px-2 text-center font-display text-xl font-bold tabular-nums focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
                   />
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="h-10 w-10 shrink-0 px-0"
+                    onClick={() => applyScoreChange("away", awayScore + 1)}
+                    aria-label={`Øk mål for ${awayLabel}`}
+                  >
+                    <Plus className="h-4 w-4" aria-hidden="true" />
+                  </Button>
                 </div>
               </div>
             </div>
-
-            <div className="space-y-3">
-              <div className="space-y-2">
-                <label
-                  htmlFor={`${idBase}-status`}
-                  className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
-                >
-                  Status
-                </label>
-                <select
-                  id={`${idBase}-status`}
-                  value={status}
-                  onChange={(event) => {
-                    setStatus(event.target.value as MatchStatus);
-                    setStatusNotice(null);
-                  }}
-                  className="w-full rounded border border-border bg-background px-3 py-2 text-sm shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
-                >
-                  <option value="scheduled">Planlagt</option>
-                  <option value="in_progress">Pågår</option>
-                  <option value="finalized">Fullført</option>
-                  <option value="disputed">Tvist</option>
-                </select>
-                {statusNotice ? (
-                  <p className="text-[0.65rem] font-medium text-emerald-600 dark:text-emerald-400">
-                    {statusNotice}
-                  </p>
-                ) : null}
-              </div>
-            </div>
           </div>
 
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="space-y-2">
-              <label
-                htmlFor={`${idBase}-kickoff`}
-                className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
-              >
-                Tidspunkt
-              </label>
-              <input
-                id={`${idBase}-kickoff`}
-                type="datetime-local"
-                value={kickoffAt}
-                onChange={(event) => setKickoffAt(event.target.value)}
-                className="w-full rounded border border-border px-3 py-2 text-sm shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+          {/* 1-click Status segmented buttons */}
+          <fieldset className="space-y-2">
+            <legend className="text-sm font-medium text-foreground">
+              Status
+            </legend>
+            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+              {STATUS_OPTIONS.map((option) => {
+                const isSelected = status === option.value;
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => {
+                      setStatus(option.value);
+                      setStatusNotice(null);
+                    }}
+                    className={cn(
+                      "min-h-9 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      isSelected
+                        ? option.value === "in_progress"
+                          ? "border-red-600 bg-red-600 text-white"
+                          : option.value === "finalized"
+                            ? "border-emerald-600 bg-emerald-600 text-white"
+                            : "border-primary bg-primary text-primary-foreground"
+                        : "border-border bg-card text-foreground hover:bg-muted",
+                    )}
+                  >
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
+            {statusNotice ? (
+              <p className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
+                {statusNotice}
+              </p>
+            ) : null}
+          </fieldset>
+
+          {/* Collapsible Extra Time & Penalties */}
+          <details
+            open={hasOptionalScores || Boolean(optionalScoreError)}
+            className="group rounded-xl border border-border bg-card"
+          >
+            <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-semibold text-foreground">
+              <span>Ekstraomganger og straffespark</span>
+              <ChevronDown
+                className="h-4 w-4 text-muted-foreground transition-transform duration-150 group-open:rotate-180"
+                aria-hidden="true"
               />
-            </div>
-
-            <div className="space-y-2">
-              <label
-                htmlFor={`${idBase}-venue`}
-                className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
-              >
-                Arena
-              </label>
-              <select
-                id={`${idBase}-venue`}
-                value={venueId}
-                onChange={(event) => setVenueId(event.target.value)}
-                className="w-full rounded border border-border px-3 py-2 text-sm shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
-              >
-                <option value="">Ingen arena</option>
-                {venues.map((venue) => (
-                  <option key={venue.id} value={venue.id}>
-                    {venue.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div className="border-t border-border/60 pt-4">
-            <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-foreground uppercase tracking-wider">
-                Tilleggspoeng
-              </h3>
+            </summary>
+            <div className="space-y-3 border-t border-border p-4">
               {optionalScoreError ? (
                 <p className="text-xs font-medium text-destructive">
                   {optionalScoreError}
                 </p>
               ) : null}
-            </div>
-            <div className="grid gap-4 md:grid-cols-2">
-              <div className="space-y-2 rounded-xl border border-border/60 bg-card/40 p-3">
-                <p className="text-[0.65rem] font-bold uppercase tracking-widest text-muted-foreground">
-                  Ekstraomganger
-                </p>
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1">
-                    <label
-                      htmlFor={`${idBase}-home-et`}
-                      className="text-[0.6rem] font-semibold text-muted-foreground"
-                    >
-                      Hjemme
-                    </label>
-                    <input
-                      id={`${idBase}-home-et`}
-                      type="number"
-                      min="0"
-                      placeholder="—"
-                      value={optionalScoreInputs.homeExtraTime}
-                      onChange={(e) =>
-                        handleOptionalScoreChange(
-                          "homeExtraTime",
-                          e.target.value,
-                        )
-                      }
-                      className="w-full rounded border border-border px-2 py-1 text-center text-xs font-semibold focus:border-primary focus:outline-none"
-                    />
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-2 rounded-lg border border-border bg-muted/30 p-3">
+                  <p className="text-xs font-semibold text-foreground">
+                    Ekstraomganger
+                  </p>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-1">
+                      <label
+                        htmlFor={`${idBase}-home-et`}
+                        className="text-xs text-muted-foreground"
+                      >
+                        Hjemme
+                      </label>
+                      <input
+                        id={`${idBase}-home-et`}
+                        type="number"
+                        min="0"
+                        placeholder="—"
+                        value={optionalScoreInputs.homeExtraTime}
+                        onChange={(e) =>
+                          handleOptionalScoreChange(
+                            "homeExtraTime",
+                            e.target.value,
+                          )
+                        }
+                        className="h-9 w-full rounded-lg border border-input bg-card px-2 text-center text-sm font-semibold tabular-nums focus-visible:border-ring focus-visible:outline-none"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label
+                        htmlFor={`${idBase}-away-et`}
+                        className="text-xs text-muted-foreground"
+                      >
+                        Borte
+                      </label>
+                      <input
+                        id={`${idBase}-away-et`}
+                        type="number"
+                        min="0"
+                        placeholder="—"
+                        value={optionalScoreInputs.awayExtraTime}
+                        onChange={(e) =>
+                          handleOptionalScoreChange(
+                            "awayExtraTime",
+                            e.target.value,
+                          )
+                        }
+                        className="h-9 w-full rounded-lg border border-input bg-card px-2 text-center text-sm font-semibold tabular-nums focus-visible:border-ring focus-visible:outline-none"
+                      />
+                    </div>
                   </div>
-                  <div className="space-y-1">
-                    <label
-                      htmlFor={`${idBase}-away-et`}
-                      className="text-[0.6rem] font-semibold text-muted-foreground"
-                    >
-                      Borte
-                    </label>
-                    <input
-                      id={`${idBase}-away-et`}
-                      type="number"
-                      min="0"
-                      placeholder="—"
-                      value={optionalScoreInputs.awayExtraTime}
-                      onChange={(e) =>
-                        handleOptionalScoreChange(
-                          "awayExtraTime",
-                          e.target.value,
-                        )
-                      }
-                      className="w-full rounded border border-border px-2 py-1 text-center text-xs font-semibold focus:border-primary focus:outline-none"
-                    />
+                </div>
+
+                <div className="space-y-2 rounded-lg border border-border bg-muted/30 p-3">
+                  <p className="text-xs font-semibold text-foreground">
+                    Straffespark
+                  </p>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-1">
+                      <label
+                        htmlFor={`${idBase}-home-p`}
+                        className="text-xs text-muted-foreground"
+                      >
+                        Hjemme
+                      </label>
+                      <input
+                        id={`${idBase}-home-p`}
+                        type="number"
+                        min="0"
+                        placeholder="—"
+                        value={optionalScoreInputs.homePenalties}
+                        onChange={(e) =>
+                          handleOptionalScoreChange(
+                            "homePenalties",
+                            e.target.value,
+                          )
+                        }
+                        className="h-9 w-full rounded-lg border border-input bg-card px-2 text-center text-sm font-semibold tabular-nums focus-visible:border-ring focus-visible:outline-none"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label
+                        htmlFor={`${idBase}-away-p`}
+                        className="text-xs text-muted-foreground"
+                      >
+                        Borte
+                      </label>
+                      <input
+                        id={`${idBase}-away-p`}
+                        type="number"
+                        min="0"
+                        placeholder="—"
+                        value={optionalScoreInputs.awayPenalties}
+                        onChange={(e) =>
+                          handleOptionalScoreChange(
+                            "awayPenalties",
+                            e.target.value,
+                          )
+                        }
+                        className="h-9 w-full rounded-lg border border-input bg-card px-2 text-center text-sm font-semibold tabular-nums focus-visible:border-ring focus-visible:outline-none"
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
-              <div className="space-y-2 rounded-xl border border-border/60 bg-card/40 p-3">
-                <p className="text-[0.65rem] font-bold uppercase tracking-widest text-muted-foreground">
-                  Straffespark
-                </p>
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1">
+            </div>
+          </details>
+
+          {/* Collapsible Match Setup & Schedule Details (auto-open if teams missing) */}
+          <details
+            open={missingTeams}
+            className="group rounded-xl border border-border bg-card"
+          >
+            <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-semibold text-foreground">
+              <span>Kampoppsett og detaljer (lag, tid, arena)</span>
+              <ChevronDown
+                className="h-4 w-4 text-muted-foreground transition-transform duration-150 group-open:rotate-180"
+                aria-hidden="true"
+              />
+            </summary>
+            <div className="space-y-4 border-t border-border p-4">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor={`${idBase}-home-entry`}
+                    className="text-xs font-medium text-muted-foreground"
+                  >
+                    Hjemmelag
+                  </label>
+                  <select
+                    id={`${idBase}-home-entry`}
+                    value={homeEntryId}
+                    onChange={(event) => {
+                      const nextValue = event.target.value;
+                      setHomeEntryId(nextValue);
+                      if (nextValue) {
+                        setHomePlaceholder("");
+                        setHomePlaceholderTouched(false);
+                      }
+                    }}
+                    className="min-h-10 w-full rounded-lg border border-input bg-card px-3 py-2 text-sm focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
+                  >
+                    <option value="">Velg lag</option>
+                    {entries.map((entry) => (
+                      <option key={entry.entry.id} value={entry.entry.id}>
+                        {entry.team.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor={`${idBase}-away-entry`}
+                    className="text-xs font-medium text-muted-foreground"
+                  >
+                    Bortelag
+                  </label>
+                  <select
+                    id={`${idBase}-away-entry`}
+                    value={awayEntryId}
+                    onChange={(event) => {
+                      const nextValue = event.target.value;
+                      setAwayEntryId(nextValue);
+                      if (nextValue) {
+                        setAwayPlaceholder("");
+                        setAwayPlaceholderTouched(false);
+                      }
+                    }}
+                    className="min-h-10 w-full rounded-lg border border-input bg-card px-3 py-2 text-sm focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
+                  >
+                    <option value="">Velg lag</option>
+                    {entries.map((entry) => (
+                      <option key={entry.entry.id} value={entry.entry.id}>
+                        {entry.team.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {!homeEntryId || !awayEntryId ? (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="space-y-1.5">
                     <label
-                      htmlFor={`${idBase}-home-p`}
-                      className="text-[0.6rem] font-semibold text-muted-foreground"
+                      htmlFor={`${idBase}-home-placeholder`}
+                      className="text-xs font-medium text-muted-foreground"
                     >
-                      Hjemme
+                      Hjemmelag visningsnavn
                     </label>
                     <input
-                      id={`${idBase}-home-p`}
-                      type="number"
-                      min="0"
-                      placeholder="—"
-                      value={optionalScoreInputs.homePenalties}
-                      onChange={(e) =>
-                        handleOptionalScoreChange(
-                          "homePenalties",
-                          e.target.value,
-                        )
-                      }
-                      className="w-full rounded border border-border px-2 py-1 text-center text-xs font-semibold focus:border-primary focus:outline-none"
+                      id={`${idBase}-home-placeholder`}
+                      value={homePlaceholder}
+                      onChange={(event) => {
+                        setHomePlaceholder(event.target.value);
+                        setHomePlaceholderTouched(true);
+                      }}
+                      placeholder="Vises når lag ikke er satt"
+                      disabled={Boolean(homeEntryId)}
+                      className="min-h-10 w-full rounded-lg border border-input bg-card px-3 py-2 text-sm focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-60"
                     />
                   </div>
-                  <div className="space-y-1">
+                  <div className="space-y-1.5">
                     <label
-                      htmlFor={`${idBase}-away-p`}
-                      className="text-[0.6rem] font-semibold text-muted-foreground"
+                      htmlFor={`${idBase}-away-placeholder`}
+                      className="text-xs font-medium text-muted-foreground"
                     >
-                      Borte
+                      Bortelag visningsnavn
                     </label>
                     <input
-                      id={`${idBase}-away-p`}
-                      type="number"
-                      min="0"
-                      placeholder="—"
-                      value={optionalScoreInputs.awayPenalties}
-                      onChange={(e) =>
-                        handleOptionalScoreChange(
-                          "awayPenalties",
-                          e.target.value,
-                        )
-                      }
-                      className="w-full rounded border border-border px-2 py-1 text-center text-xs font-semibold focus:border-primary focus:outline-none"
+                      id={`${idBase}-away-placeholder`}
+                      value={awayPlaceholder}
+                      onChange={(event) => {
+                        setAwayPlaceholder(event.target.value);
+                        setAwayPlaceholderTouched(true);
+                      }}
+                      placeholder="Vises når lag ikke er satt"
+                      disabled={Boolean(awayEntryId)}
+                      className="min-h-10 w-full rounded-lg border border-input bg-card px-3 py-2 text-sm focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-60"
                     />
                   </div>
                 </div>
+              ) : null}
+
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor={`${idBase}-code`}
+                    className="text-xs font-medium text-muted-foreground"
+                  >
+                    Kampkode
+                  </label>
+                  <input
+                    id={`${idBase}-code`}
+                    value={code}
+                    onChange={(event) => setCode(event.target.value)}
+                    placeholder="Valgfritt"
+                    className="min-h-10 w-full rounded-lg border border-input bg-card px-3 py-2 text-sm focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor={`${idBase}-kickoff`}
+                    className="text-xs font-medium text-muted-foreground"
+                  >
+                    Tidspunkt
+                  </label>
+                  <input
+                    id={`${idBase}-kickoff`}
+                    type="datetime-local"
+                    value={kickoffAt}
+                    onChange={(event) => setKickoffAt(event.target.value)}
+                    className="min-h-10 w-full rounded-lg border border-input bg-card px-2.5 py-2 text-sm focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor={`${idBase}-venue`}
+                    className="text-xs font-medium text-muted-foreground"
+                  >
+                    Arena
+                  </label>
+                  <select
+                    id={`${idBase}-venue`}
+                    value={venueId}
+                    onChange={(event) => setVenueId(event.target.value)}
+                    className="min-h-10 w-full rounded-lg border border-input bg-card px-2.5 py-2 text-sm focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
+                  >
+                    <option value="">Ingen arena</option>
+                    {venues.map((venue) => (
+                      <option key={venue.id} value={venue.id}>
+                        {venue.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
             </div>
-          </div>
+          </details>
         </div>
 
-        <div className="lg:border-l lg:border-border/60 lg:pl-8">
-          <div className="mb-4 flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-foreground uppercase tracking-wider">
-              Hendelser & Målscorere
+        {/* RIGHT COLUMN: Goalscorers & Match Events */}
+        <div className="space-y-4 lg:border-l lg:border-border lg:pl-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-display text-sm font-semibold text-foreground">
+              Hendelser og målscorere
             </h3>
+            {homeScore > 0 || awayScore > 0 || eventRows.length > 0 ? (
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium tabular-nums",
+                  goalsMatchScore
+                    ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                    : "bg-amber-500/15 text-amber-800 dark:text-amber-300",
+                )}
+              >
+                {goalsMatchScore ? (
+                  <Check className="h-3 w-3" aria-hidden="true" />
+                ) : null}
+                Målhendelser: {loggedGoals.home}–{loggedGoals.away}
+              </span>
+            ) : null}
           </div>
 
           <div className="space-y-4">
             {eventsLoading ? (
-              <p className="py-4 text-center text-sm text-muted-foreground italic">
+              <p className="py-4 text-center text-sm text-muted-foreground">
                 Laster tropper og hendelser …
               </p>
             ) : eventsLoadError ? (
               <div
                 role="alert"
-                className="rounded-md border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+                className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
               >
                 {eventsLoadError}
               </div>
@@ -1103,50 +1313,53 @@ export function MatchEditorCard({
                   <button
                     type="button"
                     onClick={() => addGoalRow("home")}
-                    className="rounded-md bg-emerald-600/10 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-600/20 dark:text-emerald-400"
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-emerald-600/30 bg-emerald-600/10 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition-colors hover:bg-emerald-600/20 dark:text-emerald-300"
                   >
-                    + Mål {homeLabel}
+                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                    Mål {homeLabel}
                   </button>
                   <button
                     type="button"
                     onClick={() => addGoalRow("away")}
-                    className="rounded-md bg-emerald-600/10 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-600/20 dark:text-emerald-400"
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-emerald-600/30 bg-emerald-600/10 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition-colors hover:bg-emerald-600/20 dark:text-emerald-300"
                   >
-                    + Mål {awayLabel}
+                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                    Mål {awayLabel}
                   </button>
                   <button
                     type="button"
                     onClick={addEventRow}
-                    className="rounded-md border border-border px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted"
+                    className="inline-flex min-h-9 items-center rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
                   >
                     Annen hendelse
                   </button>
                 </div>
 
                 {eventRows.length === 0 ? (
-                  <p className="py-6 text-center text-xs text-muted-foreground italic">
-                    Ingen hendelser registrert.
+                  <p className="rounded-xl border border-dashed border-border py-6 text-center text-xs text-muted-foreground">
+                    Ingen hendelser registrert. Klikk «+ Mål» over for rask
+                    registrering av målscorer.
                   </p>
                 ) : (
-                  <div className="overflow-x-auto">
+                  <div className="overflow-x-auto rounded-xl border border-border">
                     <table className="w-full text-left text-xs">
                       <thead>
-                        <tr className="border-b border-border/60 text-muted-foreground uppercase tracking-tight">
-                          <th className="py-2 pr-2 font-bold">Side</th>
-                          <th className="py-2 pr-2 font-bold">Type</th>
-                          <th className="py-2 pr-2 font-bold">Spiller</th>
-                          <th className="py-2 pr-2 font-bold">Tid</th>
-                          <th className="py-2 font-bold text-right">Fjern</th>
+                        <tr className="border-b border-border bg-muted/40 text-muted-foreground">
+                          <th className="px-2.5 py-2 font-semibold">Side</th>
+                          <th className="px-2 py-2 font-semibold">Type</th>
+                          <th className="px-2 py-2 font-semibold">Spiller</th>
+                          <th className="px-2 py-2 font-semibold">Min</th>
+                          <th className="px-2.5 py-2 text-right font-semibold">
+                            Fjern
+                          </th>
                         </tr>
                       </thead>
-                      <tbody>
+                      <tbody className="divide-y divide-border">
                         {eventRows.map((row) => (
-                          <tr
-                            key={row.id}
-                            className="border-b border-border/40"
-                          >
-                            <td className="py-2 pr-2">
+                          <tr key={row.id} className="bg-card">
+                            <td className="px-2.5 py-2">
                               <select
+                                aria-label="Lag"
                                 value={row.teamSide}
                                 onChange={(e) =>
                                   updateEventRow(row.id, {
@@ -1155,21 +1368,22 @@ export function MatchEditorCard({
                                     squadMemberId: null,
                                   })
                                 }
-                                className="rounded border border-border bg-background px-1 py-1 focus:outline-none focus:ring-1 focus:ring-primary text-xs"
+                                className="h-8 rounded-md border border-input bg-card px-1.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                               >
                                 <option value="home">Hjemme</option>
                                 <option value="away">Borte</option>
                               </select>
                             </td>
-                            <td className="py-2 pr-2">
+                            <td className="px-2 py-2">
                               <select
+                                aria-label="Hendelsestype"
                                 value={row.eventType}
                                 onChange={(e) =>
                                   updateEventRow(row.id, {
                                     eventType: e.target.value as MatchEventType,
                                   })
                                 }
-                                className="rounded border border-border bg-background px-1 py-1 focus:outline-none focus:ring-1 focus:ring-primary text-xs"
+                                className="h-8 rounded-md border border-input bg-card px-1.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                               >
                                 <option value="goal">Mål</option>
                                 <option value="yellow_card">Gult</option>
@@ -1177,10 +1391,11 @@ export function MatchEditorCard({
                                 <option value="own_goal">Selvmål</option>
                               </select>
                             </td>
-                            <td className="py-2 pr-2">
+                            <td className="px-2 py-2">
                               <div className="flex items-center gap-1.5">
                                 <select
                                   id={`${idBase}-player-${row.id}`}
+                                  aria-label="Spiller"
                                   value={row.membershipId}
                                   onChange={(e) =>
                                     updateEventRow(row.id, {
@@ -1188,7 +1403,7 @@ export function MatchEditorCard({
                                       squadMemberId: null,
                                     })
                                   }
-                                  className="max-w-[180px] flex-1 rounded border border-border bg-background px-1 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-primary"
+                                  className="h-8 max-w-[170px] flex-1 rounded-md border border-input bg-card px-1.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                 >
                                   <option value="">
                                     Velg spiller (valgfritt)
@@ -1230,9 +1445,10 @@ export function MatchEditorCard({
                                   })()}
                               </div>
                             </td>
-                            <td className="py-2 pr-2">
+                            <td className="px-2 py-2">
                               <div className="flex items-center gap-1">
                                 <input
+                                  aria-label="Minutt"
                                   type="number"
                                   min="0"
                                   value={row.minute}
@@ -1241,10 +1457,11 @@ export function MatchEditorCard({
                                       minute: e.target.value,
                                     })
                                   }
-                                  className="w-10 rounded border border-border bg-background px-1 py-1 text-center focus:outline-none text-xs"
+                                  className="h-8 w-11 rounded-md border border-input bg-card px-1 text-center text-xs tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                 />
                                 <span className="text-muted-foreground">+</span>
                                 <input
+                                  aria-label="Tilleggsminutter"
                                   type="number"
                                   min="0"
                                   value={row.stoppageTime}
@@ -1253,15 +1470,15 @@ export function MatchEditorCard({
                                       stoppageTime: e.target.value,
                                     })
                                   }
-                                  className="w-8 rounded border border-border bg-background px-1 py-1 text-center focus:outline-none text-xs"
+                                  className="h-8 w-9 rounded-md border border-input bg-card px-1 text-center text-xs tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                 />
                               </div>
                             </td>
-                            <td className="py-2 text-right">
+                            <td className="px-2.5 py-2 text-right">
                               <button
                                 type="button"
                                 onClick={() => removeEventRow(row.id)}
-                                className="text-destructive hover:text-destructive/80"
+                                className="font-medium text-destructive hover:underline"
                               >
                                 Slett
                               </button>
@@ -1273,52 +1490,73 @@ export function MatchEditorCard({
                   </div>
                 )}
 
-                <div className="flex items-center justify-between border-t border-border/40 pt-4">
-                  {eventsError ? (
-                    <p className="text-xs font-medium text-destructive">
-                      {eventsError}
-                    </p>
-                  ) : (
-                    <div />
-                  )}
-                  <Button
-                    onClick={handleSaveEvents}
-                    disabled={!eventsDirty || eventsSaving}
-                    size="sm"
-                    variant="accent"
-                    className="w-full sm:w-auto"
-                  >
-                    {eventsSaving ? "Lagrer …" : "Lagre hendelser"}
-                  </Button>
-                </div>
+                {eventsError ? (
+                  <p className="text-xs font-medium text-destructive">
+                    {eventsError}
+                  </p>
+                ) : null}
+
+                {eventsDirty ? (
+                  <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
+                    <span>Hendelser lagres automatisk med «Lagre kamp».</span>
+                    <Button
+                      type="button"
+                      onClick={handleSaveEvents}
+                      disabled={eventsSaving || isSaving}
+                      size="sm"
+                      variant="outline"
+                    >
+                      {eventsSaving ? "Lagrer …" : "Lagre hendelser nå"}
+                    </Button>
+                  </div>
+                ) : null}
               </>
             )}
           </div>
         </div>
       </div>
 
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-border/60 pt-6">
-        <div className="flex gap-3">
+      {/* Unified Matchday Action Footer */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
-            onClick={handleSaveMatch}
-            disabled={isSaving || isDeleting}
+            type="button"
+            onClick={() => void handleSaveMatch()}
+            disabled={isSaving || isDeleting || eventsSaving}
             size="sm"
           >
-            {isSaving ? "Lagrer …" : "Lagre kamp"}
+            {isSaving || eventsSaving ? "Lagrer …" : "Lagre kamp"}
           </Button>
+          {hasNextMatch && onSaveAndNext ? (
+            <Button
+              type="button"
+              variant="accent"
+              onClick={() => void saveWithHandler(onSaveAndNext)}
+              disabled={isSaving || isDeleting || eventsSaving}
+              size="sm"
+            >
+              <span>Lagre og neste</span>
+              <ArrowRight className="ml-1.5 h-4 w-4" aria-hidden="true" />
+            </Button>
+          ) : null}
           <Button
+            type="button"
             variant="outline"
             onClick={onClose}
-            disabled={isSaving || isDeleting}
+            disabled={isSaving || isDeleting || eventsSaving}
             size="sm"
           >
             Lukk
           </Button>
+          <span className="hidden text-xs text-muted-foreground sm:inline">
+            Ctrl/⌘ + Enter for å lagre
+          </span>
         </div>
         <Button
+          type="button"
           variant="destructive"
           onClick={() => setDeleteDialogOpen(true)}
-          disabled={isSaving || isDeleting}
+          disabled={isSaving || isDeleting || eventsSaving}
           size="sm"
         >
           Slett kamp
