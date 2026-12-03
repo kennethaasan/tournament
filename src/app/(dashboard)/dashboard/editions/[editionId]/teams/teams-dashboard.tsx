@@ -165,18 +165,18 @@ export function EditionTeamsDashboard({
       )}
 
       {entriesQuery.isLoading ? (
-        <div className="rounded-lg border border-border bg-card/60 px-4 py-3 text-sm text-muted-foreground">
+        <div className="rounded-xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
           Laster lag …
         </div>
       ) : loadError ? (
         <div
           role="alert"
-          className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+          className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
         >
           {loadError}
         </div>
       ) : entries.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-border bg-card/60 px-4 py-6 text-sm text-muted-foreground">
+        <div className="rounded-xl border border-dashed border-border bg-card px-4 py-6 text-sm text-muted-foreground">
           Ingen lag er registrert for denne utgaven ennå.
         </div>
       ) : filteredEntries.length === 0 ? (
@@ -277,7 +277,7 @@ function AddTeamSection({
   const [activeTab, setActiveTab] = useState<"search" | "create">("search");
 
   return (
-    <Card className="border-border/60 bg-card/40">
+    <Card>
       <CardHeader>
         <CardTitle className="flex gap-4 text-base">
           <button

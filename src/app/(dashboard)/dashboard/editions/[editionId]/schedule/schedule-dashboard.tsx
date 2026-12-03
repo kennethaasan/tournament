@@ -756,7 +756,9 @@ export function ScheduleDashboard({ editionId }: ScheduleDashboardProps) {
                 {stage.publishedAt ? (
                   <p className="text-xs text-emerald-600 dark:text-emerald-300">
                     Publisert{" "}
-                    {new Date(stage.publishedAt).toLocaleString("no-NB")}
+                    {new Date(stage.publishedAt).toLocaleString("nb-NO", {
+                      timeZone: "Europe/Oslo",
+                    })}
                   </p>
                 ) : (
                   <p className="text-xs text-muted-foreground">
@@ -976,7 +978,7 @@ export function ScheduleDashboard({ editionId }: ScheduleDashboardProps) {
               {matchFields.map((field, index) => (
                 <div
                   key={field.id}
-                  className="space-y-4 rounded-xl border border-border/70 bg-card/60 p-4 shadow-sm"
+                  className="space-y-4 rounded-xl border border-border bg-card p-4"
                 >
                   <div className="flex items-center justify-between">
                     <p className="text-sm font-semibold text-foreground">
@@ -1146,7 +1148,7 @@ export function ScheduleDashboard({ editionId }: ScheduleDashboardProps) {
                   stages.length === 0 ||
                   matchFields.length === 0
                 }
-                className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-primary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-70"
+                className="inline-flex min-h-10 items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-xs transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-70"
               >
                 {createMatchesMutation.isPending
                   ? "Oppretter …"

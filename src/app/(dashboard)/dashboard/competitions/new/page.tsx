@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { apiClient } from "@/lib/api/client";
 import { computeContrastRatio } from "@/lib/colors";
+import { Button } from "@/ui/components/button";
 import {
   ScoreboardThemeForm,
   type ScoreboardThemeFormValue,
@@ -513,30 +514,22 @@ export default function CompetitionCreatePage() {
             </p>
             <div className="flex flex-wrap items-center gap-3">
               {step === 2 ? (
-                <button
+                <Button
                   type="button"
+                  variant="outline"
                   onClick={handlePreviousStep}
-                  className="inline-flex items-center justify-center rounded-full border border-border/70 px-5 py-2 text-xs font-semibold text-foreground transition hover:bg-primary/10"
                 >
                   Tilbake
-                </button>
+                </Button>
               ) : null}
               {step === 1 ? (
-                <button
-                  type="button"
-                  onClick={handleNextStep}
-                  className="inline-flex items-center justify-center rounded-full bg-primary px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-primary/90"
-                >
+                <Button type="button" onClick={handleNextStep}>
                   Fortsett
-                </button>
+                </Button>
               ) : (
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="inline-flex items-center justify-center rounded-full bg-primary px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:bg-primary/40"
-                >
+                <Button type="submit" disabled={isSubmitting}>
                   {isSubmitting ? "Lagrer..." : "Opprett konkurranse"}
-                </button>
+                </Button>
               )}
             </div>
           </div>

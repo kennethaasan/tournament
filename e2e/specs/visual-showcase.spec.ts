@@ -101,6 +101,14 @@ test.describe("UI/UX Visual Showcase", () => {
     ).toBeVisible();
     await capturePage(page, "41-reset-password-desktop");
 
+    await page.goto("/auth/invitations/demo-token", {
+      waitUntil: "domcontentloaded",
+    });
+    await expect(
+      page.getByRole("heading", { name: /Godta invitasjonen din/i }),
+    ).toBeVisible();
+    await capturePage(page, "49-auth-invitation-accept-desktop");
+
     // 4. Mobile views (390x844)
     await page.setViewportSize(MOBILE_VIEWPORT);
 
@@ -261,19 +269,43 @@ test.describe("UI/UX Visual Showcase", () => {
     await capturePage(page, "20-competition-new-desktop");
 
     // 5. Competition detail + edition management pages (if seeded)
+    let publishedEditionBase: string | null = null;
     if (firstCompetitionHref) {
-      await page.goto(firstCompetitionHref, { waitUntil: "domcontentloaded" });
+      const compBase = firstCompetitionHref.replace(/\/$/, "");
+      await page.goto(compBase, { waitUntil: "domcontentloaded" });
       await expect(page.getByRole("main")).toBeVisible();
       await expect(page.getByText("Aktiv kontekst")).toBeVisible();
       await capturePage(page, "21-competition-detail-desktop");
 
-      const firstEditionHref = await page
+      // Prefer the published edition so edition pages showcase populated matches/teams/events
+      const publishedEditionLink = page
+        .locator("li", { hasText: "Publisert" })
         .locator('a[href^="/dashboard/editions/"]')
-        .first()
-        .getAttribute("href");
+        .first();
+      const firstEditionHref =
+        (await publishedEditionLink.count()) > 0
+          ? await publishedEditionLink.getAttribute("href")
+          : await page
+              .locator('a[href^="/dashboard/editions/"]')
+              .first()
+              .getAttribute("href");
+
+      // Competition subpages: venues + new edition
+      await page.goto(`${compBase}/venues`, { waitUntil: "domcontentloaded" });
+      await expect(page.getByRole("main")).toBeVisible();
+      await waitForLoaded(page);
+      await capturePage(page, "42-competition-venues-desktop");
+
+      await page.goto(`${compBase}/editions/new`, {
+        waitUntil: "domcontentloaded",
+      });
+      await expect(page.getByRole("main")).toBeVisible();
+      await waitForLoaded(page);
+      await capturePage(page, "43-edition-new-desktop");
 
       if (firstEditionHref) {
         const editionBase = firstEditionHref.replace(/\/$/, "");
+        publishedEditionBase = editionBase;
         const editionPages: Array<[string, string]> = [
           [editionBase, "22-edition-overview-desktop"],
           [`${editionBase}/schedule`, "23-edition-schedule-desktop"],
@@ -320,6 +352,28 @@ test.describe("UI/UX Visual Showcase", () => {
         await expect(page.getByRole("main")).toBeVisible();
         await waitForLoaded(page);
         await capturePage(page, "35-edition-events-desktop");
+
+        // Dark mode verification on key dashboard pages (competition detail, edition overview, matchday results)
+        await page.emulateMedia({ colorScheme: "dark" });
+
+        await page.goto(compBase, { waitUntil: "domcontentloaded" });
+        await expect(page.getByRole("main")).toBeVisible();
+        await expect(page.getByText("Aktiv kontekst")).toBeVisible();
+        await capturePage(page, "44-competition-detail-dark-desktop");
+
+        await page.goto(editionBase, { waitUntil: "domcontentloaded" });
+        await expect(page.getByRole("main")).toBeVisible();
+        await waitForLoaded(page);
+        await capturePage(page, "45-edition-overview-dark-desktop");
+
+        await page.goto(`${editionBase}/results`, {
+          waitUntil: "domcontentloaded",
+        });
+        await expect(page.getByRole("main")).toBeVisible();
+        await waitForLoaded(page);
+        await capturePage(page, "46-edition-results-dark-desktop");
+
+        await page.emulateMedia({ colorScheme: "light" });
       }
     }
 
@@ -353,6 +407,32 @@ test.describe("UI/UX Visual Showcase", () => {
       page.getByRole("heading", { name: /Revisjonslogg/i }),
     ).toBeVisible();
     await capturePage(page, "29-admin-audit-mobile");
+
+    // Mobile matchday results view
+    if (publishedEditionBase) {
+      await page.goto(`${publishedEditionBase}/results`, {
+        waitUntil: "domcontentloaded",
+      });
+      await expect(page.getByRole("main")).toBeVisible();
+      await waitForLoaded(page);
+      await capturePage(page, "47-edition-results-mobile");
+    }
+  });
+
+  test("competition admin competitions list page (desktop)", async ({
+    page,
+    loginAs,
+  }) => {
+    await page.setViewportSize(DESKTOP_VIEWPORT);
+    await loginAs("competitionAdmin");
+
+    await page.goto("/dashboard/competitions", {
+      waitUntil: "domcontentloaded",
+    });
+    await expect(
+      page.getByRole("heading", { name: /Dine konkurranser/i }),
+    ).toBeVisible();
+    await capturePage(page, "48-competition-admin-competitions-desktop");
   });
 
   test("team rename deadline states on roster and squad pages (desktop)", async ({
@@ -363,6 +443,10 @@ test.describe("UI/UX Visual Showcase", () => {
     await loginAs("teamManager");
 
     await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
+    await expect(
+      page.getByRole("heading", { name: /Mine lag/i }),
+    ).toBeVisible();
+    await capturePage(page, "50-team-manager-dashboard-desktop");
     const rosterHref = await page
       .locator('a[href^="/dashboard/teams/"][href$="/roster"]')
       .first()

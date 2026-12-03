@@ -351,7 +351,7 @@ function EditionSettingsCard({
   };
 
   return (
-    <Card className="border-border/70 bg-card/70">
+    <Card>
       <CardHeader className="flex flex-row items-start justify-between">
         <div>
           <CardTitle className="text-lg text-foreground">
@@ -602,7 +602,7 @@ function RegistrationSettingsCard({
   };
 
   return (
-    <Card className="border-border/70 bg-card/70">
+    <Card>
       <CardHeader className="flex flex-row items-start justify-between">
         <div>
           <CardTitle className="text-lg text-foreground">
@@ -888,7 +888,7 @@ function RulesetNotesCard({
     : null;
 
   return (
-    <Card className="border-border/70 bg-card/70">
+    <Card>
       <CardHeader className="flex flex-row items-start justify-between gap-4">
         <div>
           <CardTitle className="text-lg text-foreground">
@@ -1020,7 +1020,7 @@ function RegistrationLockCard({
   }
 
   return (
-    <Card className="border-border/70 bg-card/70">
+    <Card>
       <CardHeader>
         <CardTitle className="text-lg text-foreground">Påmeldingslås</CardTitle>
         <CardDescription>
@@ -1032,29 +1032,30 @@ function RegistrationLockCard({
         <div className="space-y-3">
           <p className="text-sm text-foreground">
             Status:{" "}
-            <span className="font-medium">
+            <span className="font-medium tabular-nums">
               {entriesLockedAtDate
-                ? `Låst ${entriesLockedAtDate.toLocaleString("no-NB")}`
+                ? `Låst ${entriesLockedAtDate.toLocaleString("nb-NO", { timeZone: "Europe/Oslo" })}`
                 : "Åpen"}
             </span>
           </p>
           <div className="flex flex-wrap gap-3">
-            <button
+            <Button
               type="button"
+              variant="outline"
+              size="sm"
               onClick={() => handleEntryLockChange(false)}
               disabled={!entriesLockedAtDate || isLockingEntries}
-              className="rounded-md border border-border px-4 py-2 text-sm font-medium text-foreground shadow-sm transition hover:bg-card/60 disabled:cursor-not-allowed disabled:opacity-60"
             >
               Åpne påmeldinger
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              size="sm"
               onClick={() => handleEntryLockChange(true)}
               disabled={Boolean(entriesLockedAtDate) || isLockingEntries}
-              className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-70"
             >
               Lås påmeldinger
-            </button>
+            </Button>
           </div>
         </div>
       </CardContent>
@@ -1168,7 +1169,7 @@ function RegistrationRequestsCard({ editionId }: { editionId: string }) {
   }
 
   return (
-    <Card className="border-border/70 bg-card/70">
+    <Card>
       <CardHeader>
         <CardTitle className="text-lg text-foreground">
           Påmeldingsforespørsler
@@ -1179,18 +1180,18 @@ function RegistrationRequestsCard({ editionId }: { editionId: string }) {
       </CardHeader>
       <CardContent className="space-y-4">
         {entriesLoading ? (
-          <div className="rounded-lg border border-border bg-card/60 px-4 py-3 text-sm text-muted-foreground">
+          <div className="rounded-xl border border-border bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
             Laster påmeldinger …
           </div>
         ) : entriesError ? (
           <div
             role="alert"
-            className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+            className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
           >
             {entriesError}
           </div>
         ) : entries.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-border bg-card/60 px-4 py-6 text-sm text-muted-foreground">
+          <div className="rounded-xl border border-dashed border-border bg-muted/20 px-4 py-6 text-sm text-muted-foreground">
             Ingen påmeldinger tilgjengelig ennå.
           </div>
         ) : (
@@ -1206,20 +1207,30 @@ function RegistrationRequestsCard({ editionId }: { editionId: string }) {
                       <p className="text-base font-semibold text-foreground">
                         {item.team.name}
                       </p>
-                      <p className="text-sm text-muted-foreground">
-                        Lag-ID: {item.team.id}
+                      <p className="text-xs text-muted-foreground">
+                        {item.team.slug}
                       </p>
                     </div>
-                    <span className="rounded-full border border-border px-3 py-1 text-xs font-semibold text-foreground">
+                    <Badge
+                      variant={
+                        entry.status === "approved"
+                          ? "success"
+                          : entry.status === "pending"
+                            ? "warning"
+                            : "outline"
+                      }
+                    >
                       {entryStatusLabel(entry.status)}
-                    </span>
+                    </Badge>
                   </div>
 
-                  <div className="mt-3 grid gap-2 text-xs text-muted-foreground md:grid-cols-2">
+                  <div className="mt-2.5 grid gap-2 text-xs text-muted-foreground md:grid-cols-2 tabular-nums">
                     <div>
                       Påmeldt:{" "}
                       {entry.submitted_at
-                        ? new Date(entry.submitted_at).toLocaleString("no-NB")
+                        ? new Date(entry.submitted_at).toLocaleString("nb-NO", {
+                            timeZone: "Europe/Oslo",
+                          })
                         : "—"}
                     </div>
                     <div>
@@ -1347,7 +1358,7 @@ function EditionStatusCard({ edition }: { edition: EditionData["edition"] }) {
   };
 
   return (
-    <Card className="border-border/70 bg-card/70">
+    <Card>
       <CardHeader>
         <CardTitle className="text-lg text-foreground">Metadata</CardTitle>
         <CardDescription>Teknisk informasjon om utgaven.</CardDescription>
