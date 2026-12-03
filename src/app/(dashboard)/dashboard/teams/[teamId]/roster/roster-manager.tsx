@@ -439,25 +439,25 @@ export function RosterManager({ teamId }: RosterManagerProps) {
 
             <table className="w-full table-auto text-left text-sm">
               <thead>
-                <tr className="text-xs uppercase tracking-wide text-muted-foreground">
-                  <th className="px-2 py-2">Navn</th>
-                  <th className="px-2 py-2">Rolle</th>
+                <tr className="border-b border-border text-xs font-semibold text-muted-foreground">
+                  <th className="px-2 py-2.5">Navn</th>
+                  <th className="px-2 py-2.5">Rolle</th>
                   {canModifyExisting ? (
-                    <th className="px-2 py-2 text-right">Handlinger</th>
+                    <th className="px-2 py-2.5 text-right">Handlinger</th>
                   ) : null}
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="divide-y divide-border">
                 {sortedMembers.map((member) => (
-                  <tr key={member.membership_id} className="border-t">
-                    <td className="px-2 py-2 text-foreground">
+                  <tr key={member.membership_id}>
+                    <td className="px-2 py-2.5 text-foreground">
                       {formatMemberName(member)}
                     </td>
-                    <td className="px-2 py-2 text-muted-foreground">
+                    <td className="px-2 py-2.5 text-muted-foreground">
                       {formatRole(member.role)}
                     </td>
                     {canModifyExisting ? (
-                      <td className="px-2 py-2 text-right">
+                      <td className="px-2 py-2.5 text-right">
                         <div className="flex justify-end gap-2">
                           <Button
                             type="button"

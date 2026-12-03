@@ -356,7 +356,7 @@ export function ScoreboardControl({ editionId }: ScoreboardControlProps) {
                     <p className="text-sm font-medium text-foreground">
                       Aktiv highlight
                     </p>
-                    <div className="rounded-lg border border-border bg-card/60 px-3 py-3 text-sm text-foreground">
+                    <div className="rounded-lg border border-border bg-muted/30 px-3 py-3 text-sm text-foreground">
                       {activeHighlight ? (
                         <div className="space-y-2">
                           <p className="font-medium">
@@ -431,7 +431,7 @@ export function ScoreboardControl({ editionId }: ScoreboardControlProps) {
                 <button
                   type="submit"
                   disabled={isSavingSettings}
-                  className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-primary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-70"
+                  className="inline-flex min-h-10 items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-xs transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-70"
                 >
                   {isSavingSettings ? "Lagrer …" : "Lagre innstillinger"}
                 </button>
@@ -557,7 +557,7 @@ export function ScoreboardControl({ editionId }: ScoreboardControlProps) {
                 <button
                   type="submit"
                   disabled={isSubmittingHighlight}
-                  className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-primary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-70"
+                  className="inline-flex min-h-10 items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-xs transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-70"
                 >
                   {isSubmittingHighlight ? "Aktiverer …" : "Aktiver highlight"}
                 </button>

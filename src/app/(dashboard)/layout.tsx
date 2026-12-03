@@ -21,11 +21,23 @@ export default async function DashboardLayout({
     isCompetitionAdmin: userHasRole(session, "competition_admin"),
     isTeamManager: userHasRole(session, "team_manager"),
   };
+  const roleLabel = roleFlags.isGlobalAdmin
+    ? "Global admin"
+    : roleFlags.isCompetitionAdmin
+      ? "Konkurranseadmin"
+      : roleFlags.isTeamManager
+        ? "Lagleder"
+        : "Bruker";
   const dashboardSections = buildDashboardSections(roleFlags);
+  const sidebarUser = {
+    name: session.user.name,
+    email: session.user.email,
+    roleLabel,
+  };
 
   return (
     <div className="page-shell flex min-h-screen">
-      <DashboardSidebar sections={dashboardSections} />
+      <DashboardSidebar sections={dashboardSections} user={sidebarUser} />
       <div className="flex min-w-0 flex-1 flex-col">
         <DashboardHeader sections={dashboardSections} />
         <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">

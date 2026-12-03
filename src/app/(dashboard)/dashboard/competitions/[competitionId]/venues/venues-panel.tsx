@@ -280,7 +280,7 @@ export function VenuesPanel({ competitionId }: VenuesPanelProps) {
           <button
             type="submit"
             disabled={createMutation.isPending}
-            className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-70"
+            className="inline-flex min-h-10 items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-xs transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-70"
           >
             {createMutation.isPending ? "Oppretter …" : "Opprett arena"}
           </button>
@@ -309,18 +309,18 @@ export function VenuesPanel({ competitionId }: VenuesPanelProps) {
         ) : null}
 
         {venuesLoading ? (
-          <div className="rounded-lg border border-border bg-card/60 px-4 py-3 text-sm text-muted-foreground">
+          <div className="rounded-xl border border-border bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
             Laster arenaer …
           </div>
         ) : venuesError ? (
           <div
             role="alert"
-            className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+            className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
           >
             {venuesError}
           </div>
         ) : venues.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-border bg-card/60 px-4 py-6 text-sm text-muted-foreground">
+          <div className="rounded-xl border border-dashed border-border bg-muted/20 px-4 py-6 text-sm text-muted-foreground">
             Ingen arenaer registrert enda.
           </div>
         ) : (
@@ -387,20 +387,18 @@ function VenueEditor({
   const idBase = `venue-${venue.id}`;
 
   return (
-    <article className="rounded-2xl border border-border/60 bg-card/60 p-5">
+    <article className="rounded-xl border border-border bg-card p-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-primary">
-            {venue.slug}
-          </p>
-          <p className="text-sm text-muted-foreground">ID: {venue.id}</p>
+          <p className="text-xs font-semibold text-primary">{venue.slug}</p>
+          <p className="text-xs text-muted-foreground">ID: {venue.id}</p>
         </div>
         <div className="flex gap-2">
           <button
             type="button"
             onClick={() => onSave(venue.id, form)}
             disabled={isSaving}
-            className="rounded-md bg-primary px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-70"
+            className="inline-flex min-h-9 items-center justify-center rounded-lg bg-primary px-3.5 py-1.5 text-sm font-semibold text-primary-foreground shadow-xs transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-70"
           >
             {isSaving ? "Lagrer …" : "Lagre"}
           </button>

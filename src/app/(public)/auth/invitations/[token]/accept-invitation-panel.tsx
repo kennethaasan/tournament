@@ -48,9 +48,9 @@ export function AcceptInvitationPanel({ token }: AcceptInvitationPanelProps) {
   return (
     <main className="page-shell">
       <div className="page-padding flex min-h-[60vh] items-center justify-center">
-        <Card className="w-full max-w-xl border-border/70 bg-card/80">
+        <Card className="w-full max-w-xl">
           <CardHeader className="space-y-3">
-            <Badge variant="accent" className="uppercase tracking-[0.2em]">
+            <Badge variant="accent" className="w-fit">
               Invitasjon
             </Badge>
             <CardTitle className="text-2xl text-foreground">

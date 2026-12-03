@@ -35,10 +35,23 @@ function resolveSectionTitle(pathname: string): string {
   return "Dashboard";
 }
 
+function resolveContextSubpage(pathname: string): string | null {
+  if (pathname.endsWith("/venues")) return "Arenaer";
+  if (pathname.endsWith("/editions/new")) return "Ny utgave";
+  if (pathname.endsWith("/schedule")) return "Kampoppsett";
+  if (pathname.endsWith("/teams")) return "Lag og tropp";
+  if (pathname.endsWith("/squad")) return "Kamptropp";
+  if (pathname.endsWith("/results")) return "Kamp-administrasjon";
+  if (pathname.endsWith("/events")) return "Hendelser";
+  if (pathname.endsWith("/scoreboard")) return "Storskjerm";
+  return null;
+}
+
 export function DashboardHeader({ sections }: DashboardHeaderProps) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const { context } = useDashboardContext();
+  const subpageLabel = resolveContextSubpage(pathname);
 
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-card/95 backdrop-blur-md">
@@ -63,7 +76,11 @@ export function DashboardHeader({ sections }: DashboardHeaderProps) {
                 href={
                   `/dashboard/competitions/${context.competition.id}` as Route
                 }
-                className="truncate font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground"
+                className={
+                  context.edition || subpageLabel
+                    ? "truncate font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground"
+                    : "truncate font-semibold text-foreground"
+                }
               >
                 {context.competition.name}
               </Link>
@@ -75,15 +92,30 @@ export function DashboardHeader({ sections }: DashboardHeaderProps) {
                   />
                   <Link
                     href={`/dashboard/editions/${context.edition.id}` as Route}
-                    className="truncate font-semibold text-foreground"
+                    className={
+                      subpageLabel
+                        ? "truncate font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground"
+                        : "truncate font-semibold text-foreground"
+                    }
                   >
                     {context.edition.label}
                   </Link>
                 </>
               ) : null}
+              {subpageLabel ? (
+                <>
+                  <ChevronRight
+                    className="h-4 w-4 shrink-0 text-muted-foreground/60"
+                    aria-hidden="true"
+                  />
+                  <span className="truncate font-semibold text-foreground">
+                    {subpageLabel}
+                  </span>
+                </>
+              ) : null}
             </>
           ) : (
-            <span className="font-medium text-muted-foreground">
+            <span className="font-semibold text-foreground">
               {resolveSectionTitle(pathname)}
             </span>
           )}

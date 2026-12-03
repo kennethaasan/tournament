@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { apiClient } from "@/lib/api/client";
+import { Button } from "@/ui/components/button";
 import {
   ScoreboardThemeForm,
   type ScoreboardThemeFormValue,
@@ -331,13 +332,9 @@ export function EditionCreateForm({ competitionId }: EditionCreateFormProps) {
               Etter opprettelse kan du legge til lag, kamper og
               storskjerminnhold for den nye utgaven.
             </p>
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="inline-flex items-center justify-center rounded-full bg-primary px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:bg-primary/40"
-            >
+            <Button type="submit" disabled={isSubmitting}>
               {isSubmitting ? "Lagrer..." : "Opprett utgave"}
-            </button>
+            </Button>
           </div>
         </footer>
       </form>
