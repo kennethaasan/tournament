@@ -1587,6 +1587,11 @@ async function seedMatches(
   entries: EntryDirectory,
 ) {
   const now = new Date();
+  // Anchor seeded match kickoffs around noon UTC so all matches stay on the
+  // same calendar day regardless of what time of day the seed script runs.
+  const matchDayAnchor = new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 12, 0),
+  );
   const matchesSeeded: SeededMatch[] = [];
 
   for (const plan of MATCH_PLAN) {
@@ -1609,7 +1614,7 @@ async function seedMatches(
         homeEntryId: home.entry.id,
         awayEntryId: away.entry.id,
         code: plan.code,
-        kickoffAt: addMinutes(now, plan.kickoffOffset),
+        kickoffAt: addMinutes(matchDayAnchor, plan.kickoffOffset),
         status: plan.status as SeededMatch["status"],
         homeScore: plan.homeScore,
         awayScore: plan.awayScore,
