@@ -19,12 +19,13 @@ export const navigationLinks = [
   {
     label: "Dashboard",
     href: "/dashboard",
-    description: "Personlig oversikt og snarveier til daglige oppgaver.",
+    description: "Oversikt over dine konkurranser, lag og oppgaver.",
   },
   {
     label: "Invitasjoner",
     href: "/dashboard/invitations",
-    description: "Inviter administratorer og lagledere til riktig scope.",
+    description:
+      "Inviter administratorer og med-lagledere til turneringer og lag.",
   },
   {
     label: "Varsler",
@@ -37,12 +38,12 @@ export const navigationLinks = [
     description: "Administrer konkurranser og utgaver du har tilgang til.",
   },
   {
-    label: "Global admin",
+    label: "Alle konkurranser",
     href: "/dashboard/admin/overview",
-    description: "Konkurranser, utgaver og plattformstatus samlet.",
+    description: "Plattformstatus, nøkkeltall og alle konkurranser.",
   },
   {
-    label: "Revisjon",
+    label: "Revisjonslogg",
     href: "/dashboard/admin/audit",
     description: "Spor hendelser per konkurranse, utgave og bruker.",
   },
@@ -71,7 +72,7 @@ export function buildDashboardSections(flags: RoleFlags): NavSection[] {
     invitationLink,
     notificationLink,
     competitionsLink,
-    globalAdminLink,
+    allCompetitionsLink,
     auditLink,
     newCompetitionLink,
     helpLink,
@@ -81,15 +82,6 @@ export function buildDashboardSections(flags: RoleFlags): NavSection[] {
 
   if (canInvite) {
     overviewLinks.push(invitationLink);
-  }
-
-  if (!hasAnyRole) {
-    overviewLinks.push(newCompetitionLink);
-  }
-
-  // Add "Mine konkurranser" for competition admins (but not global admins who have a fuller view)
-  if (flags.isCompetitionAdmin && !flags.isGlobalAdmin) {
-    overviewLinks.push(competitionsLink);
   }
 
   const sections: NavSection[] = [
@@ -102,7 +94,17 @@ export function buildDashboardSections(flags: RoleFlags): NavSection[] {
   if (flags.isGlobalAdmin) {
     sections.push({
       label: "Global administrasjon",
-      links: [globalAdminLink, auditLink, newCompetitionLink],
+      links: [allCompetitionsLink, newCompetitionLink, auditLink],
+    });
+  } else if (flags.isCompetitionAdmin) {
+    sections.push({
+      label: "Konkurranser",
+      links: [competitionsLink, newCompetitionLink],
+    });
+  } else if (!hasAnyRole) {
+    sections.push({
+      label: "Konkurranser",
+      links: [newCompetitionLink],
     });
   }
 
