@@ -14,7 +14,6 @@ type NavItem = {
 
 type SiteHeaderShellProps = {
   variant?: "default" | "hero";
-  hiddenOnMobile?: boolean;
   children: React.ReactNode;
 };
 
@@ -25,7 +24,6 @@ type SiteHeaderShellProps = {
  */
 export function SiteHeaderShell({
   variant = "default",
-  hiddenOnMobile = false,
   children,
 }: SiteHeaderShellProps) {
   const [scrolled, setScrolled] = useState(false);
@@ -50,7 +48,6 @@ export function SiteHeaderShell({
     <header
       data-hero-rest={isHeroAtRest ? "true" : "false"}
       className={cn(
-        hiddenOnMobile && "hidden lg:block",
         "sticky top-0 z-[60] transition-[background-color,border-color,color,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]",
         isHeroAtRest
           ? "border-b border-white/10 bg-[#0b1936]/90 text-white backdrop-blur-md"
@@ -106,9 +103,10 @@ export function DesktopNavLinks({
 
 type AdminDropdownProps = {
   items: NavItem[];
+  isHero?: boolean;
 };
 
-export function AdminDropdown({ items }: AdminDropdownProps) {
+export function AdminDropdown({ items, isHero = false }: AdminDropdownProps) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const menuId = useId();
@@ -151,9 +149,13 @@ export function AdminDropdown({ items }: AdminDropdownProps) {
         onClick={() => setOpen((prev) => !prev)}
         className={cn(
           "inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-          isAnyActive || open
-            ? "bg-accent text-accent-foreground"
-            : "text-muted-foreground hover:bg-muted hover:text-foreground",
+          isHero
+            ? isAnyActive || open
+              ? "bg-white/15 font-semibold text-white"
+              : "text-white/85 hover:bg-white/10 hover:text-white"
+            : isAnyActive || open
+              ? "bg-accent text-accent-foreground"
+              : "text-muted-foreground hover:bg-muted hover:text-foreground",
         )}
       >
         <span>Global admin</span>

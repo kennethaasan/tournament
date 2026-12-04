@@ -9,6 +9,9 @@ import { useState } from "react";
 import { BrandMark } from "@/ui/components/brand-mark";
 import {
   DashboardNavContent,
+  type SidebarTeamLink,
+  SidebarUserCard,
+  type SidebarUserInfo,
   useDashboardContext,
 } from "@/ui/components/dashboard-sidebar";
 import type { NavSection } from "@/ui/components/navigation-data";
@@ -17,22 +20,49 @@ import { ThemeToggle } from "@/ui/components/theme-toggle";
 
 type DashboardHeaderProps = {
   sections: NavSection[];
+  user?: SidebarUserInfo;
+  teams?: SidebarTeamLink[];
+  canManageEditions?: boolean;
 };
 
-function resolveSectionTitle(pathname: string): string {
-  if (pathname === "/dashboard") return "Dashboard";
+type BreadcrumbFallback = {
+  parent?: { label: string; href: Route };
+  current: string;
+};
+
+function resolveFallbackBreadcrumb(pathname: string): BreadcrumbFallback {
+  if (pathname === "/dashboard") return { current: "Dashboard" };
   if (pathname.startsWith("/dashboard/admin/overview")) {
-    return "Global administrasjon";
+    return { current: "Alle konkurranser" };
   }
-  if (pathname.startsWith("/dashboard/admin/audit")) return "Revisjonslogg";
-  if (pathname.startsWith("/dashboard/notifications")) return "Varsler";
-  if (pathname.startsWith("/dashboard/invitations")) return "Invitasjoner";
+  if (pathname.startsWith("/dashboard/admin/audit")) {
+    return { current: "Revisjonslogg" };
+  }
+  if (pathname.startsWith("/dashboard/notifications")) {
+    return { current: "Varsler" };
+  }
+  if (pathname.startsWith("/dashboard/invitations")) {
+    return { current: "Invitasjoner" };
+  }
   if (pathname.startsWith("/dashboard/competitions/new")) {
-    return "Ny konkurranse";
+    return { current: "Ny konkurranse" };
   }
-  if (pathname.startsWith("/dashboard/competitions")) return "Konkurranser";
-  if (pathname.startsWith("/dashboard/teams")) return "Lag og stall";
-  return "Dashboard";
+  if (pathname.startsWith("/dashboard/competitions")) {
+    return { current: "Mine konkurranser" };
+  }
+  if (pathname.endsWith("/squad")) {
+    return {
+      parent: { label: "Dashboard", href: "/dashboard" },
+      current: "Kamptropp",
+    };
+  }
+  if (pathname.startsWith("/dashboard/teams")) {
+    return {
+      parent: { label: "Dashboard", href: "/dashboard" },
+      current: "Lag og stall",
+    };
+  }
+  return { current: "Dashboard" };
 }
 
 function resolveContextSubpage(pathname: string): string | null {
@@ -47,11 +77,17 @@ function resolveContextSubpage(pathname: string): string | null {
   return null;
 }
 
-export function DashboardHeader({ sections }: DashboardHeaderProps) {
+export function DashboardHeader({
+  sections,
+  user,
+  teams = [],
+  canManageEditions = true,
+}: DashboardHeaderProps) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const { context } = useDashboardContext();
+  const { context } = useDashboardContext(canManageEditions);
   const subpageLabel = resolveContextSubpage(pathname);
+  const fallback = resolveFallbackBreadcrumb(pathname);
 
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-card/95 backdrop-blur-md">
@@ -115,9 +151,25 @@ export function DashboardHeader({ sections }: DashboardHeaderProps) {
               ) : null}
             </>
           ) : (
-            <span className="font-semibold text-foreground">
-              {resolveSectionTitle(pathname)}
-            </span>
+            <>
+              {fallback.parent ? (
+                <>
+                  <Link
+                    href={fallback.parent.href}
+                    className="truncate font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground"
+                  >
+                    {fallback.parent.label}
+                  </Link>
+                  <ChevronRight
+                    className="h-4 w-4 shrink-0 text-muted-foreground/60"
+                    aria-hidden="true"
+                  />
+                </>
+              ) : null}
+              <span className="truncate font-semibold text-foreground">
+                {fallback.current}
+              </span>
+            </>
           )}
         </nav>
 
@@ -158,11 +210,14 @@ export function DashboardHeader({ sections }: DashboardHeaderProps) {
                 <div className="flex-1 overflow-y-auto px-4 py-5">
                   <DashboardNavContent
                     sections={sections}
+                    teams={teams}
+                    canManageEditions={canManageEditions}
                     onNavigate={() => setOpen(false)}
                   />
                 </div>
 
-                <div className="border-t border-border p-4">
+                <div className="space-y-3 border-t border-border bg-muted/30 p-4">
+                  {user ? <SidebarUserCard user={user} /> : null}
                   <SignOutButton className="w-full" />
                 </div>
               </DialogPrimitive.Content>

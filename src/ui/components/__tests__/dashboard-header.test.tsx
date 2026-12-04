@@ -44,6 +44,7 @@ vi.mock("@/ui/components/sign-out-button", () => ({
 
 afterEach(() => {
   cleanup();
+  mockUsePathname.mockReturnValue("/dashboard/admin/overview");
 });
 
 describe("DashboardHeader", () => {
@@ -71,8 +72,41 @@ describe("DashboardHeader", () => {
     expect(screen.getByRole("button", { name: "Logg ut" })).toBeInTheDocument();
   });
 
-  test("opens mobile drawer with full navigation including global admin and sign out", () => {
-    render(<DashboardHeader sections={sections} />);
+  test("renders Dashboard › Kamptropp breadcrumb for team manager squad page", () => {
+    const teamManagerSections = buildDashboardSections({
+      isGlobalAdmin: false,
+      isCompetitionAdmin: false,
+      isTeamManager: true,
+    });
+    mockUsePathname.mockReturnValue(
+      "/dashboard/editions/ed-1/teams/team-1/squad",
+    );
+
+    render(
+      <DashboardHeader
+        sections={teamManagerSections}
+        canManageEditions={false}
+      />,
+    );
+
+    expect(screen.getByText("Kamptropp")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Dashboard" })).toHaveAttribute(
+      "href",
+      "/dashboard",
+    );
+  });
+
+  test("opens mobile drawer with full navigation, user info, and sign out", () => {
+    render(
+      <DashboardHeader
+        sections={sections}
+        user={{
+          name: "Global Admin",
+          email: "admin@example.com",
+          roleLabel: "Global admin",
+        }}
+      />,
+    );
     fireEvent.click(screen.getByRole("button", { name: /meny/i }));
 
     expect(screen.getByRole("link", { name: "Dashboard" })).toBeInTheDocument();
@@ -82,6 +116,7 @@ describe("DashboardHeader", () => {
     expect(
       screen.getByRole("link", { name: "Ny konkurranse" }),
     ).toBeInTheDocument();
+    expect(screen.getByText("Global Admin")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Logg ut" })).toBeInTheDocument();
   });
 

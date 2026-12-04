@@ -143,7 +143,7 @@ En utgave representerer én gjennomføring av konkurransen (f.eks. "Trondheim Cu
 
 ### Navigere til utgaveadministrasjon
 
-1. Gå til **Mine konkurranser** eller **Global admin** → **Konkurranser**
+1. Gå til **Mine konkurranser** eller **Global administrasjon** → **Alle konkurranser**
 2. Klikk på ønsket konkurranse
 3. Klikk **Administrer utgave** på ønsket utgave
 
@@ -558,7 +558,7 @@ I invitasjonsoversikten ser du:
 
 **Hvordan bytter jeg mellom konkurranser?**
 
-Gå til **Dashboard** → **Mine konkurranser** (for konkurranseadministratorer) eller **Global admin** → **Konkurranser** (for globale administratorer).
+Gå til **Mine konkurranser** (for konkurranseadministratorer) eller **Global administrasjon** → **Alle konkurranser** (for globale administratorer).
 
 **Kan jeg ha flere roller samtidig?**
 
@@ -648,7 +648,7 @@ Kontakt support eller opprett en sak i GitHub-repositoryet.
 |------|-----|
 | Dashboard | \`/dashboard\` |
 | Mine konkurranser | \`/dashboard/competitions\` |
-| Global admin | \`/dashboard/admin/overview\` |
+| Alle konkurranser (Global admin) | \`/dashboard/admin/overview\` |
 | Ny konkurranse | \`/dashboard/competitions/new\` |
 | Invitasjoner | \`/dashboard/invitations\` |
 | Varsler | \`/dashboard/notifications\` |

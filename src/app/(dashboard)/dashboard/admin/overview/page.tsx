@@ -3,7 +3,6 @@ import Link from "next/link";
 import { getGlobalAdminOverview } from "@/modules/admin/service";
 import { Badge } from "@/ui/components/badge";
 import { Button } from "@/ui/components/button";
-import { NavigationGrid } from "@/ui/components/navigation-links";
 import { PageHero } from "@/ui/components/page-hero";
 
 export const dynamic = "force-dynamic";
@@ -223,13 +222,6 @@ export default async function AdminOverviewPage() {
             );
           })}
         </div>
-      </section>
-
-      <section className="space-y-4 border-t border-border pt-8">
-        <h2 className="font-display text-xl font-bold text-foreground">
-          Hurtiglenker
-        </h2>
-        <NavigationGrid />
       </section>
     </div>
   );

@@ -31,11 +31,13 @@ test.describe("Organizer onboarding", () => {
     await expect(helpGuide).toHaveAttribute("href", "/hjelp");
   });
 
-  test("lists navigation shortcuts for key admin flows", async ({ page }) => {
+  test("lists sensible role-based entry points on the landing page", async ({
+    page,
+  }) => {
     await page.goto("/");
 
     await expect(
-      page.getByRole("heading", { name: /Gå direkte til verktøyene/i }),
+      page.getByRole("heading", { name: /Kom raskt i gang/i }),
     ).toBeVisible();
 
     const mainDashboard = page.getByRole("link", {
@@ -48,22 +50,18 @@ test.describe("Organizer onboarding", () => {
     });
     await expect(supportLink).toHaveAttribute("href", "/hjelp");
 
-    const shortcuts = [
-      { title: "Dashboard", href: "/dashboard" },
-      { title: "Invitasjoner", href: "/dashboard/invitations" },
-      { title: "Varsler", href: "/dashboard/notifications" },
-      { title: "Mine konkurranser", href: "/dashboard/competitions" },
-      { title: "Global admin", href: "/dashboard/admin/overview" },
-      { title: "Revisjon", href: "/dashboard/admin/audit" },
-      { title: "Ny konkurranse", href: "/dashboard/competitions/new" },
+    const entryPoints = [
+      { title: "Opprett ny turnering", href: "/dashboard/competitions/new" },
+      { title: "Gå til kontrollpanelet", href: "/dashboard" },
+      { title: "Logg inn som lagleder", href: "/auth/login" },
       { title: "Brukerveiledning", href: "/hjelp" },
     ];
 
-    for (const shortcut of shortcuts) {
+    for (const entry of entryPoints) {
       const link = page.getByRole("link", {
-        name: new RegExp(shortcut.title, "i"),
+        name: new RegExp(entry.title, "i"),
       });
-      await expect(link.first()).toHaveAttribute("href", shortcut.href);
+      await expect(link.first()).toHaveAttribute("href", entry.href);
     }
   });
 });

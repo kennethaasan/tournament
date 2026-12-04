@@ -12,16 +12,16 @@ import {
 } from "@/ui/components/navbar-menus";
 import { ThemeToggle } from "@/ui/components/theme-toggle";
 
-type SiteNavbarLayout = "public" | "dashboard" | "hero" | "auth";
+type SiteNavbarLayout = "public" | "hero" | "auth";
 
 type SiteNavbarProps = {
   layout?: SiteNavbarLayout;
 };
 
 const GLOBAL_ADMIN_ITEMS: Array<{ label: string; href: Route }> = [
-  { label: "Oversikt", href: "/dashboard/admin/overview" },
-  { label: "Revisjon", href: "/dashboard/admin/audit" },
+  { label: "Alle konkurranser", href: "/dashboard/admin/overview" },
   { label: "Ny konkurranse", href: "/dashboard/competitions/new" },
+  { label: "Revisjonslogg", href: "/dashboard/admin/audit" },
 ];
 
 export async function SiteNavbar({ layout = "public" }: SiteNavbarProps) {
@@ -33,8 +33,6 @@ export async function SiteNavbar({ layout = "public" }: SiteNavbarProps) {
   const session = await getSessionFromHeaders(new Headers(requestHeaders));
   const isGlobalAdmin = userHasRole(session, "global_admin");
   const isCompetitionAdmin = userHasRole(session, "competition_admin");
-  const isTeamManager = userHasRole(session, "team_manager");
-  const canInvite = isGlobalAdmin || isCompetitionAdmin || isTeamManager;
   const isAuthenticated = Boolean(session) || hasSessionCookie;
   const isHero = layout === "hero";
   const isAuth = layout === "auth";
@@ -44,12 +42,11 @@ export async function SiteNavbar({ layout = "public" }: SiteNavbarProps) {
     : isAuthenticated
       ? [
           { label: "Dashboard", href: "/dashboard" },
-          { label: "Varsler", href: "/dashboard/notifications" },
-          ...(canInvite
+          ...(isCompetitionAdmin && !isGlobalAdmin
             ? [
                 {
-                  label: "Invitasjoner",
-                  href: "/dashboard/invitations" as Route,
+                  label: "Mine konkurranser",
+                  href: "/dashboard/competitions" as Route,
                 },
               ]
             : []),
@@ -58,13 +55,10 @@ export async function SiteNavbar({ layout = "public" }: SiteNavbarProps) {
       : [{ label: "Hjelp", href: "/hjelp" as Route }];
 
   return (
-    <SiteHeaderShell
-      variant={isHero ? "hero" : "default"}
-      hiddenOnMobile={layout === "dashboard"}
-    >
+    <SiteHeaderShell variant={isHero ? "hero" : "default"}>
       <div className="mx-auto flex min-h-14 w-full max-w-[1440px] items-center justify-between gap-2 px-3 sm:min-h-16 sm:gap-3 sm:px-6">
         <div className="flex min-w-0 items-center gap-2 sm:gap-6">
-          {layout !== "dashboard" && !isAuth && navItems.length > 0 ? (
+          {!isAuth && navItems.length > 0 ? (
             <PublicMobileMenu
               items={navItems}
               adminItems={isGlobalAdmin ? GLOBAL_ADMIN_ITEMS : []}
@@ -73,7 +67,7 @@ export async function SiteNavbar({ layout = "public" }: SiteNavbarProps) {
           ) : null}
 
           <Link
-            href={layout === "dashboard" ? "/dashboard" : "/"}
+            href="/"
             className="flex shrink-0 items-center gap-2 font-display text-base font-bold tracking-tight transition-opacity duration-150 hover:opacity-90 sm:gap-2.5 sm:text-lg"
           >
             <BrandMark className={isHero ? "text-blue-400" : "text-primary"} />
@@ -88,7 +82,7 @@ export async function SiteNavbar({ layout = "public" }: SiteNavbarProps) {
               <DesktopNavLinks items={navItems} isHero={isHero} />
 
               {isAuthenticated && isGlobalAdmin ? (
-                <AdminDropdown items={GLOBAL_ADMIN_ITEMS} />
+                <AdminDropdown items={GLOBAL_ADMIN_ITEMS} isHero={isHero} />
               ) : null}
             </nav>
           ) : null}
