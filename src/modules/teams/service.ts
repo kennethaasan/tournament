@@ -23,6 +23,7 @@ export type CreateTeamInput = {
   name: string;
   slug?: string | null;
   editionId?: string | null;
+  contactName?: string | null;
   contactEmail?: string | null;
   contactPhone?: string | null;
 };
@@ -30,6 +31,7 @@ export type CreateTeamInput = {
 export type UpdateTeamInput = {
   name?: string;
   slug?: string | null;
+  contactName?: string | null;
   contactEmail?: string | null;
   contactPhone?: string | null;
 };
@@ -155,6 +157,7 @@ export async function createTeam(
     .values({
       name: input.name.trim(),
       slug,
+      contactName: input.contactName?.trim() || null,
       contactEmail: input.contactEmail?.trim().toLowerCase() ?? null,
       contactPhone: input.contactPhone?.trim() ?? null,
     })
@@ -363,6 +366,10 @@ export async function updateTeam(
           db,
         )
       : competitionsInternal.normalizeSlug(input.name);
+  }
+
+  if (input.contactName !== undefined) {
+    updates.contactName = input.contactName?.trim() || null;
   }
 
   if (input.contactEmail !== undefined) {
