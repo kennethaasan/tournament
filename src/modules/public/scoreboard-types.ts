@@ -84,10 +84,19 @@ export type ScoreboardGroupTable = {
   standings: ScoreboardStanding[];
 };
 
+export type ScoreboardEntryPlayer = {
+  name: string;
+  jerseyNumber: number | null;
+  position: string | null;
+};
+
 export type ScoreboardEntry = {
   id: string;
   name: string;
   status?: "pending" | "approved";
+  managerName?: string | null;
+  squadCount?: number;
+  players?: ScoreboardEntryPlayer[];
 };
 
 export type ScoreboardData = {
@@ -246,6 +255,21 @@ export function toApiScoreboardPayload(
       id: entry.id,
       name: entry.name,
       ...(entry.status ? { status: entry.status } : {}),
+      ...(entry.managerName !== undefined
+        ? { manager_name: entry.managerName }
+        : {}),
+      ...(entry.squadCount !== undefined
+        ? { squad_count: entry.squadCount }
+        : {}),
+      ...(entry.players !== undefined
+        ? {
+            players: entry.players.map((player) => ({
+              name: player.name,
+              jersey_number: player.jerseyNumber,
+              position: player.position,
+            })),
+          }
+        : {}),
     })),
   };
 }
@@ -372,6 +396,21 @@ export function fromApiScoreboardPayload(
         id: entry.id,
         name: entry.name,
         ...(entry.status ? { status: entry.status } : {}),
+        ...(entry.manager_name !== undefined
+          ? { managerName: entry.manager_name }
+          : {}),
+        ...(entry.squad_count !== undefined
+          ? { squadCount: entry.squad_count }
+          : {}),
+        ...(entry.players !== undefined
+          ? {
+              players: entry.players.map((player) => ({
+                name: player.name,
+                jerseyNumber: player.jersey_number ?? null,
+                position: player.position ?? null,
+              })),
+            }
+          : {}),
       })) ?? [],
   };
 }

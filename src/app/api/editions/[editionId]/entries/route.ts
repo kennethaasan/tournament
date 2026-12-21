@@ -1,10 +1,20 @@
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { createProblem } from "@/lib/errors/problem";
 import { createApiHandler } from "@/server/api/handler";
 import { userHasRole } from "@/server/auth";
 import { db } from "@/server/db/client";
-import { editions, entries, teams } from "@/server/db/schema";
+import {
+  editions,
+  entries,
+  squadMembers,
+  squads,
+  teams,
+} from "@/server/db/schema";
+import {
+  getTeamManagersByTeamIds,
+  resolvePrimaryManagerName,
+} from "@/server/email/recipients";
 
 type RouteParams = {
   editionId: string;
@@ -96,6 +106,9 @@ export const GET = createApiHandler<RouteParams>(
         teamId: teams.id,
         teamName: teams.name,
         teamSlug: teams.slug,
+        contactName: teams.contactName,
+        contactEmail: teams.contactEmail,
+        contactPhone: teams.contactPhone,
         status: entries.status,
         notes: entries.notes,
         submittedAt: entries.submittedAt,
@@ -108,8 +121,31 @@ export const GET = createApiHandler<RouteParams>(
       .where(whereClause)
       .orderBy(asc(entries.submittedAt));
 
+    const teamIds = rows.map((row) => row.teamId);
+    const entryIds = rows.map((row) => row.entryId);
+
+    const [managersByTeam, squadCountRows] = await Promise.all([
+      getTeamManagersByTeamIds(teamIds),
+      entryIds.length > 0
+        ? db
+            .select({
+              entryId: squads.entryId,
+              count: sql<number>`count(${squadMembers.id})::int`,
+            })
+            .from(squads)
+            .leftJoin(squadMembers, eq(squadMembers.squadId, squads.id))
+            .where(inArray(squads.entryId, entryIds))
+            .groupBy(squads.entryId)
+        : Promise.resolve([]),
+    ]);
+
+    const squadCountMap = new Map(
+      squadCountRows.map((row) => [row.entryId, Number(row.count ?? 0)]),
+    );
+
     const payload = rows.map((row) => {
       const metadata = (row.metadata ?? {}) as Record<string, unknown>;
+      const managers = managersByTeam.get(row.teamId) ?? [];
       return {
         entry: {
           id: row.entryId,
@@ -129,7 +165,15 @@ export const GET = createApiHandler<RouteParams>(
           id: row.teamId,
           name: row.teamName,
           slug: row.teamSlug,
+          contact_name: resolvePrimaryManagerName(row.contactName, managers),
+          contact_email: row.contactEmail ?? managers[0]?.email ?? null,
+          contact_phone: row.contactPhone ?? null,
+          managers: managers.map((manager) => ({
+            name: manager.name,
+            email: manager.email,
+          })),
         },
+        squad_count: squadCountMap.get(row.entryId) ?? 0,
       };
     });
 
