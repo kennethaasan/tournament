@@ -256,6 +256,152 @@ describe("useScoreboardPoll", () => {
       ]),
     );
   });
+
+  it("preserves and updates entry metadata across polled payloads and match references", async () => {
+    const initialData: ScoreboardData = {
+      ...buildScoreboardData({ scoreboardRotationSeconds: 5 }),
+      entries: [
+        {
+          id: "entry-1",
+          name: "Lag A",
+          status: "approved",
+          managerName: "Ola Nordmann",
+          squadCount: 2,
+          players: [
+            { name: "Spiller En", jerseyNumber: 9, position: "Spiss" },
+            { name: "Spiller To", jerseyNumber: 1, position: "Keeper" },
+          ],
+        },
+      ],
+    };
+
+    parsedPayload = {
+      ...initialData,
+      entries: [
+        {
+          id: "entry-1",
+          name: "Lag A",
+          status: "approved",
+          managerName: "Ola Nordmann",
+          squadCount: 2,
+          players: [
+            { name: "Spiller En", jerseyNumber: 9, position: "Spiss" },
+            { name: "Spiller To", jerseyNumber: 1, position: "Keeper" },
+          ],
+        },
+        {
+          id: "entry-2",
+          name: "Lag B",
+          status: "pending",
+          managerName: "Kari Nordmann",
+          squadCount: 1,
+          players: [
+            { name: "Spiller Tre", jerseyNumber: 10, position: "Midtbane" },
+          ],
+        },
+      ],
+      matches: [
+        {
+          id: "match-1",
+          status: "scheduled",
+          kickoffAt: new Date("2025-01-01T12:00:00Z"),
+          home: { entryId: "entry-1", name: "Lag A+", score: 0 },
+          away: { entryId: "entry-2", name: "Lag B", score: 0 },
+        },
+      ],
+    };
+
+    renderHook(() =>
+      useScoreboardPoll({
+        competitionSlug: "trondheim-cup",
+        editionSlug: "2025",
+        initialData,
+      }),
+    );
+
+    if (!lastQueryOptions) {
+      throw new Error("Expected query options to be captured.");
+    }
+
+    const result = await lastQueryOptions.queryFn({
+      signal: new AbortController().signal,
+    });
+
+    expect(result.entries).toEqual([
+      {
+        id: "entry-1",
+        name: "Lag A+",
+        status: "approved",
+        managerName: "Ola Nordmann",
+        squadCount: 2,
+        players: [
+          { name: "Spiller En", jerseyNumber: 9, position: "Spiss" },
+          { name: "Spiller To", jerseyNumber: 1, position: "Keeper" },
+        ],
+      },
+      {
+        id: "entry-2",
+        name: "Lag B",
+        status: "pending",
+        managerName: "Kari Nordmann",
+        squadCount: 1,
+        players: [
+          { name: "Spiller Tre", jerseyNumber: 10, position: "Midtbane" },
+        ],
+      },
+    ]);
+
+    // Subsequent poll updates managerName and squadCount cleanly
+    parsedPayload = {
+      ...initialData,
+      entries: [
+        {
+          id: "entry-1",
+          name: "Lag A+",
+          status: "approved",
+          managerName: "Ny Lagleder",
+          squadCount: 3,
+          players: [
+            { name: "Spiller En", jerseyNumber: 9, position: "Spiss" },
+            { name: "Spiller To", jerseyNumber: 1, position: "Keeper" },
+            { name: "Spiller Fire", jerseyNumber: 7, position: "Forsvar" },
+          ],
+        },
+      ],
+      matches: [],
+    };
+
+    const secondResult = await lastQueryOptions.queryFn({
+      signal: new AbortController().signal,
+    });
+
+    expect(secondResult.entries).toEqual(
+      expect.arrayContaining([
+        {
+          id: "entry-1",
+          name: "Lag A+",
+          status: "approved",
+          managerName: "Ny Lagleder",
+          squadCount: 3,
+          players: [
+            { name: "Spiller En", jerseyNumber: 9, position: "Spiss" },
+            { name: "Spiller To", jerseyNumber: 1, position: "Keeper" },
+            { name: "Spiller Fire", jerseyNumber: 7, position: "Forsvar" },
+          ],
+        },
+        {
+          id: "entry-2",
+          name: "Lag B",
+          status: "pending",
+          managerName: "Kari Nordmann",
+          squadCount: 1,
+          players: [
+            { name: "Spiller Tre", jerseyNumber: 10, position: "Midtbane" },
+          ],
+        },
+      ]),
+    );
+  });
 });
 
 function buildScoreboardData(options: {

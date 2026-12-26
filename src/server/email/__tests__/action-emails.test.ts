@@ -183,8 +183,29 @@ beforeEach(async () => {
 });
 
 describe("action email helpers", () => {
-  test("sends entry submission and status notifications", async () => {
+  test("sends entry submission and status notifications with manager details and links", async () => {
+    await db
+      .update(teams)
+      .set({
+        contactName: "Ola Lagleder",
+        contactPhone: "+47 900 11 222",
+      })
+      .where(eq(teams.id, TEAM_HOME_ID));
+    await db
+      .update(entries)
+      .set({ notes: "Ankommer 15 min sent" })
+      .where(eq(entries.id, ENTRY_HOME_ID));
+    await db
+      .update(editions)
+      .set({
+        contactEmail: "arrangor@example.com",
+        contactPhone: "+47 999 88 777",
+        registrationClosesAt: new Date(Date.now() + 86_400_000),
+      })
+      .where(eq(editions.id, EDITION_ID));
+
     const mockSend = vi.mocked(sendEmailBestEffort);
+    mockSend.mockClear();
     mockSend
       .mockResolvedValueOnce({ status: "sent" })
       .mockResolvedValueOnce({ status: "skipped", reason: "disabled" })
@@ -199,6 +220,27 @@ describe("action email helpers", () => {
     expect(submitted?.team.attempted).toBeGreaterThan(0);
     expect(submitted?.admins.attempted).toBeGreaterThan(0);
 
+    const adminCall = mockSend.mock.calls.find(
+      (call) => call[0].context?.kind === "entry_submitted_admin",
+    );
+    expect(adminCall?.[0].textBody).toContain("Ola Lagleder");
+    expect(adminCall?.[0].textBody).toContain("vikings@example.com");
+    expect(adminCall?.[0].textBody).toContain("+47 900 11 222");
+    expect(adminCall?.[0].textBody).toContain("Ankommer 15 min sent");
+    expect(adminCall?.[0].textBody).toContain("2 påmeldte lag");
+    expect(adminCall?.[0].textBody).toContain(
+      `/dashboard/editions/${EDITION_ID}`,
+    );
+
+    const teamCall = mockSend.mock.calls.find(
+      (call) => call[0].context?.kind === "entry_submitted_team",
+    );
+    expect(teamCall?.[0].textBody).toContain("Hei Ola Lagleder!");
+    expect(teamCall?.[0].textBody).toContain(
+      `/dashboard/editions/${EDITION_ID}/teams/${TEAM_HOME_ID}/squad`,
+    );
+    expect(teamCall?.[0].textBody).toContain("arrangor@example.com");
+
     const statusUpdate = await sendEntryStatusEmails({
       teamId: TEAM_HOME_ID,
       editionId: EDITION_ID,
@@ -207,6 +249,15 @@ describe("action email helpers", () => {
     });
 
     expect(statusUpdate?.attempted).toBeGreaterThan(0);
+
+    const statusCall = mockSend.mock.calls.find(
+      (call) => call[0].context?.kind === "entry_status",
+    );
+    expect(statusCall?.[0].textBody).toContain("Hei Ola Lagleder!");
+    expect(statusCall?.[0].textBody).toContain("Alt i orden");
+    expect(statusCall?.[0].textBody).toContain(
+      `/dashboard/editions/${EDITION_ID}/teams/${TEAM_HOME_ID}/squad`,
+    );
   });
 
   test("handles match schedule, finalized, and dispute emails", async () => {

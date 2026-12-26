@@ -1162,6 +1162,7 @@ export interface components {
       id: string;
       name: string;
       slug: string;
+      contact_name?: string | null;
       /** Format: email */
       contact_email?: string | null;
       contact_phone?: string | null;
@@ -1171,6 +1172,7 @@ export interface components {
       slug?: string | null;
       /** Format: uuid */
       edition_id?: string | null;
+      contact_name?: string | null;
       /** Format: email */
       contact_email?: string | null;
       contact_phone?: string | null;
@@ -1178,6 +1180,7 @@ export interface components {
     UpdateTeamRequest: {
       name?: string;
       slug?: string | null;
+      contact_name?: string | null;
       /** Format: email */
       contact_email?: string | null;
       contact_phone?: string | null;
@@ -1249,9 +1252,27 @@ export interface components {
     TeamListResponse: {
       teams: components["schemas"]["TeamSummary"][];
     };
+    TeamManagerSummary: {
+      name?: string | null;
+      /** Format: email */
+      email: string;
+    };
+    EntryReviewTeam: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      slug: string;
+      contact_name?: string | null;
+      /** Format: email */
+      contact_email?: string | null;
+      contact_phone?: string | null;
+      managers?: components["schemas"]["TeamManagerSummary"][];
+    };
     EntryReview: {
       entry: components["schemas"]["Entry"];
-      team: components["schemas"]["TeamSummary"];
+      team: components["schemas"]["EntryReviewTeam"];
+      /** Format: int32 */
+      squad_count?: number;
     };
     EntryReviewListResponse: {
       entries: components["schemas"]["EntryReview"][];
@@ -1390,12 +1411,22 @@ export interface components {
       /** @description Public list of registered teams (approved or pending) for this edition */
       entries?: components["schemas"]["ScoreboardEntry"][];
     };
+    ScoreboardEntryPlayer: {
+      name: string;
+      /** Format: int32 */
+      jersey_number?: number | null;
+      position?: string | null;
+    };
     ScoreboardEntry: {
       /** Format: uuid */
       id: string;
       name: string;
       /** @enum {string} */
       status?: "pending" | "approved";
+      manager_name?: string | null;
+      /** Format: int32 */
+      squad_count?: number;
+      players?: components["schemas"]["ScoreboardEntryPlayer"][];
     };
     ScoreboardMatch: {
       /** Format: uuid */
@@ -1547,6 +1578,9 @@ export interface components {
       status: "pending" | "approved";
       /** Format: date-time */
       submitted_at?: string | null;
+      manager_name?: string | null;
+      /** Format: int32 */
+      squad_count?: number;
     };
     PublicRegistrationInfoResponse: {
       competition: {
@@ -1602,6 +1636,7 @@ export interface components {
         id: string;
         name: string;
         slug: string;
+        contact_name?: string | null;
         /** Format: email */
         contact_email?: string | null;
         contact_phone?: string | null;
