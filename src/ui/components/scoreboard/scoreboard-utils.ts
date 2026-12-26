@@ -97,6 +97,36 @@ export function formatTimestamp(date: Date, timeZone = "Europe/Oslo"): string {
 }
 
 /**
+ * Label a venue so it can stand on its own, without an "Arena" column header.
+ * Venues named with just a number ("1") become "Bane 1"; other names are kept.
+ */
+export function formatVenueLabel(venueName?: string | null): string {
+  const name = venueName?.trim() ?? "";
+  if (!name) {
+    return "Bane ikke satt";
+  }
+  return /^\d+$/u.test(name) ? `Bane ${name}` : name;
+}
+
+/**
+ * Label which match this is: the match code ("Kvartfinale 2") when set,
+ * otherwise the group ("Gruppe A"). Returns null when neither is known.
+ */
+export function formatMatchLabel(
+  match: Pick<ScoreboardMatch, "code" | "groupCode">,
+): string | null {
+  const code = match.code?.trim();
+  if (code) {
+    return code;
+  }
+  const groupCode = match.groupCode?.trim();
+  if (!groupCode) {
+    return null;
+  }
+  return /^gruppe\s/iu.test(groupCode) ? groupCode : `Gruppe ${groupCode}`;
+}
+
+/**
  * Compare venue names for sorting, extracting numeric suffixes.
  * E.g., "Bane 1" < "Bane 2" < "Bane 10"
  */
