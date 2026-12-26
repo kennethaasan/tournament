@@ -43,12 +43,14 @@ import {
   createEventDraft,
   deriveOptionalScoreInputs,
   hasAnyScoreValues,
+  hasFormValueChanges,
   normalizeMatchStatus,
   parseMinute,
   parseScore,
   resolveOptionalScores,
   statusLabel,
   toLocalInput,
+  toMatchFormValues,
 } from "./results-helpers";
 import type {
   Match,
@@ -56,6 +58,7 @@ import type {
   MatchEventInput,
   MatchEventSide,
   MatchEventType,
+  MatchFormValues,
   MatchStatus,
   OptionalScoreInputs,
   OptionalScores,
@@ -69,6 +72,8 @@ type MatchEditorCardProps = {
   isSaving: boolean;
   isDeleting: boolean;
   hasNextMatch?: boolean;
+  /** Increases when a save was rejected and the stored match must be shown. */
+  conflictCount?: number;
   onSave: (
     payload: components["schemas"]["UpdateMatchRequest"],
   ) => Promise<boolean>;
@@ -80,6 +85,15 @@ type MatchEditorCardProps = {
 };
 
 const EMPTY_SQUAD_MEMBERS: components["schemas"]["SquadMember"][] = [];
+
+const SCORE_FIELDS: Array<keyof MatchFormValues> = [
+  "homeScore",
+  "awayScore",
+  "homeExtraTime",
+  "awayExtraTime",
+  "homePenalties",
+  "awayPenalties",
+];
 
 const STATUS_OPTIONS: Array<{ value: MatchStatus; label: string }> = [
   { value: "scheduled", label: "Planlagt" },
@@ -102,12 +116,14 @@ export function MatchEditorCard({
   isSaving,
   isDeleting,
   hasNextMatch = false,
+  conflictCount = 0,
   onSave,
   onSaveAndNext,
   onDelete,
   onClose,
 }: MatchEditorCardProps) {
   const lastMatchIdRef = useRef<string | null>(null);
+  const lastConflictCountRef = useRef(conflictCount);
   const [homeScore, setHomeScore] = useState(match.home_score?.regulation ?? 0);
   const [awayScore, setAwayScore] = useState(match.away_score?.regulation ?? 0);
   const [status, setStatus] = useState<MatchStatus>(
@@ -145,25 +161,48 @@ export function MatchEditorCard({
     null,
   );
 
+  // The stored values the form started from. Only differences from these are
+  // saved, so changes made on other devices in the meantime are kept.
+  const [baseline, setBaseline] = useState(() => toMatchFormValues(match));
+  const formValues: MatchFormValues = {
+    ...optionalScoreInputs,
+    homeScore,
+    awayScore,
+    status,
+    kickoffAt,
+    venueId,
+    code,
+    homeEntryId,
+    awayEntryId,
+    homePlaceholder,
+    awayPlaceholder,
+  };
+  const hasUnsavedValues = hasFormValueChanges(formValues, baseline);
+
   useEffect(() => {
     const isSameMatch = lastMatchIdRef.current === match.id;
+    const isConflict = lastConflictCountRef.current !== conflictCount;
     lastMatchIdRef.current = match.id;
+    lastConflictCountRef.current = conflictCount;
 
-    setHomeScore(match.home_score?.regulation ?? 0);
-    setAwayScore(match.away_score?.regulation ?? 0);
-    setStatus(normalizeMatchStatus(match.status));
+    // The match list is refetched regularly: never discard unsaved input.
+    if (isSameMatch && hasUnsavedValues && !isConflict) {
+      return;
+    }
+
+    const next = toMatchFormValues(match);
+    setBaseline(next);
+    setHomeScore(next.homeScore);
+    setAwayScore(next.awayScore);
+    setStatus(next.status);
     setOptionalScoreInputs(deriveOptionalScoreInputs(match));
-    setKickoffAt(match.kickoff_at ? toLocalInput(match.kickoff_at) : "");
-    setVenueId(match.venue_id ?? "");
-    setCode(match.code ?? "");
-    setHomeEntryId(match.home_entry_id ?? "");
-    setAwayEntryId(match.away_entry_id ?? "");
-    setHomePlaceholder(
-      match.home_entry_id ? "" : (match.home_entry_name ?? ""),
-    );
-    setAwayPlaceholder(
-      match.away_entry_id ? "" : (match.away_entry_name ?? ""),
-    );
+    setKickoffAt(next.kickoffAt);
+    setVenueId(next.venueId);
+    setCode(next.code);
+    setHomeEntryId(next.homeEntryId);
+    setAwayEntryId(next.awayEntryId);
+    setHomePlaceholder(next.homePlaceholder);
+    setAwayPlaceholder(next.awayPlaceholder);
     setHomePlaceholderTouched(false);
     setAwayPlaceholderTouched(false);
     setMatchError(null);
@@ -176,7 +215,7 @@ export function MatchEditorCard({
       setPendingEventFocusId(null);
       setDeleteDialogOpen(false);
     }
-  }, [match]);
+  }, [match, hasUnsavedValues, conflictCount]);
 
   const homeEntry = homeEntryId ? entryMap.get(homeEntryId) : null;
   const awayEntry = awayEntryId ? entryMap.get(awayEntryId) : null;
@@ -466,12 +505,12 @@ export function MatchEditorCard({
       optionalScoreInputs.awayPenalties.trim().length > 0;
     const includeExtraTime =
       hasExtraTimeInput ||
-      match.home_score?.extra_time != null ||
-      match.away_score?.extra_time != null;
+      baseline.homeExtraTime !== "" ||
+      baseline.awayExtraTime !== "";
     const includePenalties =
       hasPenaltiesInput ||
-      match.home_score?.penalties != null ||
-      match.away_score?.penalties != null;
+      baseline.homePenalties !== "" ||
+      baseline.awayPenalties !== "";
 
     return {
       values: resolved.values,
@@ -500,10 +539,32 @@ export function MatchEditorCard({
       away: { regulation: awayScore },
     };
 
-    const payload: components["schemas"]["UpdateMatchRequest"] = {
-      status,
-      score,
-    };
+    const payload: components["schemas"]["UpdateMatchRequest"] = {};
+
+    if (hasFormValueChanges(formValues, baseline, SCORE_FIELDS)) {
+      payload.score = score;
+    }
+
+    if (status !== baseline.status) {
+      payload.status = status;
+    }
+
+    if (payload.score || payload.status) {
+      const { values } = resolveOptionalScores(baseline);
+      payload.expected = {
+        status: baseline.status,
+        home_score: {
+          regulation: baseline.homeScore,
+          extra_time: values.homeExtraTime,
+          penalties: values.homePenalties,
+        },
+        away_score: {
+          regulation: baseline.awayScore,
+          extra_time: values.awayExtraTime,
+          penalties: values.awayPenalties,
+        },
+      };
+    }
 
     if (optionalScores?.includeExtraTime) {
       score.home.extra_time = optionalScores.values.homeExtraTime ?? null;
@@ -515,28 +576,24 @@ export function MatchEditorCard({
       score.away.penalties = optionalScores.values.awayPenalties ?? null;
     }
 
-    if (kickoffAt) {
-      payload.kickoff_at = new Date(kickoffAt).toISOString();
-    } else if (match.kickoff_at) {
-      payload.kickoff_at = null;
+    if (kickoffAt !== baseline.kickoffAt) {
+      payload.kickoff_at = kickoffAt ? new Date(kickoffAt).toISOString() : null;
     }
 
-    if (venueId) {
-      payload.venue_id = venueId;
-    } else if (match.venue_id) {
-      payload.venue_id = null;
+    if (venueId !== baseline.venueId) {
+      payload.venue_id = venueId || null;
     }
 
     const trimmedCode = code.trim();
-    if (trimmedCode !== (match.code ?? "")) {
+    if (trimmedCode !== baseline.code) {
       payload.code = trimmedCode.length > 0 ? trimmedCode : null;
     }
 
-    if (homeEntryId !== (match.home_entry_id ?? "")) {
+    if (homeEntryId !== baseline.homeEntryId) {
       payload.home_entry_id = homeEntryId;
     }
 
-    if (awayEntryId !== (match.away_entry_id ?? "")) {
+    if (awayEntryId !== baseline.awayEntryId) {
       payload.away_entry_id = awayEntryId;
     }
 
@@ -663,6 +720,13 @@ export function MatchEditorCard({
     }
   }
 
+  function markAsSaved() {
+    // «Lagre og neste» may already have moved the form to another match.
+    if (lastMatchIdRef.current === match.id) {
+      setBaseline(formValues);
+    }
+  }
+
   async function saveWithHandler(
     handler: (
       payload: components["schemas"]["UpdateMatchRequest"],
@@ -672,8 +736,8 @@ export function MatchEditorCard({
     const hasHomeEntry = homeEntryId.trim().length > 0;
     const hasAwayEntry = awayEntryId.trim().length > 0;
     const teamsChanged =
-      homeEntryId !== (match.home_entry_id ?? "") ||
-      awayEntryId !== (match.away_entry_id ?? "");
+      homeEntryId !== baseline.homeEntryId ||
+      awayEntryId !== baseline.awayEntryId;
     if (teamsChanged) {
       if (
         !hasHomeEntry &&
@@ -715,6 +779,9 @@ export function MatchEditorCard({
       }
 
       const didSave = await handler(payload);
+      if (didSave) {
+        markAsSaved();
+      }
       if (didSave && resolvedEvents) {
         setEventsDirty(false);
       }
@@ -766,6 +833,7 @@ export function MatchEditorCard({
       if (!didSave) {
         throw new Error("Kunne ikke lagre hendelsene.");
       }
+      markAsSaved();
       setEventsDirty(false);
     } catch (error) {
       setEventsError(

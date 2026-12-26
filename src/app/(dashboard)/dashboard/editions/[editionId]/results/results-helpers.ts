@@ -4,6 +4,7 @@ import type { Venue } from "@/lib/api/venues-client";
 import type {
   Match,
   MatchEventDraft,
+  MatchFormValues,
   MatchIndex,
   MatchStatus,
   OptionalScoreInputs,
@@ -146,6 +147,30 @@ export function deriveOptionalScoreInputs(match: Match): OptionalScoreInputs {
     homePenalties: match.home_score?.penalties?.toString() ?? "",
     awayPenalties: match.away_score?.penalties?.toString() ?? "",
   };
+}
+
+export function toMatchFormValues(match: Match): MatchFormValues {
+  return {
+    ...deriveOptionalScoreInputs(match),
+    homeScore: match.home_score?.regulation ?? 0,
+    awayScore: match.away_score?.regulation ?? 0,
+    status: normalizeMatchStatus(match.status),
+    kickoffAt: match.kickoff_at ? toLocalInput(match.kickoff_at) : "",
+    venueId: match.venue_id ?? "",
+    code: match.code ?? "",
+    homeEntryId: match.home_entry_id ?? "",
+    awayEntryId: match.away_entry_id ?? "",
+    homePlaceholder: match.home_entry_id ? "" : (match.home_entry_name ?? ""),
+    awayPlaceholder: match.away_entry_id ? "" : (match.away_entry_name ?? ""),
+  };
+}
+
+export function hasFormValueChanges(
+  values: MatchFormValues,
+  baseline: MatchFormValues,
+  keys = Object.keys(baseline) as Array<keyof MatchFormValues>,
+) {
+  return keys.some((key) => values[key] !== baseline[key]);
 }
 
 export function toLocalInput(iso: string) {

@@ -53,6 +53,19 @@ export type OptionalScoreInputs = {
   awayPenalties: string;
 };
 
+export type MatchFormValues = OptionalScoreInputs & {
+  homeScore: number;
+  awayScore: number;
+  status: MatchStatus;
+  kickoffAt: string;
+  venueId: string;
+  code: string;
+  homeEntryId: string;
+  awayEntryId: string;
+  homePlaceholder: string;
+  awayPlaceholder: string;
+};
+
 export type OptionalScores = {
   homeExtraTime: number | null;
   awayExtraTime: number | null;

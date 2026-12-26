@@ -22,6 +22,7 @@ import {
   fetchEditionVenues,
   type Venue,
 } from "@/lib/api/venues-client";
+import { isProblemError } from "@/lib/errors/problem";
 import { cn } from "@/lib/utils/cn";
 import { Button } from "@/ui/components/button";
 import {
@@ -48,6 +49,9 @@ const EMPTY_ENTRIES: EntryReview[] = [];
 const EMPTY_MATCHES: Match[] = [];
 const EMPTY_VENUES: Venue[] = [];
 
+const MATCHES_REFETCH_INTERVAL_MS = 5_000;
+const CONFLICT_TOAST_DURATION_MS = 10_000;
+
 const STATUS_TABS: Array<{ value: MatchStatus | "all"; label: string }> = [
   { value: "all", label: "Alle" },
   { value: "in_progress", label: "Pågår" },
@@ -70,6 +74,7 @@ export function ResultsDashboard({ editionId }: { editionId: string }) {
   });
   const [editingMatchId, setEditingMatchId] = useState<string | null>(null);
   const [updatingMatchId, setUpdatingMatchId] = useState<string | null>(null);
+  const [conflictCount, setConflictCount] = useState(0);
   const [collapsedGroupKeys, setCollapsedGroupKeys] = useState<Set<string>>(
     () => new Set(),
   );
@@ -108,6 +113,10 @@ export function ResultsDashboard({ editionId }: { editionId: string }) {
   const matchesQuery = useQuery({
     queryKey: editionMatchesQueryKey(editionId),
     queryFn: ({ signal }) => fetchEditionMatches(editionId, { signal }),
+    // Results are registered on several devices at once. The interval pauses
+    // while the page is hidden, so also refetch when it becomes visible.
+    refetchInterval: MATCHES_REFETCH_INTERVAL_MS,
+    refetchOnWindowFocus: true,
   });
 
   const entriesQuery = useQuery({
@@ -149,7 +158,23 @@ export function ResultsDashboard({ editionId }: { editionId: string }) {
       });
       toast.success("Kampen er oppdatert.");
     },
-    onError: (error) => {
+    onError: async (error, variables) => {
+      if (isProblemError(error) && error.problem.status === 409) {
+        toast.error(error.problem.title, {
+          description: error.problem.detail,
+          duration: CONFLICT_TOAST_DURATION_MS,
+        });
+        await Promise.all([
+          queryClient.invalidateQueries({
+            queryKey: editionMatchesQueryKey(editionId),
+          }),
+          queryClient.invalidateQueries({
+            queryKey: matchDetailQueryKey(variables.matchId),
+          }),
+        ]);
+        setConflictCount((count) => count + 1);
+        return;
+      }
       toast.error(
         error instanceof Error ? error.message : "Kunne ikke oppdatere kampen.",
       );
@@ -911,6 +936,7 @@ export function ResultsDashboard({ editionId }: { editionId: string }) {
               isSaving={updateMutation.isPending}
               isDeleting={deleteMutation.isPending}
               hasNextMatch={Boolean(nextMatch)}
+              conflictCount={conflictCount}
               onSave={(payload) => handleSaveMatch(activeMatch.id, payload)}
               onSaveAndNext={
                 nextMatch

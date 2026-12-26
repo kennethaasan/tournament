@@ -339,7 +339,7 @@ export interface paths {
     head?: never;
     /**
      * Update match details or result
-     * @description Update match details or result
+     * @description Update match details or result. Fields that are omitted keep their stored value, and the outcome is computed from the stored score when a match is finalized without a score. Returns 409 when the match has changed since the version given in `expected`.
      */
     patch: operations["update_match"];
     trace?: never;
@@ -1138,6 +1138,12 @@ export interface components {
       };
       events?: components["schemas"]["MatchEventInput"][];
       admin_notes?: string;
+      /** @description The status and score the change is based on. The update is rejected with 409 when a given value differs from the stored match. Omitted values are not checked. */
+      expected?: {
+        status?: components["schemas"]["MatchStatus"];
+        home_score?: components["schemas"]["ScoreBreakdown"];
+        away_score?: components["schemas"]["ScoreBreakdown"];
+      };
     };
     CreateDisputeRequest: {
       reason: string;

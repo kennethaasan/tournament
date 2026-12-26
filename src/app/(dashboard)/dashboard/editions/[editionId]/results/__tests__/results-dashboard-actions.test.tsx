@@ -321,10 +321,7 @@ describe("ResultsDashboard Delete Action", () => {
     await waitFor(() => {
       expect(updateMatch).toHaveBeenCalledWith("match-1", {
         status: "in_progress",
-        score: {
-          home: { regulation: 0 },
-          away: { regulation: 0 },
-        },
+        expected: { status: "scheduled" },
       });
     });
   });
@@ -382,10 +379,14 @@ describe("ResultsDashboard Delete Action", () => {
     fireEvent.click(screen.getByRole("button", { name: /Øk mål for Team A/i }));
     await waitFor(() => {
       expect(updateMatch).toHaveBeenCalledWith("match-live", {
-        status: "in_progress",
         score: {
           home: { regulation: 2 },
           away: { regulation: 0 },
+        },
+        expected: {
+          status: "in_progress",
+          home_score: { regulation: 1 },
+          away_score: { regulation: 0 },
         },
       });
     });
@@ -397,10 +398,7 @@ describe("ResultsDashboard Delete Action", () => {
     await waitFor(() => {
       expect(updateMatch).toHaveBeenCalledWith("match-live", {
         status: "finalized",
-        score: {
-          home: { regulation: 1 },
-          away: { regulation: 0 },
-        },
+        expected: { status: "in_progress" },
       });
     });
   });

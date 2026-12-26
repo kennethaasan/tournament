@@ -15,6 +15,7 @@ import {
   teams,
   venues,
 } from "@/server/db/schema";
+import { sendMatchFinalizedEmails } from "@/server/email/action-emails";
 import {
   createCompetitionAdminContext,
   createGlobalAdminContext,
@@ -110,6 +111,24 @@ beforeEach(async () => {
     metadata: {},
   });
 });
+
+function patchMatch(payload: Record<string, unknown>) {
+  const auth = createCompetitionAdminContext(COMPETITION_ID);
+  mockGetSession.mockResolvedValue(auth as unknown as AuthContext);
+
+  return PATCH(
+    new NextRequest(`http://localhost/api/matches/${MATCH_ID}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+    { params: Promise.resolve({ matchId: MATCH_ID }) },
+  );
+}
+
+function findStoredMatch() {
+  return db.query.matches.findFirst({ where: eq(matches.id, MATCH_ID) });
+}
 
 describe("matches route", () => {
   test("GET returns match details with events", async () => {
@@ -374,5 +393,121 @@ describe("matches route", () => {
       where: eq(matches.id, MATCH_ID),
     });
     expect(storedMatch?.id).toBe(MATCH_ID);
+  });
+});
+
+describe("matches route with results registered on two devices", () => {
+  beforeEach(async () => {
+    // Device A has registered 2-1. Device B still shows an older version.
+    await db
+      .update(matches)
+      .set({ status: "in_progress", homeScore: 2, awayScore: 1 })
+      .where(eq(matches.id, MATCH_ID));
+  });
+
+  test("finalizing without a score keeps the stored score and sets the outcome", async () => {
+    const response = await patchMatch({ status: "finalized" });
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.status).toBe("finalized");
+    expect(body.home_score.regulation).toBe(2);
+    expect(body.away_score.regulation).toBe(1);
+    expect(body.outcome).toBe("home_win");
+    expect(sendMatchFinalizedEmails).toHaveBeenCalledTimes(1);
+    expect(sendMatchFinalizedEmails).toHaveBeenCalledWith({
+      updatedMatch: expect.objectContaining({ homeScore: 2, awayScore: 1 }),
+    });
+  });
+
+  test("finalizing without a score uses stored penalties for the outcome", async () => {
+    await db
+      .update(matches)
+      .set({ homeScore: 1, awayScore: 1, homePenalties: 3, awayPenalties: 4 })
+      .where(eq(matches.id, MATCH_ID));
+
+    const response = await patchMatch({ status: "finalized" });
+
+    expect(response.status).toBe(200);
+    expect((await response.json()).outcome).toBe("away_win");
+  });
+
+  test("reopening without a score keeps the stored score and clears the outcome", async () => {
+    await db
+      .update(matches)
+      .set({ status: "finalized", outcome: "home_win" })
+      .where(eq(matches.id, MATCH_ID));
+
+    const response = await patchMatch({ status: "in_progress" });
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.home_score.regulation).toBe(2);
+    expect(body.outcome).toBeNull();
+  });
+
+  test("rejects a score based on an outdated result", async () => {
+    const response = await patchMatch({
+      score: { home: { regulation: 1 }, away: { regulation: 0 } },
+      expected: {
+        status: "in_progress",
+        home_score: { regulation: 0 },
+        away_score: { regulation: 0 },
+      },
+    });
+    const body = await response.json();
+
+    expect(response.status).toBe(409);
+    expect(body.title).toBe("Kampen er endret på en annen enhet");
+
+    const stored = await findStoredMatch();
+    expect(stored?.homeScore).toBe(2);
+    expect(stored?.awayScore).toBe(1);
+  });
+
+  test("accepts a score based on the stored result", async () => {
+    const response = await patchMatch({
+      score: { home: { regulation: 3 }, away: { regulation: 1 } },
+      expected: {
+        status: "in_progress",
+        home_score: { regulation: 2, extra_time: null, penalties: null },
+        away_score: { regulation: 1, extra_time: null, penalties: null },
+      },
+    });
+
+    expect(response.status).toBe(200);
+    expect((await findStoredMatch())?.homeScore).toBe(3);
+  });
+
+  test("does not reopen a match that was finalized on another device", async () => {
+    await db
+      .update(matches)
+      .set({ status: "finalized", outcome: "home_win" })
+      .where(eq(matches.id, MATCH_ID));
+
+    const response = await patchMatch({
+      status: "in_progress",
+      expected: { status: "scheduled" },
+    });
+
+    expect(response.status).toBe(409);
+    expect((await findStoredMatch())?.status).toBe("finalized");
+  });
+
+  test("finalizing a match that is already finalized is a no-op without a new email", async () => {
+    await db
+      .update(matches)
+      .set({ status: "finalized", outcome: "home_win" })
+      .where(eq(matches.id, MATCH_ID));
+
+    const response = await patchMatch({
+      status: "finalized",
+      expected: { status: "in_progress" },
+    });
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.outcome).toBe("home_win");
+    expect(sendMatchFinalizedEmails).not.toHaveBeenCalled();
   });
 });
