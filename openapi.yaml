@@ -2520,6 +2520,11 @@ components:
           type: string
           maxLength: 120
           pattern: ^.{0,120}$
+        contact_name:
+          type: string
+          nullable: true
+          maxLength: 160
+          pattern: ^.{0,160}$
         contact_email:
           type: string
           format: email
@@ -2549,6 +2554,11 @@ components:
           format: uuid
           nullable: true
           maxLength: 36
+        contact_name:
+          type: string
+          nullable: true
+          maxLength: 160
+          pattern: ^.{0,160}$
         contact_email:
           type: string
           format: email
@@ -2571,6 +2581,11 @@ components:
           nullable: true
           maxLength: 120
           pattern: ^.{0,120}$
+        contact_name:
+          type: string
+          nullable: true
+          maxLength: 160
+          pattern: ^.{0,160}$
         contact_email:
           type: string
           format: email
@@ -2799,6 +2814,65 @@ components:
           items:
             $ref: '#/components/schemas/TeamSummary'
           maxItems: 200
+    TeamManagerSummary:
+      type: object
+      additionalProperties: false
+      required:
+        - email
+      properties:
+        name:
+          type:
+            - string
+            - 'null'
+          maxLength: 160
+          pattern: ^.{0,160}$
+        email:
+          type: string
+          format: email
+          maxLength: 254
+    EntryReviewTeam:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - name
+        - slug
+      properties:
+        id:
+          type: string
+          format: uuid
+          maxLength: 36
+        name:
+          type: string
+          maxLength: 200
+          pattern: ^.{0,200}$
+        slug:
+          type: string
+          maxLength: 120
+          pattern: ^.{0,120}$
+        contact_name:
+          type:
+            - string
+            - 'null'
+          maxLength: 160
+          pattern: ^.{0,160}$
+        contact_email:
+          type:
+            - string
+            - 'null'
+          format: email
+          maxLength: 254
+        contact_phone:
+          type:
+            - string
+            - 'null'
+          maxLength: 40
+          pattern: ^.{0,40}$
+        managers:
+          type: array
+          items:
+            $ref: '#/components/schemas/TeamManagerSummary'
+          maxItems: 50
     EntryReview:
       type: object
       required:
@@ -2808,7 +2882,12 @@ components:
         entry:
           $ref: '#/components/schemas/Entry'
         team:
-          $ref: '#/components/schemas/TeamSummary'
+          $ref: '#/components/schemas/EntryReviewTeam'
+        squad_count:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 1000
     EntryReviewListResponse:
       type: object
       required:
@@ -3201,6 +3280,29 @@ components:
           items:
             $ref: '#/components/schemas/ScoreboardEntry'
           maxItems: 500
+    ScoreboardEntryPlayer:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          maxLength: 160
+          pattern: ^.{1,160}$
+        jersey_number:
+          type:
+            - integer
+            - 'null'
+          format: int32
+          minimum: 0
+          maximum: 999
+        position:
+          type:
+            - string
+            - 'null'
+          maxLength: 80
+          pattern: ^.{0,80}$
     ScoreboardEntry:
       type: object
       additionalProperties: false
@@ -3221,6 +3323,22 @@ components:
           enum:
             - pending
             - approved
+        manager_name:
+          type:
+            - string
+            - 'null'
+          maxLength: 160
+          pattern: ^.{0,160}$
+        squad_count:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 1000
+        players:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScoreboardEntryPlayer'
+          maxItems: 100
     ScoreboardMatch:
       type: object
       required:
@@ -3652,6 +3770,17 @@ components:
             - 'null'
           format: date-time
           maxLength: 30
+        manager_name:
+          type:
+            - string
+            - 'null'
+          maxLength: 160
+          pattern: ^.{0,160}$
+        squad_count:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 1000
     PublicRegistrationInfoResponse:
       type: object
       additionalProperties: false
@@ -3853,6 +3982,12 @@ components:
               type: string
               maxLength: 160
               pattern: ^[a-z0-9-]+$
+            contact_name:
+              type:
+                - string
+                - 'null'
+              maxLength: 160
+              pattern: ^.{0,160}$
             contact_email:
               type:
                 - string

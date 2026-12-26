@@ -214,6 +214,7 @@ export function createTestTeam(overrides?: Partial<Team>): Team {
     id: uuidv7(),
     name: `Test Team ${suffix}`,
     slug: `test-team-${suffix}`,
+    contactName: null,
     contactEmail: null,
     contactPhone: null,
     createdAt: new Date(),

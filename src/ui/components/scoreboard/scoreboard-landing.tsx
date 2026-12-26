@@ -412,6 +412,8 @@ function RegisteredTeamsContent({
 }: {
   entries: LandingLayoutProps["data"]["entries"];
 }) {
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
+
   if (entries.length === 0) {
     return (
       <div className="p-5 text-sm text-white/70">
@@ -420,32 +422,116 @@ function RegisteredTeamsContent({
     );
   }
 
+  function toggleExpanded(entryId: string) {
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(entryId)) {
+        next.delete(entryId);
+      } else {
+        next.add(entryId);
+      }
+      return next;
+    });
+  }
+
   return (
     <ul className="grid gap-2 p-5 sm:grid-cols-2 lg:grid-cols-3">
-      {entries.map((entry, index) => (
-        <li
-          key={entry.id}
-          className="flex items-center justify-between gap-2 rounded-lg border border-white/15 bg-white/5 px-3.5 py-2 text-sm text-white"
-        >
-          <span className="truncate font-medium">
-            <span className="mr-2 text-xs text-white/65 tabular-nums">
-              {index + 1}.
-            </span>
-            {entry.name}
-          </span>
-          {entry.status ? (
-            <span
-              className={`shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-medium ${
-                entry.status === "approved"
-                  ? "border-emerald-400/40 bg-emerald-400/15 text-emerald-200"
-                  : "border-white/25 bg-white/10 text-white/80"
-              }`}
-            >
-              {entry.status === "approved" ? "Godkjent" : "Påmeldt"}
-            </span>
-          ) : null}
-        </li>
-      ))}
+      {entries.map((entry, index) => {
+        const players = entry.players ?? [];
+        const hasPlayers = players.length > 0;
+        const isExpanded = expandedIds.has(entry.id);
+        const squadCount = entry.squadCount ?? players.length;
+
+        const headerContent = (
+          <>
+            <div className="min-w-0 flex-1 space-y-0.5 text-left">
+              <p className="truncate font-medium">
+                <span className="mr-2 text-xs text-white/65 tabular-nums">
+                  {index + 1}.
+                </span>
+                {entry.name}
+              </p>
+              {entry.managerName ? (
+                <p className="truncate text-xs text-white/65">
+                  Lagleder: {entry.managerName}
+                </p>
+              ) : null}
+            </div>
+            <div className="flex shrink-0 items-center gap-1.5">
+              {squadCount > 0 ? (
+                <span className="rounded-full border border-white/20 bg-white/10 px-2 py-0.5 text-xs font-medium text-white/85 tabular-nums">
+                  {squadCount} {squadCount === 1 ? "spiller" : "spillere"}
+                </span>
+              ) : null}
+              {entry.status ? (
+                <span
+                  className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${
+                    entry.status === "approved"
+                      ? "border-emerald-400/40 bg-emerald-400/15 text-emerald-200"
+                      : "border-white/25 bg-white/10 text-white/80"
+                  }`}
+                >
+                  {entry.status === "approved" ? "Godkjent" : "Påmeldt"}
+                </span>
+              ) : null}
+              {hasPlayers ? (
+                <ChevronDown
+                  className={`h-4 w-4 text-white/65 transition-transform ${
+                    isExpanded ? "rotate-180" : ""
+                  }`}
+                  aria-hidden="true"
+                />
+              ) : null}
+            </div>
+          </>
+        );
+
+        return (
+          <li
+            key={entry.id}
+            className="overflow-hidden rounded-lg border border-white/15 bg-white/5 text-sm text-white"
+          >
+            {hasPlayers ? (
+              <button
+                type="button"
+                aria-expanded={isExpanded}
+                onClick={() => toggleExpanded(entry.id)}
+                className="flex w-full items-start justify-between gap-2 px-3.5 py-2.5 transition hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+              >
+                {headerContent}
+              </button>
+            ) : (
+              <div className="flex items-start justify-between gap-2 px-3.5 py-2.5">
+                {headerContent}
+              </div>
+            )}
+            {hasPlayers && isExpanded ? (
+              <ul className="divide-y divide-white/10 border-t border-white/10 bg-black/15 px-3.5 py-2 text-xs text-white/85">
+                {players.map((player) => (
+                  <li
+                    key={`${entry.id}-${player.jerseyNumber ?? "x"}-${player.name}`}
+                    className="flex items-center justify-between gap-2 py-1"
+                  >
+                    <span className="truncate">
+                      {player.jerseyNumber !== null ? (
+                        <span className="mr-2 font-semibold text-white/65 tabular-nums">
+                          #{player.jerseyNumber}
+                        </span>
+                      ) : null}
+                      {player.name}
+                    </span>
+                    {player.position ? (
+                      <span className="shrink-0 text-white/60">
+                        {player.position}
+                      </span>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </li>
+        );
+      })}
     </ul>
   );
 }

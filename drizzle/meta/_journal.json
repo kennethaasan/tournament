@@ -36,6 +36,13 @@
       "when": 1796069762105,
       "tag": "0004_previous_captain_cross",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797818006474,
+      "tag": "0005_add_team_contact_name",
+      "breakpoints": true
     }
   ]
 }
