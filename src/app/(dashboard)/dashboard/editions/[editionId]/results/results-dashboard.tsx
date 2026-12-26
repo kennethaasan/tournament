@@ -197,8 +197,7 @@ export function ResultsDashboard({ editionId }: { editionId: string }) {
   );
   const isLoading =
     matchesQuery.isLoading || venuesQuery.isLoading || entriesQuery.isLoading;
-  // Keep showing the matches we have if a later refresh fails.
-  const refreshFailed = Boolean(matchesQuery.error && matchesQuery.data);
+  // A failed refetch must not hide the matches that are already loaded.
   const loadError =
     matchesQuery.error instanceof Error && !matchesQuery.data
       ? matchesQuery.error.message
@@ -430,7 +429,7 @@ export function ResultsDashboard({ editionId }: { editionId: string }) {
         </div>
       ) : (
         <>
-          {refreshFailed ? (
+          {matchesQuery.error ? (
             <div
               role="alert"
               className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
