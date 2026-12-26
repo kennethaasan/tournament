@@ -27,6 +27,7 @@ export type CreateTeamInput = {
   name: string;
   slug?: string | null;
   editionId?: string | null;
+  contactName?: string | null;
   contactEmail?: string | null;
   contactPhone?: string | null;
 };
@@ -37,6 +38,7 @@ export async function createTeam(input: CreateTeamInput): Promise<Team> {
       name: input.name,
       slug: input.slug,
       edition_id: input.editionId,
+      contact_name: input.contactName,
       contact_email: input.contactEmail,
       contact_phone: input.contactPhone,
     },

@@ -32,6 +32,7 @@ export const GET = createApiHandler<RouteParams>(
           id: roster.team.id,
           name: roster.team.name,
           slug: roster.team.slug,
+          contact_name: roster.team.contactName,
           contact_email: roster.team.contactEmail,
           contact_phone: roster.team.contactPhone,
         },
@@ -63,6 +64,7 @@ export const GET = createApiHandler<RouteParams>(
 type UpdateTeamBody = {
   name?: string;
   slug?: string | null;
+  contact_name?: string | null;
   contact_email?: string | null;
   contact_phone?: string | null;
 };
@@ -112,6 +114,7 @@ export const PATCH = createApiHandler<RouteParams>(
     const team = await updateTeam(teamId, {
       name: trimmedName,
       slug: body.slug,
+      contactName: body.contact_name,
       contactEmail: body.contact_email,
       contactPhone: body.contact_phone,
     });
@@ -125,6 +128,7 @@ export const PATCH = createApiHandler<RouteParams>(
         duringLockedTournament: policy?.isLockedForManager ?? false,
         details: {
           name: body.name ?? null,
+          contact_name: body.contact_name ?? null,
           contact_email: body.contact_email ?? null,
           contact_phone: body.contact_phone ?? null,
         },
@@ -136,6 +140,7 @@ export const PATCH = createApiHandler<RouteParams>(
         id: team.id,
         name: team.name,
         slug: team.slug,
+        contact_name: team.contactName,
         contact_email: team.contactEmail,
         contact_phone: team.contactPhone,
       },

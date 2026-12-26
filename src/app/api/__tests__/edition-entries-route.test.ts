@@ -96,5 +96,8 @@ describe("GET /api/editions/[editionId]/entries", () => {
 
     expect(response.status).toBe(200);
     expect(body.entries).toHaveLength(2);
+    expect(body.entries[0]).toHaveProperty("squad_count", 0);
+    expect(body.entries[0].team).toHaveProperty("managers");
+    expect(body.entries[0].team).toHaveProperty("contact_name");
   });
 });

@@ -49,7 +49,7 @@ function formatDateTime(
   }
 
   return new Intl.DateTimeFormat("nb-NO", {
-    dateStyle: "long",
+    dateStyle: "medium",
     timeStyle: "short",
     timeZone,
   }).format(parsed);
