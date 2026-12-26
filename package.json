@@ -83,7 +83,7 @@
     "@types/react-dom": "^19.3.0",
     "@types/uuid": "^10.0.0",
     "@vitejs/plugin-react": "^6.3.0",
-    "@vitest/coverage-v8": "^4.1.12",
+    "@vitest/coverage-v8": "^5.1.2",
     "babel-plugin-react-compiler": "1.0.0",
     "drizzle-kit": "^0.31.11",
     "happy-dom": "^21.0.4",
@@ -94,7 +94,7 @@
     "tsx": "^4.21.0",
     "typescript": "^5",
     "vite-tsconfig-paths": "^6.1.1",
-    "vitest": "^4.1.12",
+    "vitest": "^5.1.2",
     "vitest-axe": "^0.1.0",
     "wait-on": "^9.0.3"
   },
