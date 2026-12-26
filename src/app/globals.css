@@ -138,8 +138,11 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-sm: calc(var(--radius) - 4px);
 
-  --font-sans: var(--font-sans);
-  --font-display: var(--font-display);
+  --font-sans:
+    var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display:
+    var(--font-plus-jakarta), var(--font-inter), ui-sans-serif, system-ui,
+    sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
@@ -154,7 +157,8 @@
   body {
     background: var(--background);
     color: var(--foreground);
-    font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+    font-family:
+      var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
     line-height: 1.5;
     text-align: start;
     min-height: 100vh;
@@ -163,7 +167,9 @@
 
   h1,
   h2 {
-    font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+    font-family:
+      var(--font-plus-jakarta), var(--font-inter), ui-sans-serif, system-ui,
+      sans-serif;
   }
 
   h1,
@@ -203,7 +209,9 @@
 }
 
 .font-display {
-  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+  font-family:
+    var(--font-plus-jakarta), var(--font-inter), ui-sans-serif, system-ui,
+    sans-serif;
 }
 
 /* ==========================================================================

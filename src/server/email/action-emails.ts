@@ -20,6 +20,9 @@ import {
   getEditionTeamManagerEmails,
   getGlobalAdminEmails,
   getTeamManagerEmails,
+  getTeamManagersByTeamIds,
+  resolvePrimaryManagerName,
+  type TeamManagerInfo,
   uniqueEmails,
 } from "./recipients";
 import { type SendEmailResult, sendEmailBestEffort } from "./send-email";
@@ -36,14 +39,39 @@ export async function sendEntrySubmittedEmails(input: {
   editionId: string;
 }): Promise<{ team: EmailSendSummary; admins: EmailSendSummary } | null> {
   try {
-    const [team, editionContext] = await Promise.all([
+    const [team, editionContext, entryRows] = await Promise.all([
       getTeamContext(input.teamId),
       getEditionContext(input.editionId),
+      db
+        .select({
+          teamId: entries.teamId,
+          status: entries.status,
+          notes: entries.notes,
+        })
+        .from(entries)
+        .where(eq(entries.editionId, input.editionId)),
     ]);
 
     if (!team || !editionContext) {
       return null;
     }
+
+    const thisEntry = entryRows.find((row) => row.teamId === input.teamId);
+    const notes = thisEntry?.notes?.trim() || null;
+    const approvedCount = entryRows.filter(
+      (row) => row.status === "approved",
+    ).length;
+    const pendingCount = entryRows.filter(
+      (row) => row.status === "pending",
+    ).length;
+    const activeTotal = approvedCount + pendingCount;
+
+    const managerName = resolvePrimaryManagerName(
+      team.contactName,
+      team.managers,
+    );
+    const contactEmail = team.contactEmail ?? team.managers[0]?.email ?? null;
+    const contactPhone = team.contactPhone;
 
     const teamRecipients = await getTeamNotificationEmails(input.teamId, team);
     const adminRecipients = uniqueEmails([
@@ -51,48 +79,116 @@ export async function sendEntrySubmittedEmails(input: {
       ...(await getGlobalAdminEmails()),
     ]);
 
+    const appUrl = baseAppUrl();
+    const editionAdminUrl = appUrl
+      ? `${appUrl}/dashboard/editions/${input.editionId}`
+      : null;
+    const squadUrl = appUrl
+      ? `${appUrl}/dashboard/editions/${input.editionId}/teams/${input.teamId}/squad`
+      : null;
+
+    const closesAtLabel = editionContext.registrationClosesAt
+      ? formatDateTime(editionContext.registrationClosesAt, {
+          timeZone: editionContext.timezone ?? "Europe/Oslo",
+        })
+      : null;
+
     const teamSubject = `Påmelding sendt – ${team.name} (${editionContext.editionLabel})`;
     const adminSubject = `Ny påmelding – ${team.name} (${editionContext.editionLabel})`;
 
-    const teamText = [
-      "Hei!",
+    const teamTextLines = [
+      managerName ? `Hei ${managerName}!` : "Hei!",
       "",
       `Påmeldingen for ${team.name} til ${editionContext.competitionName} ${editionContext.editionLabel} er sendt inn.`,
-      "Du kan følge statusen i administrasjonen.",
-      baseAppUrl() ? baseAppUrl() : "",
-    ]
-      .filter(isNonEmptyString)
-      .join("\n");
+    ];
+    if (closesAtLabel) {
+      teamTextLines.push(
+        `Du kan oppdatere spillertropp og endre lagnavn frem til påmeldingsfristen: ${closesAtLabel}.`,
+      );
+    }
+    teamTextLines.push("Du kan følge statusen i administrasjonen.");
+    if (squadUrl) {
+      teamTextLines.push("", `Administrer spillertropp: ${squadUrl}`);
+    } else if (appUrl) {
+      teamTextLines.push("", appUrl);
+    }
+    const organizerContactText = formatOrganizerContactText(editionContext);
+    if (organizerContactText) {
+      teamTextLines.push("", organizerContactText);
+    }
+    const teamText = teamTextLines.join("\n");
 
-    const adminText = [
+    const adminDetailTextLines = [
+      `Lag: ${team.name}`,
+      managerName ? `Lagleder / kontaktperson: ${managerName}` : null,
+      contactEmail ? `E-post: ${contactEmail}` : null,
+      contactPhone ? `Telefon: ${contactPhone}` : null,
+      notes ? `Merknad: ${notes}` : null,
+    ].filter(isNonEmptyString);
+
+    const adminTextLines = [
       "Hei!",
       "",
       `En ny påmelding er sendt inn for ${team.name} i ${editionContext.competitionName} ${editionContext.editionLabel}.`,
-      "Gå til administrasjonen for å behandle påmeldingen.",
-      baseAppUrl() ? baseAppUrl() : "",
-    ]
-      .filter(isNonEmptyString)
-      .join("\n");
+      "",
+      ...adminDetailTextLines,
+      "",
+      `Status i utgaven: ${activeTotal} påmeldte lag (${approvedCount} godkjente, ${pendingCount} venter på godkjenning).`,
+      editionAdminUrl ? "" : null,
+      editionAdminUrl ? `Behandle påmeldingen: ${editionAdminUrl}` : null,
+    ].filter((line): line is string => line !== null);
+    const adminText = adminTextLines.join("\n");
 
-    const teamHtml = wrapHtml([
-      `<p>Hei!</p>`,
+    const teamHtmlLines = [
+      `<p>${managerName ? `Hei ${escapeHtml(managerName)}!` : "Hei!"}</p>`,
       `<p>Påmeldingen for <strong>${escapeHtml(team.name)}</strong> til ${escapeHtml(
         editionContext.competitionName,
       )} ${escapeHtml(editionContext.editionLabel)} er sendt inn.</p>`,
-      `<p>Du kan følge statusen i administrasjonen.</p>`,
-      baseAppUrl()
-        ? `<p><a href="${escapeHtml(baseAppUrl() ?? "")}">Åpne administrasjonen</a></p>`
+    ];
+    if (closesAtLabel) {
+      teamHtmlLines.push(
+        `<p>Du kan oppdatere spillertropp og endre lagnavn frem til påmeldingsfristen: <strong>${escapeHtml(closesAtLabel)}</strong>.</p>`,
+      );
+    }
+    teamHtmlLines.push(`<p>Du kan følge statusen i administrasjonen.</p>`);
+    if (squadUrl) {
+      teamHtmlLines.push(
+        `<p><a href="${escapeHtml(squadUrl)}">Administrer spillertropp</a></p>`,
+      );
+    } else if (appUrl) {
+      teamHtmlLines.push(
+        `<p><a href="${escapeHtml(appUrl)}">Åpne administrasjonen</a></p>`,
+      );
+    }
+    const organizerContactHtml = formatOrganizerContactHtml(editionContext);
+    if (organizerContactHtml) {
+      teamHtmlLines.push(organizerContactHtml);
+    }
+    const teamHtml = wrapHtml(teamHtmlLines);
+
+    const adminDetailHtmlItems = [
+      `<li><strong>Lag:</strong> ${escapeHtml(team.name)}</li>`,
+      managerName
+        ? `<li><strong>Lagleder / kontaktperson:</strong> ${escapeHtml(managerName)}</li>`
         : "",
-    ]);
+      contactEmail
+        ? `<li><strong>E-post:</strong> <a href="mailto:${escapeHtml(contactEmail)}">${escapeHtml(contactEmail)}</a></li>`
+        : "",
+      contactPhone
+        ? `<li><strong>Telefon:</strong> <a href="tel:${escapeHtml(contactPhone)}">${escapeHtml(contactPhone)}</a></li>`
+        : "",
+      notes ? `<li><strong>Merknad:</strong> ${escapeHtml(notes)}</li>` : "",
+    ].filter(isNonEmptyString);
 
     const adminHtml = wrapHtml([
       `<p>Hei!</p>`,
       `<p>En ny påmelding er sendt inn for <strong>${escapeHtml(team.name)}</strong> i ${escapeHtml(
         editionContext.competitionName,
       )} ${escapeHtml(editionContext.editionLabel)}.</p>`,
-      `<p>Gå til administrasjonen for å behandle påmeldingen.</p>`,
-      baseAppUrl()
-        ? `<p><a href="${escapeHtml(baseAppUrl() ?? "")}">Åpne administrasjonen</a></p>`
+      `<ul>${adminDetailHtmlItems.join("")}</ul>`,
+      `<p>Status i utgaven: <strong>${activeTotal} påmeldte lag</strong> (${approvedCount} godkjente, ${pendingCount} venter på godkjenning).</p>`,
+      editionAdminUrl
+        ? `<p><a href="${escapeHtml(editionAdminUrl)}">Behandle påmeldingen</a></p>`
         : "",
     ]);
 
@@ -145,10 +241,29 @@ export async function sendEntryStatusEmails(input: {
     const recipients = await getTeamNotificationEmails(input.teamId, team);
     const statusLabel = input.status === "approved" ? "godkjent" : "avvist";
     const reason = input.reason?.trim();
+    const managerName = resolvePrimaryManagerName(
+      team.contactName,
+      team.managers,
+    );
+    const appUrl = baseAppUrl();
+    const squadUrl = appUrl
+      ? `${appUrl}/dashboard/editions/${input.editionId}/teams/${input.teamId}/squad`
+      : null;
+    const isDeadlineInFuture =
+      editionContext.registrationClosesAt !== null &&
+      editionContext.registrationClosesAt.getTime() > Date.now();
+    const closesAtLabel =
+      input.status === "approved" &&
+      isDeadlineInFuture &&
+      editionContext.registrationClosesAt
+        ? formatDateTime(editionContext.registrationClosesAt, {
+            timeZone: editionContext.timezone ?? "Europe/Oslo",
+          })
+        : null;
 
     const subject = `Påmelding ${statusLabel} – ${team.name} (${editionContext.editionLabel})`;
     const textLines = [
-      "Hei!",
+      managerName ? `Hei ${managerName}!` : "Hei!",
       "",
       `Påmeldingen for ${team.name} i ${editionContext.competitionName} ${editionContext.editionLabel} er ${statusLabel}.`,
     ];
@@ -157,12 +272,26 @@ export async function sendEntryStatusEmails(input: {
       textLines.push("", `Begrunnelse: ${reason}`);
     }
 
-    if (baseAppUrl()) {
-      textLines.push("", baseAppUrl() ?? "");
+    if (closesAtLabel) {
+      textLines.push(
+        "",
+        `Husk at du kan legge inn spillertropp og endre lagnavn frem til påmeldingsfristen: ${closesAtLabel}.`,
+      );
+    }
+
+    if (input.status === "approved" && squadUrl) {
+      textLines.push("", `Åpne spillertropp: ${squadUrl}`);
+    } else if (appUrl) {
+      textLines.push("", appUrl);
+    }
+
+    const organizerContactText = formatOrganizerContactText(editionContext);
+    if (organizerContactText) {
+      textLines.push("", organizerContactText);
     }
 
     const htmlLines = [
-      `<p>Hei!</p>`,
+      `<p>${managerName ? `Hei ${escapeHtml(managerName)}!` : "Hei!"}</p>`,
       `<p>Påmeldingen for <strong>${escapeHtml(team.name)}</strong> i ${escapeHtml(
         editionContext.competitionName,
       )} ${escapeHtml(editionContext.editionLabel)} er <strong>${escapeHtml(
@@ -174,10 +303,25 @@ export async function sendEntryStatusEmails(input: {
       htmlLines.push(`<p>Begrunnelse: ${escapeHtml(reason)}</p>`);
     }
 
-    if (baseAppUrl()) {
+    if (closesAtLabel) {
       htmlLines.push(
-        `<p><a href="${escapeHtml(baseAppUrl() ?? "")}">Åpne administrasjonen</a></p>`,
+        `<p>Husk at du kan legge inn spillertropp og endre lagnavn frem til påmeldingsfristen: <strong>${escapeHtml(closesAtLabel)}</strong>.</p>`,
       );
+    }
+
+    if (input.status === "approved" && squadUrl) {
+      htmlLines.push(
+        `<p><a href="${escapeHtml(squadUrl)}">Åpne spillertropp</a></p>`,
+      );
+    } else if (appUrl) {
+      htmlLines.push(
+        `<p><a href="${escapeHtml(appUrl)}">Åpne administrasjonen</a></p>`,
+      );
+    }
+
+    const organizerContactHtml = formatOrganizerContactHtml(editionContext);
+    if (organizerContactHtml) {
+      htmlLines.push(organizerContactHtml);
     }
 
     const htmlBody = wrapHtml(htmlLines);
@@ -808,13 +952,19 @@ type EditionContext = {
   competitionName: string;
   competitionSlug: string;
   timezone: string | null;
+  contactEmail: string | null;
+  contactPhone: string | null;
+  registrationClosesAt: Date | null;
 };
 
 type TeamContext = {
   id: string;
   name: string;
   slug: string;
+  contactName: string | null;
   contactEmail: string | null;
+  contactPhone: string | null;
+  managers: TeamManagerInfo[];
 };
 
 type MatchContext = EditionContext & {
@@ -832,6 +982,38 @@ function baseAppUrl(): string | null {
   return base.length > 0 ? base : null;
 }
 
+function formatOrganizerContactText(context: EditionContext): string | null {
+  const parts: string[] = [];
+  if (context.contactEmail) {
+    parts.push(`e-post: ${context.contactEmail}`);
+  }
+  if (context.contactPhone) {
+    parts.push(`tlf: ${context.contactPhone}`);
+  }
+  if (parts.length === 0) {
+    return null;
+  }
+  return `Spørsmål? Kontakt arrangør på ${parts.join(" eller ")}.`;
+}
+
+function formatOrganizerContactHtml(context: EditionContext): string | null {
+  const parts: string[] = [];
+  if (context.contactEmail) {
+    parts.push(
+      `e-post <a href="mailto:${escapeHtml(context.contactEmail)}">${escapeHtml(context.contactEmail)}</a>`,
+    );
+  }
+  if (context.contactPhone) {
+    parts.push(
+      `tlf <a href="tel:${escapeHtml(context.contactPhone)}">${escapeHtml(context.contactPhone)}</a>`,
+    );
+  }
+  if (parts.length === 0) {
+    return null;
+  }
+  return `<p style="color: #475569; font-size: 14px;">Spørsmål? Kontakt arrangør på ${parts.join(" eller ")}.</p>`;
+}
+
 async function getEditionContext(
   editionId: string,
 ): Promise<EditionContext | null> {
@@ -844,6 +1026,9 @@ async function getEditionContext(
       competitionName: competitions.name,
       competitionSlug: competitions.slug,
       timezone: editions.timezone,
+      contactEmail: editions.contactEmail,
+      contactPhone: editions.contactPhone,
+      registrationClosesAt: editions.registrationClosesAt,
     })
     .from(editions)
     .innerJoin(competitions, eq(competitions.id, editions.competitionId))
@@ -863,19 +1048,27 @@ async function getEditionContext(
     competitionName: context.competitionName,
     competitionSlug: context.competitionSlug,
     timezone: context.timezone ?? null,
+    contactEmail: context.contactEmail ?? null,
+    contactPhone: context.contactPhone ?? null,
+    registrationClosesAt: context.registrationClosesAt ?? null,
   };
 }
 
 async function getTeamContext(teamId: string): Promise<TeamContext | null> {
-  const team = await db.query.teams.findFirst({
-    columns: {
-      id: true,
-      name: true,
-      slug: true,
-      contactEmail: true,
-    },
-    where: eq(teams.id, teamId),
-  });
+  const [team, managersByTeam] = await Promise.all([
+    db.query.teams.findFirst({
+      columns: {
+        id: true,
+        name: true,
+        slug: true,
+        contactName: true,
+        contactEmail: true,
+        contactPhone: true,
+      },
+      where: eq(teams.id, teamId),
+    }),
+    getTeamManagersByTeamIds([teamId]),
+  ]);
 
   if (!team) {
     return null;
@@ -885,7 +1078,10 @@ async function getTeamContext(teamId: string): Promise<TeamContext | null> {
     id: team.id,
     name: team.name,
     slug: team.slug,
+    contactName: team.contactName ?? null,
     contactEmail: team.contactEmail ?? null,
+    contactPhone: team.contactPhone ?? null,
+    managers: managersByTeam.get(team.id) ?? [],
   };
 }
 
@@ -895,7 +1091,9 @@ async function getTeamForEntry(entryId: string): Promise<TeamContext | null> {
       id: teams.id,
       name: teams.name,
       slug: teams.slug,
+      contactName: teams.contactName,
       contactEmail: teams.contactEmail,
+      contactPhone: teams.contactPhone,
     })
     .from(entries)
     .innerJoin(teams, eq(teams.id, entries.teamId))
@@ -907,11 +1105,16 @@ async function getTeamForEntry(entryId: string): Promise<TeamContext | null> {
     return null;
   }
 
+  const managersByTeam = await getTeamManagersByTeamIds([team.id]);
+
   return {
     id: team.id,
     name: team.name,
     slug: team.slug,
+    contactName: team.contactName ?? null,
     contactEmail: team.contactEmail ?? null,
+    contactPhone: team.contactPhone ?? null,
+    managers: managersByTeam.get(team.id) ?? [],
   };
 }
 

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { translateEntryStatus } from "@/lib/utils/translations";
 import {
   getCompetitionsForUser,
+  getGlobalAdminOverview,
   getTeamsForUser,
 } from "@/modules/admin/service";
 import { getSessionFromHeaders, userHasRole } from "@/server/auth";
@@ -33,21 +34,37 @@ export default async function DashboardHomePage() {
     roleFlags.isGlobalAdmin ||
     roleFlags.isCompetitionAdmin ||
     roleFlags.isTeamManager;
-  const sections = buildDashboardSections(roleFlags);
+  const sections = buildDashboardSections(roleFlags)
+    .map((section) => ({
+      ...section,
+      links: section.links.filter((link) => link.href !== "/dashboard"),
+    }))
+    .filter((section) => section.links.length > 0);
 
   const managedTeams =
     roleFlags.isTeamManager && userId ? await getTeamsForUser(userId) : [];
-  const managedCompetitions =
-    roleFlags.isCompetitionAdmin && userId
+  const managedCompetitions = roleFlags.isGlobalAdmin
+    ? (await getGlobalAdminOverview()).competitions.map((comp) => ({
+        id: comp.id,
+        name: comp.name,
+        slug: comp.slug,
+      }))
+    : roleFlags.isCompetitionAdmin && userId
       ? await getCompetitionsForUser(userId)
       : [];
 
+  const firstTeam = managedTeams[0];
   const primaryAction =
     !hasAnyRole || roleFlags.isGlobalAdmin
       ? { label: "Opprett konkurranse", href: "/dashboard/competitions/new" }
-      : roleFlags.isCompetitionAdmin || roleFlags.isTeamManager
-        ? { label: "Send invitasjon", href: "/dashboard/invitations" }
-        : { label: "Åpne varsler", href: "/dashboard/notifications" };
+      : roleFlags.isCompetitionAdmin
+        ? { label: "Mine konkurranser", href: "/dashboard/competitions" }
+        : firstTeam
+          ? {
+              label: "Administrer stall",
+              href: `/dashboard/teams/${firstTeam.id}/roster`,
+            }
+          : null;
 
   const roleLabel = roleFlags.isGlobalAdmin
     ? "Global admin"
@@ -55,16 +72,20 @@ export default async function DashboardHomePage() {
       ? "Konkurranseadmin"
       : roleFlags.isTeamManager
         ? "Lagleder"
-        : "Administrator";
+        : "Bruker";
+
+  const competitionsHeading = roleFlags.isGlobalAdmin
+    ? "Konkurranser"
+    : "Mine konkurranser";
 
   return (
     <div className="space-y-10">
       <PageHero
         eyebrow={`Dashboard · ${roleLabel}`}
         title="Oversikt og snarveier"
-        description="Samle oppgaver, invitasjoner og turneringsverktøy på ett sted."
-        actionLabel={primaryAction.label}
-        actionHref={primaryAction.href as Route}
+        description="Samle oppgaver, konkurranser og lagverktøy på ett sted."
+        actionLabel={primaryAction?.label}
+        actionHref={primaryAction?.href as Route | undefined}
       />
 
       {!hasAnyRole ? (
@@ -156,16 +177,26 @@ export default async function DashboardHomePage() {
 
       {managedCompetitions.length > 0 && (
         <section className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-3">
             <h2 className="font-display text-xl font-bold text-foreground">
-              Mine konkurranser
+              {competitionsHeading}
             </h2>
-            <span className="tabular-nums text-sm font-medium text-muted-foreground">
-              {managedCompetitions.length} totalt
-            </span>
+            <div className="flex items-center gap-3">
+              <span className="tabular-nums text-sm font-medium text-muted-foreground">
+                {managedCompetitions.length} totalt
+              </span>
+              {roleFlags.isGlobalAdmin ? (
+                <Link
+                  href="/dashboard/admin/overview"
+                  className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+                >
+                  Se plattformstatus
+                </Link>
+              ) : null}
+            </div>
           </div>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {managedCompetitions.map((comp) => (
+            {managedCompetitions.slice(0, 6).map((comp) => (
               <Card key={comp.id}>
                 <CardHeader className="pb-3">
                   <CardTitle>{comp.name}</CardTitle>

@@ -9,6 +9,7 @@ import {
 import {
   fromApiScoreboardPayload,
   type ScoreboardData,
+  type ScoreboardEntry,
 } from "@/modules/public/scoreboard-types";
 
 const DEFAULT_MAX_POLLING_AGE_MS = 1000 * 60 * 60 * 18;
@@ -24,7 +25,9 @@ export function useScoreboardPoll(options: UseScoreboardPollOptions) {
   const { competitionSlug, editionSlug, initialData, maxPollingAgeMs } =
     options;
   const entryDirectory = useRef(
-    new Map(initialData.entries.map((entry) => [entry.id, entry.name])),
+    new Map<string, ScoreboardEntry>(
+      initialData.entries.map((entry) => [entry.id, entry]),
+    ),
   );
   const openedAt = useRef(Date.now());
   const [isWindowVisible, setIsWindowVisible] = useState(true);
@@ -62,10 +65,7 @@ export function useScoreboardPoll(options: UseScoreboardPollOptions) {
       mergeEntryDirectory(entryDirectory.current, parsed);
       return {
         ...parsed,
-        entries: Array.from(entryDirectory.current, ([id, name]) => ({
-          id,
-          name,
-        })),
+        entries: Array.from(entryDirectory.current.values()),
       };
     },
     initialData,
@@ -94,19 +94,32 @@ export function useScoreboardPoll(options: UseScoreboardPollOptions) {
 }
 
 function mergeEntryDirectory(
-  directory: Map<string, string>,
+  directory: Map<string, ScoreboardEntry>,
   data: ScoreboardData,
 ) {
   for (const entry of data.entries) {
-    directory.set(entry.id, entry.name);
+    const existing = directory.get(entry.id);
+    directory.set(entry.id, existing ? { ...existing, ...entry } : entry);
   }
 
   for (const match of data.matches) {
     if (match.home.entryId) {
-      directory.set(match.home.entryId, match.home.name);
+      const existing = directory.get(match.home.entryId);
+      directory.set(
+        match.home.entryId,
+        existing
+          ? { ...existing, name: match.home.name }
+          : { id: match.home.entryId, name: match.home.name },
+      );
     }
     if (match.away.entryId) {
-      directory.set(match.away.entryId, match.away.name);
+      const existing = directory.get(match.away.entryId);
+      directory.set(
+        match.away.entryId,
+        existing
+          ? { ...existing, name: match.away.name }
+          : { id: match.away.entryId, name: match.away.name },
+      );
     }
   }
 }

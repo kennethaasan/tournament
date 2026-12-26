@@ -25,6 +25,7 @@ beforeEach(async () => {
     id: TEAM_ID,
     name: "Ravens",
     slug: "ravens",
+    contactName: "Coach Raven",
   });
 });
 
@@ -58,6 +59,7 @@ describe("teams route", () => {
     const body = await response.json();
 
     expect(response.status).toBe(200);
+    expect(body.team.contact_name).toBe("Coach Raven");
     expect(body.members).toHaveLength(1);
     expect(body.members[0]?.person.full_name).toBe("Theo Jones");
   });

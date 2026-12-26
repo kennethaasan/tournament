@@ -2,6 +2,7 @@ import type { Route } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { translateEditionFormat } from "@/lib/utils/translations";
 import { getCompetitionsForUser } from "@/modules/admin/service";
 import { getSessionFromHeaders, userHasRole } from "@/server/auth";
 import { Badge } from "@/ui/components/badge";
@@ -20,6 +21,7 @@ export const dynamic = "force-dynamic";
 const datetimeFormatter = new Intl.DateTimeFormat("nb-NO", {
   dateStyle: "medium",
   timeStyle: "short",
+  timeZone: "Europe/Oslo",
 });
 
 export default async function MyCompetitionsPage() {
@@ -58,10 +60,13 @@ export default async function MyCompetitionsPage() {
       ) : (
         <div className="space-y-6">
           {competitions.map((competition) => {
-            const publishedEditions = competition.editions.filter(
+            const sortedEditions = [...competition.editions].sort((a, b) =>
+              b.slug.localeCompare(a.slug, "nb", { numeric: true }),
+            );
+            const publishedEditions = sortedEditions.filter(
               (edition) => edition.status === "published",
             ).length;
-            const draftEditions = competition.editions.filter(
+            const draftEditions = sortedEditions.filter(
               (edition) => edition.status === "draft",
             ).length;
 
@@ -96,14 +101,14 @@ export default async function MyCompetitionsPage() {
                     </div>
                   </div>
                 </CardHeader>
-                <CardContent className="space-y-4 pt-4">
-                  {competition.editions.length === 0 ? (
+                <CardContent className="space-y-4 pt-5">
+                  {sortedEditions.length === 0 ? (
                     <p className="text-sm text-muted-foreground">
                       Ingen utgaver opprettet enda.
                     </p>
                   ) : (
                     <ul className="divide-y divide-border">
-                      {competition.editions.map((edition) => (
+                      {sortedEditions.map((edition) => (
                         <li
                           key={edition.id}
                           className="flex flex-wrap items-center justify-between gap-4 py-4 first:pt-0 last:pb-0"
@@ -120,7 +125,8 @@ export default async function MyCompetitionsPage() {
                               )}
                             </div>
                             <div className="text-sm text-muted-foreground">
-                              {edition.slug} · {edition.format} ·{" "}
+                              {edition.slug} ·{" "}
+                              {translateEditionFormat(edition.format)} ·{" "}
                               {edition.timezone}
                             </div>
                             <div className="tabular-nums text-sm text-muted-foreground">

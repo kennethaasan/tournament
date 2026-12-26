@@ -1,14 +1,15 @@
 import {
   ArrowRight,
+  ArrowUpRight,
   CalendarClock,
   MonitorPlay,
   ShieldCheck,
   Users,
 } from "lucide-react";
+import type { Route } from "next";
 import Link from "next/link";
 import { Button } from "@/ui/components/button";
 import { LandingScoreboardPreview } from "@/ui/components/landing-scoreboard-preview";
-import { NavigationGrid } from "@/ui/components/navigation-links";
 import { SiteNavbar } from "@/ui/components/site-navbar";
 
 const FEATURES = [
@@ -35,6 +36,37 @@ const FEATURES = [
     title: "Trygg drift fra sidelinja",
     description:
       "Før mål, kort og resultater direkte fra mobilen med rollebasert tilgangsstyring og full revisjonslogg på alle endringer.",
+  },
+];
+
+const ENTRY_POINTS: Array<{
+  title: string;
+  description: string;
+  href: Route;
+}> = [
+  {
+    title: "Opprett ny turnering",
+    description:
+      "Sett opp konkurranse, første utgave, påmeldingsvindu og storskjermtema på få minutter.",
+    href: "/dashboard/competitions/new",
+  },
+  {
+    title: "Gå til kontrollpanelet",
+    description:
+      "Administrer dine konkurranser, godkjenn påmeldte lag og før resultater live på kampdag.",
+    href: "/dashboard",
+  },
+  {
+    title: "Logg inn som lagleder",
+    description:
+      "Hold spillertropp, draktnummer og lagnavn oppdatert frem til påmeldingsfristen.",
+    href: "/auth/login",
+  },
+  {
+    title: "Brukerveiledning",
+    description:
+      "Steg-for-steg guide til kampoppsett, lagledelse, resultater og storskjermvisning.",
+    href: "/hjelp",
   },
 ];
 
@@ -76,7 +108,7 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Editorial Capabilities Band (structured with dividers, not boxed card cages) */}
+        {/* Editorial Capabilities Band */}
         <section className="mx-auto max-w-[1440px] px-4 py-20 sm:px-6 sm:py-24">
           <div className="max-w-2xl space-y-3">
             <h2 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
@@ -110,16 +142,17 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Direct Tool Shortcuts */}
+        {/* Sensible Role-Based Entry Points */}
         <section className="border-t border-border bg-muted/40 py-20">
           <div className="mx-auto max-w-[1440px] space-y-8 px-4 sm:px-6">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
               <div className="space-y-2">
                 <h2 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-                  Gå direkte til verktøyene
+                  Kom raskt i gang
                 </h2>
                 <p className="max-w-[60ch] text-base text-muted-foreground">
-                  Hopp rett inn i riktig del av systemet basert på rollen din.
+                  Velg inngangen som passer rollen din som arrangør eller
+                  lagleder.
                 </p>
               </div>
               <Button asChild variant="outline" className="w-fit">
@@ -129,7 +162,31 @@ export default function LandingPage() {
                 </Link>
               </Button>
             </div>
-            <NavigationGrid />
+
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {ENTRY_POINTS.map((item) => (
+                <Link
+                  key={item.title}
+                  href={item.href}
+                  className="group flex flex-col justify-between gap-3 rounded-xl border border-border bg-card p-5 transition-[border-color,background-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-primary/50 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <div className="space-y-1.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <h3 className="text-base font-semibold text-foreground transition-colors group-hover:text-primary">
+                        {item.title}
+                      </h3>
+                      <ArrowUpRight
+                        className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary"
+                        aria-hidden="true"
+                      />
+                    </div>
+                    <p className="text-sm leading-relaxed text-muted-foreground">
+                      {item.description}
+                    </p>
+                  </div>
+                </Link>
+              ))}
+            </div>
           </div>
         </section>
 

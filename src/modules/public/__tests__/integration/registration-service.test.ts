@@ -362,4 +362,45 @@ describe("public registration service", () => {
     });
     expect(orphanedUser).toBeUndefined();
   });
+
+  test("persists contact_name and exposes manager_name without leaking private contact info publicly", async () => {
+    const result = await registerPublicTeam({
+      competitionSlug: "vanvikan-julecup",
+      editionSlug: "2026",
+      teamName: "Privatliv FK",
+      contactName: "Hemmelig Lagleder",
+      contactEmail: "private@example.no",
+      contactPhone: "+47 912 34 567",
+      notes: "Internt notat",
+      auth: null,
+      requestHeaders: new Headers(),
+    });
+
+    expect(result.team.contact_name).toBe("Hemmelig Lagleder");
+
+    // Approve entry so it appears on public participant list
+    await db
+      .update(entries)
+      .set({ status: "approved", approvedAt: new Date() })
+      .where(eq(entries.id, result.entry.id));
+
+    const publicInfo = await getPublicRegistrationInfo({
+      competitionSlug: "vanvikan-julecup",
+      editionSlug: "2026",
+    });
+
+    const entry = publicInfo.entries.find(
+      (item) => item.team_name === "Privatliv FK",
+    );
+    expect(entry).toMatchObject({
+      team_name: "Privatliv FK",
+      status: "approved",
+      manager_name: "Hemmelig Lagleder",
+      squad_count: 0,
+    });
+    const serialized = JSON.stringify(publicInfo.entries);
+    expect(serialized).not.toContain("private@example.no");
+    expect(serialized).not.toContain("+47 912 34 567");
+    expect(serialized).not.toContain("Internt notat");
+  });
 });

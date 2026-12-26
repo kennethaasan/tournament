@@ -87,6 +87,28 @@ test.describe("UI/UX Visual Showcase", () => {
     ).toBeVisible();
     await capturePage(page, "07-signup-desktop");
 
+    await page.goto("/auth/forgot-password", { waitUntil: "domcontentloaded" });
+    await expect(
+      page.getByRole("heading", { name: /Glemt passord/i }),
+    ).toBeVisible();
+    await capturePage(page, "40-forgot-password-desktop");
+
+    await page.goto("/auth/reset-password?token=demo-token", {
+      waitUntil: "domcontentloaded",
+    });
+    await expect(
+      page.getByRole("heading", { name: /Velg nytt passord/i }),
+    ).toBeVisible();
+    await capturePage(page, "41-reset-password-desktop");
+
+    await page.goto("/auth/invitations/demo-token", {
+      waitUntil: "domcontentloaded",
+    });
+    await expect(
+      page.getByRole("heading", { name: /Godta invitasjonen din/i }),
+    ).toBeVisible();
+    await capturePage(page, "49-auth-invitation-accept-desktop");
+
     // 4. Mobile views (390x844)
     await page.setViewportSize(MOBILE_VIEWPORT);
 
@@ -247,18 +269,43 @@ test.describe("UI/UX Visual Showcase", () => {
     await capturePage(page, "20-competition-new-desktop");
 
     // 5. Competition detail + edition management pages (if seeded)
+    let publishedEditionBase: string | null = null;
     if (firstCompetitionHref) {
-      await page.goto(firstCompetitionHref, { waitUntil: "domcontentloaded" });
+      const compBase = firstCompetitionHref.replace(/\/$/, "");
+      await page.goto(compBase, { waitUntil: "domcontentloaded" });
       await expect(page.getByRole("main")).toBeVisible();
+      await expect(page.getByText("Aktiv kontekst")).toBeVisible();
       await capturePage(page, "21-competition-detail-desktop");
 
-      const firstEditionHref = await page
+      // Prefer the published edition so edition pages showcase populated matches/teams/events
+      const publishedEditionLink = page
+        .locator("li", { hasText: "Publisert" })
         .locator('a[href^="/dashboard/editions/"]')
-        .first()
-        .getAttribute("href");
+        .first();
+      const firstEditionHref =
+        (await publishedEditionLink.count()) > 0
+          ? await publishedEditionLink.getAttribute("href")
+          : await page
+              .locator('a[href^="/dashboard/editions/"]')
+              .first()
+              .getAttribute("href");
+
+      // Competition subpages: venues + new edition
+      await page.goto(`${compBase}/venues`, { waitUntil: "domcontentloaded" });
+      await expect(page.getByRole("main")).toBeVisible();
+      await waitForLoaded(page);
+      await capturePage(page, "42-competition-venues-desktop");
+
+      await page.goto(`${compBase}/editions/new`, {
+        waitUntil: "domcontentloaded",
+      });
+      await expect(page.getByRole("main")).toBeVisible();
+      await waitForLoaded(page);
+      await capturePage(page, "43-edition-new-desktop");
 
       if (firstEditionHref) {
         const editionBase = firstEditionHref.replace(/\/$/, "");
+        publishedEditionBase = editionBase;
         const editionPages: Array<[string, string]> = [
           [editionBase, "22-edition-overview-desktop"],
           [`${editionBase}/schedule`, "23-edition-schedule-desktop"],
@@ -275,7 +322,58 @@ test.describe("UI/UX Visual Showcase", () => {
           await expect(page.getByRole("main")).toBeVisible();
           await waitForLoaded(page);
           await capturePage(page, shotName);
+
+          if (shotName === "25-edition-results-desktop") {
+            const firstEditButton = page
+              .getByRole("button", { name: /^Rediger$/i })
+              .first();
+            if (await firstEditButton.isVisible()) {
+              await firstEditButton.click();
+              await expect(page.getByRole("dialog")).toBeVisible();
+              await expect(
+                page.getByRole("button", { name: /Lagre kamp/i }),
+              ).toBeVisible();
+              await waitForLoaded(page);
+              await expect(
+                page.getByRole("button", { name: /Annen hendelse/i }),
+              ).toBeVisible();
+              await capturePage(page, "34-edition-match-editor-modal", {
+                fullPage: false,
+              });
+              await page.keyboard.press("Escape");
+              await expect(page.getByRole("dialog")).toBeHidden();
+            }
+          }
         }
+
+        await page.goto(`${editionBase}/events`, {
+          waitUntil: "domcontentloaded",
+        });
+        await expect(page.getByRole("main")).toBeVisible();
+        await waitForLoaded(page);
+        await capturePage(page, "35-edition-events-desktop");
+
+        // Dark mode verification on key dashboard pages (competition detail, edition overview, matchday results)
+        await page.emulateMedia({ colorScheme: "dark" });
+
+        await page.goto(compBase, { waitUntil: "domcontentloaded" });
+        await expect(page.getByRole("main")).toBeVisible();
+        await expect(page.getByText("Aktiv kontekst")).toBeVisible();
+        await capturePage(page, "44-competition-detail-dark-desktop");
+
+        await page.goto(editionBase, { waitUntil: "domcontentloaded" });
+        await expect(page.getByRole("main")).toBeVisible();
+        await waitForLoaded(page);
+        await capturePage(page, "45-edition-overview-dark-desktop");
+
+        await page.goto(`${editionBase}/results`, {
+          waitUntil: "domcontentloaded",
+        });
+        await expect(page.getByRole("main")).toBeVisible();
+        await waitForLoaded(page);
+        await capturePage(page, "46-edition-results-dark-desktop");
+
+        await page.emulateMedia({ colorScheme: "light" });
       }
     }
 
@@ -309,5 +407,164 @@ test.describe("UI/UX Visual Showcase", () => {
       page.getByRole("heading", { name: /Revisjonslogg/i }),
     ).toBeVisible();
     await capturePage(page, "29-admin-audit-mobile");
+
+    // Mobile matchday results view
+    if (publishedEditionBase) {
+      await page.goto(`${publishedEditionBase}/results`, {
+        waitUntil: "domcontentloaded",
+      });
+      await expect(page.getByRole("main")).toBeVisible();
+      await waitForLoaded(page);
+      await capturePage(page, "47-edition-results-mobile");
+    }
+  });
+
+  test("competition admin competitions list page (desktop)", async ({
+    page,
+    loginAs,
+  }) => {
+    await page.setViewportSize(DESKTOP_VIEWPORT);
+    await loginAs("competitionAdmin");
+
+    await page.goto("/dashboard/competitions", {
+      waitUntil: "domcontentloaded",
+    });
+    await expect(
+      page.getByRole("heading", { name: /Dine konkurranser/i }),
+    ).toBeVisible();
+    await capturePage(page, "48-competition-admin-competitions-desktop");
+  });
+
+  test("team rename deadline states on roster and squad pages (desktop)", async ({
+    page,
+    loginAs,
+  }) => {
+    await page.setViewportSize(DESKTOP_VIEWPORT);
+    await loginAs("teamManager");
+
+    await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
+    await expect(
+      page.getByRole("heading", { name: /Mine lag/i }),
+    ).toBeVisible();
+    await capturePage(page, "50-team-manager-dashboard-desktop");
+    const rosterHref = await page
+      .locator('a[href^="/dashboard/teams/"][href$="/roster"]')
+      .first()
+      .getAttribute("href");
+    const squadHref = await page
+      .locator('a[href^="/dashboard/editions/"][href$="/squad"]')
+      .first()
+      .getAttribute("href");
+
+    expect(rosterHref).toBeTruthy();
+    expect(squadHref).toBeTruthy();
+
+    let policyOverride: {
+      is_admin: boolean;
+      is_locked_for_manager: boolean;
+      can_add: boolean;
+      can_modify: boolean;
+      can_rename: boolean;
+      reason: string | null;
+      rename_reason: string | null;
+      rename_deadline_at: string | null;
+    } = {
+      is_admin: false,
+      is_locked_for_manager: false,
+      can_add: true,
+      can_modify: true,
+      can_rename: true,
+      reason: null,
+      rename_reason: null,
+      rename_deadline_at: "2026-12-20T22:59:00.000Z",
+    };
+
+    const interceptPolicy = async (
+      route: Parameters<Parameters<Page["route"]>[1]>[0],
+    ) => {
+      if (route.request().method() !== "GET") {
+        await route.continue();
+        return;
+      }
+      const response = await route.fetch();
+      const json = (await response.json()) as Record<string, unknown>;
+      if (!("edit_policy" in json)) {
+        await route.fulfill({ response, json });
+        return;
+      }
+      await route.fulfill({
+        response,
+        json: {
+          ...json,
+          edit_policy: policyOverride,
+        },
+      });
+    };
+
+    await page.route("**/api/teams/*", interceptPolicy);
+    await page.route("**/api/squads/*/members", interceptPolicy);
+
+    // 1. Before registration deadline — Roster page shows deadline + "Endre navn"
+    await page.goto(rosterHref ?? "/dashboard", {
+      waitUntil: "domcontentloaded",
+    });
+    await expect(page.getByRole("main")).toBeVisible();
+    await waitForLoaded(page);
+    await expect(
+      page.getByRole("button", { name: /^Endre navn$/i }),
+    ).toBeVisible();
+    await expect(
+      page.getByText(/Lagnavn kan endres frem til påmeldingsfristen:/i),
+    ).toBeVisible();
+    await capturePage(page, "36-team-roster-rename-open-desktop");
+
+    // 2. Before registration deadline — Squad page with inline rename form open
+    await page.goto(squadHref ?? "/dashboard", {
+      waitUntil: "domcontentloaded",
+    });
+    await expect(page.getByRole("main")).toBeVisible();
+    await waitForLoaded(page);
+    const renameSquadBtn = page.getByRole("button", {
+      name: /Endre lagnavn/i,
+    });
+    await expect(renameSquadBtn).toBeVisible();
+    await renameSquadBtn.click();
+    await expect(page.getByLabel("Lagnavn")).toBeVisible();
+    await capturePage(page, "37-edition-squad-rename-open-desktop");
+
+    // 3. After registration deadline — Name locked, player edits still enabled
+    policyOverride = {
+      is_admin: false,
+      is_locked_for_manager: false,
+      can_add: true,
+      can_modify: true,
+      can_rename: false,
+      reason: null,
+      rename_reason:
+        "Påmeldingsfristen har utløpt. Lagnavnet kan kun endres av turneringsadministrator.",
+      rename_deadline_at: "2026-12-01T10:00:00.000Z",
+    };
+
+    await page.goto(rosterHref ?? "/dashboard", {
+      waitUntil: "domcontentloaded",
+    });
+    await expect(page.getByRole("main")).toBeVisible();
+    await waitForLoaded(page);
+    await expect(page.getByText("Lagnavn låst")).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: /^Endre navn$/i }),
+    ).toHaveCount(0);
+    await capturePage(page, "38-team-roster-rename-locked-desktop");
+
+    await page.goto(squadHref ?? "/dashboard", {
+      waitUntil: "domcontentloaded",
+    });
+    await expect(page.getByRole("main")).toBeVisible();
+    await waitForLoaded(page);
+    await expect(page.getByText("Lagnavn låst")).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: /Endre lagnavn/i }),
+    ).toHaveCount(0);
+    await capturePage(page, "39-edition-squad-rename-locked-desktop");
   });
 });
