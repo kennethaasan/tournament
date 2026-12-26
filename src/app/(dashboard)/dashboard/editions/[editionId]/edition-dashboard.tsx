@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Mail, Phone, User } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import Markdown from "react-markdown";
@@ -1200,6 +1201,18 @@ function RegistrationRequestsCard({ editionId }: { editionId: string }) {
               const entry = item.entry;
               const isPending = entry.status === "pending";
               const isReviewing = reviewingEntryId === entry.id;
+              const squadCount = item.squad_count ?? 0;
+              const managerNames = Array.from(
+                new Set(
+                  [
+                    item.team.contact_name,
+                    ...(item.team.managers?.map((manager) => manager.name) ??
+                      []),
+                  ]
+                    .map((value) => value?.trim())
+                    .filter((value): value is string => Boolean(value)),
+                ),
+              );
               return (
                 <article key={entry.id} className="py-4 first:pt-0 last:pb-0">
                   <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
@@ -1211,18 +1224,71 @@ function RegistrationRequestsCard({ editionId }: { editionId: string }) {
                         {item.team.slug}
                       </p>
                     </div>
-                    <Badge
-                      variant={
-                        entry.status === "approved"
-                          ? "success"
-                          : entry.status === "pending"
-                            ? "warning"
-                            : "outline"
-                      }
-                    >
-                      {entryStatusLabel(entry.status)}
-                    </Badge>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge
+                        variant={squadCount === 0 ? "warning" : "outline"}
+                        className="tabular-nums"
+                      >
+                        {squadCount} {squadCount === 1 ? "spiller" : "spillere"}
+                      </Badge>
+                      <Badge
+                        variant={
+                          entry.status === "approved"
+                            ? "success"
+                            : entry.status === "pending"
+                              ? "warning"
+                              : "outline"
+                        }
+                      >
+                        {entryStatusLabel(entry.status)}
+                      </Badge>
+                    </div>
                   </div>
+
+                  {managerNames.length > 0 ||
+                  item.team.contact_email ||
+                  item.team.contact_phone ? (
+                    <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-foreground">
+                      {managerNames.length > 0 ? (
+                        <span className="inline-flex items-center gap-1.5">
+                          <User
+                            className="h-3.5 w-3.5 shrink-0 text-muted-foreground"
+                            aria-hidden="true"
+                          />
+                          <span>
+                            <span className="text-muted-foreground">
+                              Lagleder:{" "}
+                            </span>
+                            {managerNames.join(", ")}
+                          </span>
+                        </span>
+                      ) : null}
+                      {item.team.contact_email ? (
+                        <a
+                          href={`mailto:${item.team.contact_email}`}
+                          className="inline-flex items-center gap-1.5 text-primary underline-offset-4 hover:underline"
+                        >
+                          <Mail
+                            className="h-3.5 w-3.5 shrink-0"
+                            aria-hidden="true"
+                          />
+                          <span>{item.team.contact_email}</span>
+                        </a>
+                      ) : null}
+                      {item.team.contact_phone ? (
+                        <a
+                          href={`tel:${item.team.contact_phone}`}
+                          className="inline-flex items-center gap-1.5 text-primary underline-offset-4 hover:underline tabular-nums"
+                        >
+                          <Phone
+                            className="h-3.5 w-3.5 shrink-0"
+                            aria-hidden="true"
+                          />
+                          <span>{item.team.contact_phone}</span>
+                        </a>
+                      ) : null}
+                    </div>
+                  ) : null}
 
                   <div className="mt-2.5 grid gap-2 text-xs text-muted-foreground md:grid-cols-2 tabular-nums">
                     <div>

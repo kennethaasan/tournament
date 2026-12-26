@@ -2,10 +2,20 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Search, X } from "lucide-react";
+import {
+  Check,
+  Copy,
+  Download,
+  Mail,
+  Phone,
+  Search,
+  User,
+  X,
+} from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
+import { toast } from "sonner";
 import { z } from "zod";
 import {
   type EntryReview,
@@ -44,6 +54,7 @@ type EntryStatus = EntryReview["entry"]["status"];
 const createTeamSchema = z.object({
   name: z.string().min(1, "Lagnavn er påkrevd."),
   slug: z.string().optional(),
+  contactName: z.string().optional(),
   contactEmail: z
     .string()
     .email("Ugyldig e-postadresse.")
@@ -54,6 +65,82 @@ const createTeamSchema = z.object({
 
 type CreateTeamFormValues = z.infer<typeof createTeamSchema>;
 
+function collectManagerNames(item: EntryReview): string[] {
+  return Array.from(
+    new Set(
+      [
+        item.team.contact_name,
+        ...(item.team.managers?.map((manager) => manager.name) ?? []),
+      ]
+        .map((value) => value?.trim())
+        .filter((value): value is string => Boolean(value)),
+    ),
+  );
+}
+
+function collectUniqueEmails(items: EntryReview[]): string[] {
+  const emails: string[] = [];
+  for (const item of items) {
+    if (item.team.contact_email?.trim()) {
+      emails.push(item.team.contact_email.trim());
+    }
+    for (const manager of item.team.managers ?? []) {
+      if (manager.email?.trim()) {
+        emails.push(manager.email.trim());
+      }
+    }
+  }
+  return Array.from(new Set(emails));
+}
+
+function escapeCsvCell(raw: string | number | null | undefined): string {
+  let value = raw === null || raw === undefined ? "" : String(raw);
+  if (/^[=+\-@\t\r]/.test(value)) {
+    value = `'${value}`;
+  }
+  if (/[",\n\r;]/.test(value)) {
+    return `"${value.replace(/"/g, '""')}"`;
+  }
+  return value;
+}
+
+export function buildTeamsCsv(items: EntryReview[]): string {
+  const header = [
+    "Lagnavn",
+    "Status",
+    "Lagleder",
+    "E-post",
+    "Telefon",
+    "Antall spillere",
+    "Påmeldt",
+    "Notat",
+  ];
+  const rows = items.map((item) => {
+    const managerNames = collectManagerNames(item).join(", ");
+    const email =
+      item.team.contact_email ?? item.team.managers?.[0]?.email ?? "";
+    const phone = item.team.contact_phone ?? "";
+    const submitted = item.entry.submitted_at
+      ? new Date(item.entry.submitted_at).toLocaleString("nb-NO", {
+          timeZone: "Europe/Oslo",
+        })
+      : "";
+    return [
+      item.team.name,
+      statusLabel(item.entry.status),
+      managerNames,
+      email,
+      phone,
+      item.squad_count ?? 0,
+      submitted,
+      item.entry.notes ?? "",
+    ]
+      .map(escapeCsvCell)
+      .join(",");
+  });
+  return `\uFEFF${[header.map(escapeCsvCell).join(","), ...rows].join("\n")}`;
+}
+
 export function EditionTeamsDashboard({
   editionId,
 }: EditionTeamsDashboardProps) {
@@ -61,6 +148,7 @@ export function EditionTeamsDashboard({
   const [showAddTeam, setShowAddTeam] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<EntryStatus | "all">("all");
+  const [copiedCount, setCopiedCount] = useState<number | null>(null);
 
   const entriesQuery = useQuery({
     queryKey: editionEntriesQueryKey(editionId),
@@ -75,14 +163,56 @@ export function EditionTeamsDashboard({
         return false;
       }
       if (!trimmed) return true;
+      const managerMatch =
+        item.team.managers?.some(
+          (manager) =>
+            (manager.name ?? "").toLowerCase().includes(trimmed) ||
+            manager.email.toLowerCase().includes(trimmed),
+        ) ?? false;
       return (
         item.team.name.toLowerCase().includes(trimmed) ||
-        item.team.slug.toLowerCase().includes(trimmed)
+        item.team.slug.toLowerCase().includes(trimmed) ||
+        (item.team.contact_name ?? "").toLowerCase().includes(trimmed) ||
+        (item.team.contact_email ?? "").toLowerCase().includes(trimmed) ||
+        (item.team.contact_phone ?? "").toLowerCase().includes(trimmed) ||
+        managerMatch
       );
     });
   }, [entries, searchQuery, statusFilter]);
   const loadError =
     entriesQuery.error instanceof Error ? entriesQuery.error.message : null;
+  const filteredEmails = useMemo(
+    () => collectUniqueEmails(filteredEntries),
+    [filteredEntries],
+  );
+
+  async function handleCopyEmails() {
+    if (filteredEmails.length === 0) return;
+    try {
+      await navigator.clipboard.writeText(filteredEmails.join(", "));
+      setCopiedCount(filteredEmails.length);
+      toast.success(
+        `Kopierte ${filteredEmails.length} ${filteredEmails.length === 1 ? "e-postadresse" : "e-postadresser"}.`,
+      );
+      window.setTimeout(() => setCopiedCount(null), 2500);
+    } catch {
+      toast.error("Kunne ikke kopiere e-postadresser til utklippstavlen.");
+    }
+  }
+
+  function handleExportCsv() {
+    if (filteredEntries.length === 0) return;
+    const csv = buildTeamsCsv(filteredEntries);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `lagliste-${editionId.slice(0, 8)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  }
 
   return (
     <div className="space-y-6">
@@ -104,8 +234,8 @@ export function EditionTeamsDashboard({
                 <input
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Søk lag..."
-                  aria-label="Søk i lag"
+                  placeholder="Søk lag eller lagleder..."
+                  aria-label="Søk i lag eller lagleder"
                   className="min-h-10 w-full rounded-lg border border-input bg-card pl-9 pr-8 py-2 text-sm text-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
                 />
                 {searchQuery ? (
@@ -144,9 +274,44 @@ export function EditionTeamsDashboard({
             </>
           ) : null}
         </div>
-        <Button onClick={() => setShowAddTeam(!showAddTeam)}>
-          {showAddTeam ? "Avbryt" : "Registrer lag"}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          {filteredEntries.length > 0 ? (
+            <>
+              {filteredEmails.length > 0 ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void handleCopyEmails()}
+                >
+                  {copiedCount !== null ? (
+                    <>
+                      <Check className="h-4 w-4" aria-hidden="true" />
+                      <span>Kopiert ({copiedCount})</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-4 w-4" aria-hidden="true" />
+                      <span>Kopier e-poster</span>
+                    </>
+                  )}
+                </Button>
+              ) : null}
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleExportCsv}
+              >
+                <Download className="h-4 w-4" aria-hidden="true" />
+                <span>Eksporter CSV</span>
+              </Button>
+            </>
+          ) : null}
+          <Button onClick={() => setShowAddTeam(!showAddTeam)}>
+            {showAddTeam ? "Avbryt" : "Registrer lag"}
+          </Button>
+        </div>
       </div>
 
       {showAddTeam && (
@@ -187,13 +352,19 @@ export function EditionTeamsDashboard({
         <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
           {filteredEntries.map((item) => {
             const entry = item.entry;
+            const squadCount = item.squad_count ?? 0;
+            const managerNames = collectManagerNames(item);
+            const hasContact =
+              managerNames.length > 0 ||
+              Boolean(item.team.contact_email) ||
+              Boolean(item.team.contact_phone);
             return (
               <article
                 key={entry.id}
                 className="p-5 transition-colors hover:bg-muted/30"
               >
-                <div className="flex flex-wrap items-center justify-between gap-4">
-                  <div className="space-y-1">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div className="min-w-0 space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2.5">
                       <p className="text-base font-semibold text-foreground">
                         {item.team.name}
@@ -201,11 +372,73 @@ export function EditionTeamsDashboard({
                       <Badge variant={statusVariant(entry.status)}>
                         {statusLabel(entry.status)}
                       </Badge>
+                      <Badge
+                        variant={squadCount === 0 ? "warning" : "outline"}
+                        className="tabular-nums"
+                      >
+                        {squadCount} {squadCount === 1 ? "spiller" : "spillere"}
+                      </Badge>
                     </div>
-                    <p className="tabular-nums text-sm text-muted-foreground">
+                    {hasContact ? (
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-foreground">
+                        {managerNames.length > 0 ? (
+                          <span className="inline-flex items-center gap-1.5">
+                            <User
+                              className="h-3.5 w-3.5 shrink-0 text-muted-foreground"
+                              aria-hidden="true"
+                            />
+                            <span>
+                              <span className="text-muted-foreground">
+                                Lagleder:{" "}
+                              </span>
+                              {managerNames.join(", ")}
+                            </span>
+                          </span>
+                        ) : null}
+                        {item.team.contact_email ? (
+                          <a
+                            href={`mailto:${item.team.contact_email}`}
+                            className="inline-flex items-center gap-1.5 text-primary underline-offset-4 hover:underline"
+                          >
+                            <Mail
+                              className="h-3.5 w-3.5 shrink-0"
+                              aria-hidden="true"
+                            />
+                            <span>{item.team.contact_email}</span>
+                          </a>
+                        ) : null}
+                        {item.team.contact_phone ? (
+                          <a
+                            href={`tel:${item.team.contact_phone}`}
+                            className="inline-flex items-center gap-1.5 text-primary underline-offset-4 hover:underline tabular-nums"
+                          >
+                            <Phone
+                              className="h-3.5 w-3.5 shrink-0"
+                              aria-hidden="true"
+                            />
+                            <span>{item.team.contact_phone}</span>
+                          </a>
+                        ) : null}
+                      </div>
+                    ) : (
+                      <p className="text-sm text-muted-foreground">
+                        Ingen kontaktinfo registrert
+                      </p>
+                    )}
+                    {entry.notes ? (
+                      <p className="text-sm text-muted-foreground">
+                        <span className="font-medium text-foreground">
+                          Notat:{" "}
+                        </span>
+                        {entry.notes}
+                      </p>
+                    ) : null}
+                    <p className="tabular-nums text-xs text-muted-foreground">
                       {item.team.slug} · Påmelding:{" "}
                       {entry.submitted_at
-                        ? new Date(entry.submitted_at).toLocaleString("nb-NO")
+                        ? new Date(entry.submitted_at).toLocaleString("nb-NO", {
+                            timeZone: "Europe/Oslo",
+                          })
                         : "Ikke registrert"}
                     </p>
                   </div>
@@ -427,6 +660,7 @@ function CreateTeamForm({
     defaultValues: {
       name: "",
       slug: "",
+      contactName: "",
       contactEmail: "",
       contactPhone: "",
     },
@@ -441,6 +675,7 @@ function CreateTeamForm({
           name: data.name,
           slug: data.slug || null,
           editionId,
+          contactName: data.contactName || null,
           contactEmail: data.contactEmail || null,
           contactPhone: data.contactPhone || null,
         });
@@ -505,6 +740,20 @@ function CreateTeamForm({
                 <FormLabel>Slug (valgfritt)</FormLabel>
                 <FormControl>
                   <Input placeholder="f.eks. lag-navn-g14" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="contactName"
+            render={({ field }) => (
+              <FormItem className="sm:col-span-2">
+                <FormLabel>Lagleder / kontaktperson (valgfritt)</FormLabel>
+                <FormControl>
+                  <Input placeholder="Fullt navn" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>

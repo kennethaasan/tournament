@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray } from "drizzle-orm";
 import { createProblem } from "@/lib/errors/problem";
 import {
   buildBracketRoundMap,
@@ -21,8 +21,13 @@ import {
   teams,
   venues,
 } from "@/server/db/schema";
+import {
+  getTeamManagersByTeamIds,
+  resolvePrimaryManagerName,
+} from "@/server/email/recipients";
 import type {
   ScoreboardData,
+  ScoreboardEntryPlayer,
   ScoreboardGroupTable,
   ScoreboardMatch,
   ScoreboardMatchSide,
@@ -98,6 +103,9 @@ type EntryRow = {
   id: string;
   name: string;
   status?: string | null;
+  managerName?: string | null;
+  squadCount?: number;
+  players?: ScoreboardEntryPlayer[];
 };
 
 type MatchRow = {
@@ -203,6 +211,11 @@ export async function getPublicScoreboard(
     ...(entry.status === "approved" || entry.status === "pending"
       ? { status: entry.status as "approved" | "pending" }
       : {}),
+    ...(entry.managerName !== undefined
+      ? { managerName: entry.managerName }
+      : {}),
+    ...(entry.squadCount !== undefined ? { squadCount: entry.squadCount } : {}),
+    ...(entry.players !== undefined ? { players: entry.players } : {}),
   }));
 
   return {
@@ -296,11 +309,13 @@ async function findEditionFromDatabase(
   };
 }
 
-async function listEntriesFromDatabase(editionId: string) {
-  return db
+async function listEntriesFromDatabase(editionId: string): Promise<EntryRow[]> {
+  const rows = await db
     .select({
       id: entriesTable.id,
+      teamId: teams.id,
       name: teams.name,
+      contactName: teams.contactName,
       status: entriesTable.status,
     })
     .from(entriesTable)
@@ -312,6 +327,70 @@ async function listEntriesFromDatabase(editionId: string) {
       ),
     )
     .orderBy(asc(teams.name));
+
+  const teamIds = rows.map((row) => row.teamId);
+  const entryIds = rows.map((row) => row.id);
+
+  const [managersByTeam, playerRows] = await Promise.all([
+    getTeamManagersByTeamIds(teamIds),
+    entryIds.length > 0
+      ? db
+          .select({
+            entryId: squads.entryId,
+            firstName: persons.firstName,
+            lastName: persons.lastName,
+            preferredName: persons.preferredName,
+            jerseyNumber: squadMembers.jerseyNumber,
+            position: squadMembers.position,
+          })
+          .from(squads)
+          .innerJoin(squadMembers, eq(squadMembers.squadId, squads.id))
+          .innerJoin(persons, eq(persons.id, squadMembers.personId))
+          .where(inArray(squads.entryId, entryIds))
+      : Promise.resolve([]),
+  ]);
+
+  const playersByEntry = new Map<string, ScoreboardEntryPlayer[]>();
+  const sortedPlayerRows = [...playerRows].sort((left, right) => {
+    const leftNum = left.jerseyNumber ?? Number.MAX_SAFE_INTEGER;
+    const rightNum = right.jerseyNumber ?? Number.MAX_SAFE_INTEGER;
+    if (leftNum !== rightNum) {
+      return leftNum - rightNum;
+    }
+    const lastCmp = left.lastName.localeCompare(right.lastName, "nb");
+    if (lastCmp !== 0) {
+      return lastCmp;
+    }
+    return left.firstName.localeCompare(right.firstName, "nb");
+  });
+
+  for (const player of sortedPlayerRows) {
+    const list = playersByEntry.get(player.entryId) ?? [];
+    const name =
+      player.preferredName?.trim() ||
+      `${player.firstName} ${player.lastName}`.trim();
+    if (name && list.length < 100) {
+      list.push({
+        name,
+        jerseyNumber: player.jerseyNumber ?? null,
+        position: player.position?.trim() || null,
+      });
+      playersByEntry.set(player.entryId, list);
+    }
+  }
+
+  return rows.map((row) => {
+    const managers = managersByTeam.get(row.teamId) ?? [];
+    const players = playersByEntry.get(row.id) ?? [];
+    return {
+      id: row.id,
+      name: row.name,
+      status: row.status,
+      managerName: resolvePrimaryManagerName(row.contactName, managers),
+      squadCount: players.length,
+      players,
+    };
+  });
 }
 
 async function listMatchesFromDatabase(editionId: string) {
