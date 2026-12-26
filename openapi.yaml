@@ -2245,6 +2245,15 @@ components:
           nullable: true
           maxLength: 200
           pattern: ^.{0,200}$
+        home_label:
+          type: string
+          nullable: true
+          maxLength: 200
+          pattern: ^.{0,200}$
+          description: >-
+            Placeholder for the home side, for example "Vinner gruppe A".
+            Kept after a team has been set. Only included when listing the
+            matches of an edition.
         away_entry_id:
           type: string
           format: uuid
@@ -2255,6 +2264,15 @@ components:
           nullable: true
           maxLength: 200
           pattern: ^.{0,200}$
+        away_label:
+          type: string
+          nullable: true
+          maxLength: 200
+          pattern: ^.{0,200}$
+          description: >-
+            Placeholder for the away side, for example "Vinner gruppe A".
+            Kept after a team has been set. Only included when listing the
+            matches of an edition.
         home_score:
           $ref: '#/components/schemas/ScoreBreakdown'
         away_score:

@@ -458,8 +458,10 @@ function mapMatchResponse(
     venue_name: row.venueName ?? null,
     home_entry_id: row.homeEntryId,
     home_entry_name: homeEntryName ?? null,
+    home_label: homeLabel ?? null,
     away_entry_id: row.awayEntryId,
     away_entry_name: awayEntryName ?? null,
+    away_label: awayLabel ?? null,
     home_score: {
       regulation: row.homeScore ?? 0,
       extra_time: row.homeExtraTime ?? undefined,

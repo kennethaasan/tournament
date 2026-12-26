@@ -300,7 +300,7 @@ For utslagsspill kan du bruke plassholdere:
 - `Vinner A1` - Vinner av kamp A1
 - `2. plass Gruppe B` - Andreplassen fra gruppe B
 
-Disse oppdateres automatisk når resultatene er klare.
+Når resultatene er ført, åpner du kampadministrasjonen og klikker **Foreslå lag**. Se over forslagene før du setter dem inn. Står to lag helt likt, må dere trekke lodd og velge laget selv.
 
 ### Redigere kampinformasjon
 

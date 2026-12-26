@@ -266,4 +266,36 @@ describe("create match endpoint", () => {
     ).find((match) => match.id === created.id);
     expect(listedMatch?.kickoff_at).toBeNull();
   });
+
+  test("GET keeps placeholder labels after a team has been set", async () => {
+    const auth = createCompetitionAdminContext(competitionId);
+    mockGetSession.mockResolvedValue(auth as unknown as AuthContext);
+
+    await db.insert(matches).values({
+      editionId,
+      stageId,
+      code: "Kvartfinale 1",
+      kickoffAt: new Date(),
+      homeEntryId,
+      metadata: {
+        homeLabel: "Vinner gruppe A",
+        awayLabel: "Toer gruppe B",
+      },
+    });
+
+    const response = await listMatches(
+      new NextRequest(`http://localhost/api/editions/${editionId}/matches`),
+      { params: Promise.resolve({ editionId }) },
+    );
+    const body = await response.json();
+
+    expect(body.matches).toHaveLength(1);
+    expect(body.matches[0]).toMatchObject({
+      home_entry_id: homeEntryId,
+      home_label: "Vinner gruppe A",
+      away_entry_id: null,
+      away_entry_name: "Toer gruppe B",
+      away_label: "Toer gruppe B",
+    });
+  });
 });
