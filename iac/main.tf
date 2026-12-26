@@ -160,7 +160,7 @@ resource "aws_acm_certificate_validation" "app" {
 
 module "fn" {
   source  = "terraform-aws-modules/lambda/aws"
-  version = "8.1.0"
+  version = "8.13.3"
 
   function_name = local.stack_name
   description   = "Next.js on Lambda via AWS Lambda Web Adapter"
