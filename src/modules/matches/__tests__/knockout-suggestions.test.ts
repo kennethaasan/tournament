@@ -11,6 +11,7 @@ function match(overrides: Partial<KnockoutMatchInput>): KnockoutMatchInput {
   return {
     id: `match-${nextId}`,
     code: null,
+    groupId: null,
     groupCode: null,
     status: "scheduled",
     outcome: null,
@@ -35,6 +36,7 @@ function groupMatch(
   status = "finalized",
 ) {
   return match({
+    groupId: `group-${groupCode}`,
     groupCode,
     status,
     homeEntryId: home,
@@ -189,10 +191,37 @@ describe("suggestKnockoutTeams", () => {
     );
   });
 
-  it("skips group matches, started matches and sides without a label", () => {
+  it("does not mix groups that share a code across stages", () => {
+    const otherStage = GROUP_A.map((groupStageMatch) => ({
+      ...groupStageMatch,
+      groupId: "group-A-stage-2",
+    }));
+
+    expect(resolve("Vinner gruppe A", [...GROUP_A, ...otherStage])).toEqual({
+      type: "unknown",
+    });
+  });
+
+  it("includes started matches as not editable", () => {
     const slots = suggestKnockoutTeams([
       ...GROUP_A,
-      match({ status: "in_progress", homeLabel: "Vinner gruppe A" }),
+      match({
+        status: "in_progress",
+        homeLabel: "Vinner gruppe A",
+        homeEntryId: "a1",
+      }),
+      match({ homeLabel: "Toer gruppe A", homeEntryId: "a1" }),
+    ]);
+
+    expect(slots).toMatchObject([
+      { isEditable: false, hasConflict: true },
+      { isEditable: true, hasConflict: true },
+    ]);
+  });
+
+  it("skips group matches and sides without a label", () => {
+    const slots = suggestKnockoutTeams([
+      ...GROUP_A,
       match({
         id: "final",
         homeLabel: "Vinner gruppe A",
@@ -205,7 +234,9 @@ describe("suggestKnockoutTeams", () => {
     expect(slots[0]).toMatchObject({
       matchId: "final",
       side: "home",
-      groupCode: "A",
+      groupPosition: "group-A:1",
+      hasConflict: false,
+      isEditable: true,
       current: { entryId: "a3", name: "Lag a3" },
       resolution: { type: "team", team: { entryId: "a1" } },
     });

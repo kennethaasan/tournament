@@ -55,10 +55,11 @@ export function KnockoutSuggestionsPanel({
     () => [...matches].sort(compareByKickoffAndCode),
     [matches],
   );
-  const slots = useMemo(
+  const allSlots = useMemo(
     () => suggestKnockoutTeams(orderedMatches.map(toKnockoutInput)),
     [orderedMatches],
   );
+  const slots = allSlots.filter((slot) => slot.isEditable);
 
   const openSlots = slots.filter(
     (slot) => !slot.current && slot.resolution.type !== "unknown",
@@ -77,7 +78,7 @@ export function KnockoutSuggestionsPanel({
       newTeams.set(slotKey(slot), entryId);
     }
   }
-  const duplicate = findDuplicateGroupTeam(slots, newTeams);
+  const duplicate = findDuplicateGroupTeam(allSlots, newTeams);
   const canSave =
     newTeams.size > 0 && !duplicate && !isSaving && refreshState === "ready";
 
@@ -179,16 +180,17 @@ export function KnockoutSuggestionsPanel({
                   <dl className="mt-2 space-y-2">
                     {matchSlots.map((slot) => {
                       const key = slotKey(slot);
+                      const drawnKey = drawKey(slot);
                       return (
                         <SlotRow
                           key={key}
                           slot={slot}
-                          drawnTeam={drawnTeams[key] ?? ""}
+                          drawnTeam={drawnTeams[drawnKey] ?? ""}
                           isReplacing={replacements[key] ?? false}
                           onDraw={(entryId) =>
                             setDrawnTeams((current) => ({
                               ...current,
-                              [key]: entryId,
+                              [drawnKey]: entryId,
                             }))
                           }
                           onReplace={(replace) =>
@@ -338,6 +340,7 @@ function toKnockoutInput(match: Match): KnockoutMatchInput {
   return {
     id: match.id,
     code: match.code ?? null,
+    groupId: match.group_id ?? null,
     groupCode: match.group_code ?? null,
     status: match.status,
     outcome: match.outcome ?? null,
@@ -392,6 +395,11 @@ function slotKey(slot: KnockoutSlot): string {
   return `${slot.matchId}-${slot.side}`;
 }
 
+/** Slots for the same group position share one draw. */
+function drawKey(slot: KnockoutSlot): string {
+  return slot.groupPosition ?? slotKey(slot);
+}
+
 function isReady(slot: KnockoutSlot): boolean {
   return slot.resolution.type === "team" || slot.resolution.type === "tie";
 }
@@ -406,7 +414,8 @@ function isMismatch(slot: KnockoutSlot): boolean {
   }
   return (
     resolution.type === "tie" &&
-    !resolution.candidates.some((team) => team.entryId === current.entryId)
+    (slot.hasConflict ||
+      !resolution.candidates.some((team) => team.entryId === current.entryId))
   );
 }
 
@@ -427,38 +436,46 @@ function newTeamFor(
   }
 
   if (resolution.type === "tie") {
-    const drawn = drawnTeams[slotKey(slot)];
-    return resolution.candidates.some((team) => team.entryId === drawn)
-      ? (drawn ?? null)
-      : null;
+    const drawn = resolution.candidates.find(
+      (team) => team.entryId === drawnTeams[drawKey(slot)],
+    );
+    return drawn && drawn.entryId !== current?.entryId ? drawn.entryId : null;
   }
 
   return null;
 }
 
-/** A team finishes in one position only, so it can fill one group slot only. */
+/**
+ * A team finishes in one position only. Finds a team that the new teams would
+ * leave in slots for two different positions.
+ */
 function findDuplicateGroupTeam(
   slots: KnockoutSlot[],
   newTeams: Map<string, string>,
 ): KnockoutTeam | null {
-  const seen = new Set<string>();
-
-  for (const slot of slots) {
-    if (!slot.groupCode) {
-      continue;
-    }
+  const placed = slots.flatMap((slot) => {
     const newEntryId = newTeams.get(slotKey(slot));
     const entryId = newEntryId ?? slot.current?.entryId;
-    if (!entryId) {
-      continue;
-    }
-    if (seen.has(entryId)) {
-      return { entryId, name: teamName(slots, entryId) };
-    }
-    seen.add(entryId);
-  }
+    return entryId && slot.groupPosition
+      ? [{ entryId, position: slot.groupPosition, isNew: Boolean(newEntryId) }]
+      : [];
+  });
 
-  return null;
+  const duplicate = placed.find(
+    (team) =>
+      team.isNew &&
+      placed.some(
+        (other) =>
+          other.entryId === team.entryId && other.position !== team.position,
+      ),
+  );
+
+  return duplicate
+    ? {
+        entryId: duplicate.entryId,
+        name: teamName(slots, duplicate.entryId),
+      }
+    : null;
 }
 
 function teamName(slots: KnockoutSlot[], entryId: string): string {

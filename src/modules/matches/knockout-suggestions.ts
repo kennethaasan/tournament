@@ -9,6 +9,7 @@ export type KnockoutSide = "home" | "away";
 export type KnockoutMatchInput = StandingMatch & {
   id: string;
   code: string | null;
+  groupId: string | null;
   groupCode: string | null;
   outcome: string | null;
   homeName: string | null;
@@ -30,13 +31,20 @@ export type KnockoutSlot = {
   side: KnockoutSide;
   label: string;
   current: KnockoutTeam | null;
-  /** Set for slots filled from a group; a team can only hold one of these. */
-  groupCode: string | null;
+  /**
+   * Identifies the finishing position in a group that fills this slot. Several
+   * slots can share a position, but a team can only finish in one of them.
+   */
+  groupPosition: string | null;
+  /** The current team also holds a slot for another position in the groups. */
+  hasConflict: boolean;
+  /** Teams can only be changed until the match has started. */
+  isEditable: boolean;
   resolution: SlotResolution;
 };
 
 type SlotSource =
-  | { type: "group"; groupCode: string; position: number }
+  | { type: "group"; groupId: string; groupCode: string; position: number }
   | { type: "match"; result: "winner" | "loser"; matchId: string };
 
 const GROUP_POSITION_PATTERNS: Array<{ pattern: RegExp; position: number }> = [
@@ -47,20 +55,33 @@ const GROUP_POSITION_PATTERNS: Array<{ pattern: RegExp; position: number }> = [
 ];
 
 /**
- * Works out which team belongs in each open knockout slot, based on the slot
- * labels ("Vinner gruppe A", "Toer gruppe B", "Vinner kvartfinale 1") and the
- * registered results. Only matches that have not started are considered.
+ * Works out which team belongs in each knockout slot, based on the slot labels
+ * ("Vinner gruppe A", "Toer gruppe B", "Vinner kvartfinale 1") and the
+ * registered results. Slots in started matches are included as not editable, so
+ * callers can see which teams are already placed.
  */
 export function suggestKnockoutTeams(
   matches: KnockoutMatchInput[],
 ): KnockoutSlot[] {
-  return matches
-    .filter((match) => !match.groupCode && match.status === "scheduled")
+  const slots = matches
+    .filter((match) => !match.groupId)
     .flatMap((match) => [
       buildSlot(match, "home", matches),
       buildSlot(match, "away", matches),
     ])
     .filter((slot): slot is KnockoutSlot => slot !== null);
+
+  return slots.map((slot) => ({
+    ...slot,
+    hasConflict: slots.some(
+      (other) =>
+        slot.current !== null &&
+        slot.groupPosition !== null &&
+        other.groupPosition !== null &&
+        other.current?.entryId === slot.current.entryId &&
+        other.groupPosition !== slot.groupPosition,
+    ),
+  }));
 }
 
 function buildSlot(
@@ -82,7 +103,10 @@ function buildSlot(
     side,
     label,
     current,
-    groupCode: source?.type === "group" ? source.groupCode : null,
+    groupPosition:
+      source?.type === "group" ? `${source.groupId}:${source.position}` : null,
+    hasConflict: false,
+    isEditable: match.status === "scheduled",
     resolution: resolveSource(source, matches),
   };
 }
@@ -97,10 +121,8 @@ function parseSlotLabel(
     /^(.+?) (?:av |i |fra )?(?:gruppe|pulje) (\S+)$/.exec(text) ?? null;
   if (groupMatch?.[1] && groupMatch[2]) {
     const position = parsePosition(groupMatch[1]);
-    const groupCode = findGroupCode(groupMatch[2], matches);
-    return position && groupCode
-      ? { type: "group", groupCode, position }
-      : null;
+    const group = findGroup(groupMatch[2], matches);
+    return position && group ? { type: "group", ...group, position } : null;
   }
 
   const resultMatch = /^(vinner|taper)(?:en)? (?:av )?(.+)$/.exec(text);
@@ -139,14 +161,22 @@ function parsePosition(text: string): number | null {
   );
 }
 
-function findGroupCode(
+/** Group codes are only unique within a stage, so an ambiguous code is no match. */
+function findGroup(
   text: string,
   matches: KnockoutMatchInput[],
-): string | null {
-  return (
-    matches.find((match) => match.groupCode?.toLocaleLowerCase("nb") === text)
-      ?.groupCode ?? null
-  );
+): { groupId: string; groupCode: string } | null {
+  const groups = new Map<string, string>();
+  for (const { groupId, groupCode } of matches) {
+    if (groupId && groupCode?.toLocaleLowerCase("nb") === text) {
+      groups.set(groupId, groupCode);
+    }
+  }
+
+  const [group] = groups;
+  return group && groups.size === 1
+    ? { groupId: group[0], groupCode: group[1] }
+    : null;
 }
 
 function normalizeCode(code: string): string {
@@ -166,16 +196,15 @@ function resolveSource(
   }
 
   return source.type === "group"
-    ? resolveGroupPosition(source.groupCode, source.position, matches)
+    ? resolveGroupPosition(source, matches)
     : resolveMatchResult(source.matchId, source.result, matches);
 }
 
 function resolveGroupPosition(
-  groupCode: string,
-  position: number,
+  { groupId, groupCode, position }: Extract<SlotSource, { type: "group" }>,
   matches: KnockoutMatchInput[],
 ): SlotResolution {
-  const groupMatches = matches.filter((match) => match.groupCode === groupCode);
+  const groupMatches = matches.filter((match) => match.groupId === groupId);
 
   const disputed = groupMatches.filter((match) => match.status === "disputed");
   if (disputed.length > 0) {

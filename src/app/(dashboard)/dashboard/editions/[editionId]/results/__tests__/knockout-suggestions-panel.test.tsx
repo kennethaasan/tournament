@@ -31,6 +31,7 @@ function groupResult(
   status: Match["status"] = "finalized",
 ): Match {
   return match(`group-${group}`, {
+    group_id: `group-${group}`,
     group_code: group,
     status,
     home_entry_id: `${group}1`,
@@ -186,6 +187,98 @@ describe("KnockoutSuggestionsPanel", () => {
           matchId: "kf2",
           payload: { home_entry_id: "B1", away_entry_id: "A1" },
         },
+      ]),
+    );
+  });
+
+  test("allows the same group position in several matches", async () => {
+    const { onApply } = renderPanel([
+      groupResult("A", 1, 1),
+      match("f1", { code: "Finalespill 1", home_label: "Vinner gruppe A" }),
+      match("f2", { code: "Finalespill 2", home_label: "Vinner gruppe A" }),
+    ]);
+
+    const dialog = await openDialog();
+    const [draw] = dialog.getAllByRole("combobox");
+    if (!draw) {
+      throw new Error("Expected a choice for the group winner");
+    }
+    fireEvent.change(draw, { target: { value: "A2" } });
+    expect(dialog.queryByRole("alert")).toBeNull();
+    fireEvent.click(
+      await dialog.findByRole("button", { name: "Sett inn 2 lag" }),
+    );
+
+    await waitFor(() =>
+      expect(onApply).toHaveBeenCalledWith([
+        { matchId: "f1", payload: { home_entry_id: "A2" } },
+        { matchId: "f2", payload: { home_entry_id: "A2" } },
+      ]),
+    );
+  });
+
+  test("rejects a team that already plays from another position", async () => {
+    renderPanel([
+      groupResult("A", 1, 1),
+      match("kf1", {
+        code: "Kvartfinale 1",
+        status: "in_progress",
+        home_label: "Vinner gruppe A",
+        home_entry_id: "A1",
+        home_entry_name: "A-lag 1",
+      }),
+      match("kf2", { code: "Kvartfinale 2", away_label: "Toer gruppe A" }),
+    ]);
+
+    const dialog = await openDialog();
+    expect(dialog.queryByText(/Kvartfinale 1/)).toBeNull();
+    fireEvent.change(dialog.getByRole("combobox"), {
+      target: { value: "A1" },
+    });
+
+    expect(dialog.getByRole("alert").textContent).toContain(
+      "A-lag 1 står på to plasser",
+    );
+  });
+
+  test("lets a team that is placed twice be corrected", async () => {
+    const placedTwice = {
+      home_entry_id: "A1",
+      home_entry_name: "A-lag 1",
+    };
+    const { onApply } = renderPanel([
+      groupResult("A", 1, 1),
+      groupResult("B", 1, 0),
+      match("kf1", {
+        code: "Kvartfinale 1",
+        home_label: "Vinner gruppe A",
+        away_label: "Toer gruppe B",
+        ...placedTwice,
+      }),
+      match("kf2", {
+        code: "Kvartfinale 2",
+        home_label: "Toer gruppe A",
+        ...placedTwice,
+      }),
+    ]);
+
+    const dialog = await openDialog();
+    const save = await dialog.findByRole<HTMLButtonElement>("button", {
+      name: "Sett inn 1 lag",
+    });
+    expect(save.disabled).toBe(false);
+
+    const [, runnerUp] = dialog.getAllByRole("combobox");
+    if (!runnerUp) {
+      throw new Error("Expected a choice for both group A slots");
+    }
+    fireEvent.change(runnerUp, { target: { value: "A2" } });
+    fireEvent.click(dialog.getByRole("button", { name: "Sett inn 2 lag" }));
+
+    await waitFor(() =>
+      expect(onApply).toHaveBeenCalledWith([
+        { matchId: "kf1", payload: { away_entry_id: "B2" } },
+        { matchId: "kf2", payload: { home_entry_id: "A2" } },
       ]),
     );
   });

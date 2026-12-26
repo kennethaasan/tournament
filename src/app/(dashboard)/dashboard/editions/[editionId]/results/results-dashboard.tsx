@@ -197,8 +197,10 @@ export function ResultsDashboard({ editionId }: { editionId: string }) {
   );
   const isLoading =
     matchesQuery.isLoading || venuesQuery.isLoading || entriesQuery.isLoading;
+  // Keep showing the matches we have if a later refresh fails.
+  const refreshFailed = Boolean(matchesQuery.error && matchesQuery.data);
   const loadError =
-    matchesQuery.error instanceof Error
+    matchesQuery.error instanceof Error && !matchesQuery.data
       ? matchesQuery.error.message
       : entriesQuery.error instanceof Error
         ? entriesQuery.error.message
@@ -428,6 +430,25 @@ export function ResultsDashboard({ editionId }: { editionId: string }) {
         </div>
       ) : (
         <>
+          {refreshFailed ? (
+            <div
+              role="alert"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+            >
+              <span>
+                Kunne ikke oppdatere kampene. Listen kan være utdatert.
+              </span>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => void matchesQuery.refetch()}
+              >
+                Prøv igjen
+              </Button>
+            </div>
+          ) : null}
+
           <KnockoutSuggestionsPanel
             matches={sortedMatches}
             onRefresh={async () => !(await matchesQuery.refetch()).isError}
