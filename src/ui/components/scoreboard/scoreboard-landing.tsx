@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown } from "lucide-react";
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import {
   CountdownBadge,
   EmptyState,
@@ -29,7 +29,9 @@ import {
   computeMatchStats,
   formatKickoff,
   formatKickoffTime,
+  formatMatchLabel,
   formatMatchScore,
+  formatVenueLabel,
   isLiveMatch,
 } from "./scoreboard-utils";
 
@@ -592,6 +594,12 @@ function MatchSection({
             const formattedScore = formatMatchScore(match);
             const showScore = formattedScore.length > 0;
             const isLive = isLiveMatch(match.status);
+            const venueAndMatchLabel = [
+              formatVenueLabel(match.venueName),
+              formatMatchLabel(match),
+            ]
+              .filter(Boolean)
+              .join(" · ");
 
             return (
               <article
@@ -617,6 +625,9 @@ function MatchSection({
                     </time>
                   </div>
                 </header>
+                <p className="mb-2 text-sm font-medium text-white/85 lg:hidden">
+                  {venueAndMatchLabel}
+                </p>
                 <div
                   className={`items-center gap-3 text-lg font-semibold ${
                     showScore
@@ -669,21 +680,25 @@ function ScheduleTable({ matches, entryNames }: ScheduleTableProps) {
       <Table className="w-full">
         <TableHead>
           <TableHeadRow>
-            <TableHeaderCell className="px-3 sm:px-4">Tid</TableHeaderCell>
+            <TableHeaderCell className="max-sm:pr-1 max-sm:pl-3">
+              Tid
+            </TableHeaderCell>
             <TableHeaderCell className="hidden md:table-cell">
               Kamp
             </TableHeaderCell>
-            <TableHeaderCell className="px-2 sm:px-4">
+            <TableHeaderCell className="max-sm:px-1.5">
               Hjemmelag
             </TableHeaderCell>
-            <TableHeaderCell className="px-2 sm:px-4">Bortelag</TableHeaderCell>
+            <TableHeaderCell className="max-sm:px-1.5">
+              Bortelag
+            </TableHeaderCell>
             <TableHeaderCell className="hidden lg:table-cell">
               Arena
             </TableHeaderCell>
-            <TableHeaderCell align="center" className="px-2 sm:px-4">
+            <TableHeaderCell align="center" className="max-sm:px-1">
               Res.
             </TableHeaderCell>
-            <TableHeaderCell className="hidden px-2 sm:table-cell sm:px-4">
+            <TableHeaderCell className="hidden sm:table-cell">
               Status
             </TableHeaderCell>
           </TableHeadRow>
@@ -691,25 +706,35 @@ function ScheduleTable({ matches, entryNames }: ScheduleTableProps) {
         <TableBody>
           {matches.map((match) => {
             const isLive = isLiveMatch(match.status);
+            const matchLabel = formatMatchLabel(match);
             return (
               <TableRow key={match.id} highlight={isLive} current={isLive}>
-                <TableCell muted className="px-3 text-xs sm:px-4">
+                <TableCell muted className="text-xs max-sm:pr-1 max-sm:pl-3">
                   <span className="hidden sm:inline">
                     {formatKickoff(match.kickoffAt)}
                   </span>
                   <span className="sm:hidden tabular-nums">
                     {formatKickoffTime(match.kickoffAt)}
                   </span>
+                  {/* Stands in for the Arena (lg) and Kamp (md) columns */}
+                  <span className="mt-0.5 block lg:hidden">
+                    {formatVenueLabel(match.venueName)}
+                  </span>
+                  {matchLabel ? (
+                    <span className="block whitespace-nowrap md:hidden">
+                      {matchLabel}
+                    </span>
+                  ) : null}
                 </TableCell>
                 <TableCell muted className="hidden text-xs md:table-cell">
                   {match.code ?? match.groupCode ?? "—"}
                 </TableCell>
-                <TableCell className="px-2 sm:px-4">
+                <TableCell className="max-sm:wrap-anywhere max-sm:px-1.5 max-sm:text-[0.8125rem]">
                   {match.home.entryId
                     ? (entryNames.get(match.home.entryId) ?? match.home.name)
                     : match.home.name}
                 </TableCell>
-                <TableCell className="px-2 sm:px-4">
+                <TableCell className="max-sm:wrap-anywhere max-sm:px-1.5 max-sm:text-[0.8125rem]">
                   {match.away.entryId
                     ? (entryNames.get(match.away.entryId) ?? match.away.name)
                     : match.away.name}
@@ -719,11 +744,11 @@ function ScheduleTable({ matches, entryNames }: ScheduleTableProps) {
                 </TableCell>
                 <TableCell
                   align="center"
-                  className="whitespace-nowrap px-2 font-semibold tabular-nums sm:px-4"
+                  className="font-semibold tabular-nums max-sm:w-px max-sm:px-1 sm:whitespace-nowrap"
                 >
-                  {formatMatchScore(match) || "—"}
+                  <ScheduleResult match={match} />
                 </TableCell>
-                <TableCell className="hidden px-2 sm:table-cell sm:px-4">
+                <TableCell className="hidden sm:table-cell">
                   <StatusBadge status={match.status} compact />
                 </TableCell>
               </TableRow>
@@ -732,6 +757,29 @@ function ScheduleTable({ matches, entryNames }: ScheduleTableProps) {
         </TableBody>
       </Table>
     </div>
+  );
+}
+
+/**
+ * Match result that can wrap on phones, but only between its parts:
+ * "1 – 1", "(ESP)" and "4–3 str.".
+ */
+function ScheduleResult({ match }: { match: ScoreboardMatch }) {
+  const [score, ...details] = (formatMatchScore(match) || "—")
+    .replace(" (", "\n(")
+    .replace(") ", ")\n")
+    .split("\n");
+
+  return (
+    <>
+      <span className="whitespace-nowrap">{score}</span>
+      {details.map((detail) => (
+        <Fragment key={detail}>
+          {" "}
+          <span className="whitespace-nowrap max-sm:text-xs">{detail}</span>
+        </Fragment>
+      ))}
+    </>
   );
 }
 

@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { LandingLayout } from "@/ui/components/scoreboard/scoreboard-landing";
 import type {
@@ -753,5 +759,123 @@ describe("LandingLayout", () => {
     expect(screen.getByRole("combobox", { name: "Sorter etter" })).toHaveValue(
       "group",
     );
+  });
+
+  describe("court and group on narrow screens", () => {
+    const groupMatch = createMatch({
+      id: "group-match",
+      code: null,
+      groupCode: "A",
+      venueName: "1",
+      home: { entryId: "team-1", name: "Home Team", score: 0 },
+    });
+    const knockoutMatch = createMatch({
+      id: "knockout-match",
+      code: "Kvartfinale 2",
+      groupCode: null,
+      venueName: "2",
+      kickoffAt: new Date("2025-01-01T14:00:00Z"),
+      home: { entryId: null, name: "Vinner gruppe C", score: 0 },
+    });
+
+    function renderMatches(matches: ScoreboardMatch[]) {
+      render(
+        <LandingLayout data={createData({ matches })} {...defaultProps} />,
+      );
+    }
+
+    function getScheduleRow(kickoffTime: string) {
+      return screen.getByRole("row", { name: new RegExp(kickoffTime, "u") });
+    }
+
+    test("schedule rows show court and group or code under the time", () => {
+      renderMatches([groupMatch, knockoutMatch]);
+
+      const groupRow = within(getScheduleRow("11:00"));
+      const timeCell = groupRow.getAllByRole("cell")[0];
+      expect(timeCell).toHaveTextContent(/11:00.*Bane 1.*Gruppe A/u);
+
+      const knockoutRow = within(getScheduleRow("15:00"));
+      expect(knockoutRow.getAllByRole("cell")[0]).toHaveTextContent(
+        /15:00.*Bane 2.*Kvartfinale 2/u,
+      );
+    });
+
+    test("schedule rows hide each label where its own column is visible", () => {
+      renderMatches([groupMatch]);
+
+      const row = within(getScheduleRow("11:00"));
+      expect(row.getByText("Bane 1")).toHaveClass("lg:hidden");
+      expect(row.getByRole("cell", { name: "1" })).toHaveClass(
+        "hidden",
+        "lg:table-cell",
+      );
+      expect(row.getByText("Gruppe A")).toHaveClass("md:hidden");
+      expect(row.getByRole("cell", { name: "A" })).toHaveClass(
+        "hidden",
+        "md:table-cell",
+      );
+    });
+
+    test("schedule rows say so when no court is set", () => {
+      renderMatches([createMatch({ venueName: null })]);
+
+      expect(
+        within(getScheduleRow("11:00")).getByText("Bane ikke satt"),
+      ).toBeInTheDocument();
+    });
+
+    test("upcoming and live cards show court and group or code", () => {
+      renderMatches([
+        groupMatch,
+        knockoutMatch,
+        createMatch({
+          id: "live-match",
+          code: null,
+          groupCode: "B",
+          venueName: "2",
+          status: "in_progress",
+        }),
+      ]);
+
+      const cards = screen.getAllByRole("article");
+      expect(cards).toHaveLength(3);
+      for (const label of [
+        "Bane 1 · Gruppe A",
+        "Bane 2 · Kvartfinale 2",
+        "Bane 2 · Gruppe B",
+      ]) {
+        expect(screen.getByText(label)).toHaveClass("lg:hidden");
+        expect(screen.getByText(label).closest("article")).not.toBeNull();
+      }
+    });
+
+    test("cards show only the court when group and code are unknown", () => {
+      renderMatches([
+        createMatch({ code: null, groupCode: null, venueName: "1" }),
+      ]);
+
+      expect(
+        within(screen.getByRole("article")).getByText("Bane 1"),
+      ).toBeInTheDocument();
+    });
+
+    test("only lets a penalty result wrap between its parts", () => {
+      renderMatches([
+        createMatch({
+          status: "finalized",
+          home: { entryId: "team-1", name: "Home", score: 1, penalties: 4 },
+          away: { entryId: "team-2", name: "Away", score: 1, penalties: 3 },
+        }),
+      ]);
+
+      const row = within(getScheduleRow("11:00"));
+      expect(
+        row.getByRole("cell", { name: "1 – 1 (ESP) 4–3 str." }),
+      ).toBeInTheDocument();
+      for (const part of ["1 – 1", "(ESP)", "4–3 str."]) {
+        expect(row.getByText(part)).toHaveClass("whitespace-nowrap");
+      }
+    });
   });
 });

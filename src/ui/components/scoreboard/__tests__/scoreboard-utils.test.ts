@@ -9,7 +9,9 @@ import {
   deriveSeasonTheme,
   deriveVenueSummary,
   formatCountdown,
+  formatMatchLabel,
   formatMatchScore,
+  formatVenueLabel,
   generateTeamColor,
   isLiveMatch,
   parseSeasonTheme,
@@ -145,6 +147,41 @@ describe("isLiveMatch", () => {
 
   it("returns false for finalized", () => {
     expect(isLiveMatch("finalized")).toBe(false);
+  });
+});
+
+describe("formatVenueLabel", () => {
+  it.each([
+    ["1", "Bane 1"],
+    [" 12 ", "Bane 12"],
+    ["Bane 1", "Bane 1"],
+    ["Vanvikan kunstgress", "Vanvikan kunstgress"],
+  ])("labels venue %j as %j", (venueName, expected) => {
+    expect(formatVenueLabel(venueName)).toBe(expected);
+  });
+
+  it.each([null, undefined, "", "  "])("handles missing venue %j", (value) => {
+    expect(formatVenueLabel(value)).toBe("Bane ikke satt");
+  });
+});
+
+describe("formatMatchLabel", () => {
+  it("prefers the match code over the group", () => {
+    expect(formatMatchLabel({ code: "Kvartfinale 2", groupCode: "A" })).toBe(
+      "Kvartfinale 2",
+    );
+  });
+
+  it("labels the group when there is no code", () => {
+    expect(formatMatchLabel({ code: null, groupCode: "A" })).toBe("Gruppe A");
+    expect(formatMatchLabel({ code: " ", groupCode: "Gruppe B" })).toBe(
+      "Gruppe B",
+    );
+  });
+
+  it("returns null when neither code nor group is known", () => {
+    expect(formatMatchLabel({ code: null, groupCode: null })).toBeNull();
+    expect(formatMatchLabel({})).toBeNull();
   });
 });
 
