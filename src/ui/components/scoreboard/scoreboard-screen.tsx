@@ -22,13 +22,28 @@ import type {
 import {
   SCREEN_GROUP_TABLES_LIMIT,
   SCREEN_STANDINGS_LIMIT,
+  SCREEN_TOP_SCORERS_LIMIT,
 } from "./scoreboard-ui-types";
 import {
-  compareMatchesDefault,
   formatKickoffTime,
+  formatMatchLabel,
   formatMatchScore,
+  formatVenueLabel,
   isLiveMatch,
+  selectScreenMatches,
 } from "./scoreboard-utils";
+
+// Text on the big screen follows the viewport, so the same rows fit on a 1080p
+// TV, on a PC that scales it to 1280x720 and in a browser window that is not in
+// full screen. The 14rem stands for what does not scale: header, gaps, borders.
+// It stops at the 1080p size because the layout is 1920 px wide at most.
+const SCREEN_TEXT_CLASS =
+  "xl:text-[length:min(1.5rem,(100vh-14rem)*0.028,1.25vw)]";
+// The tables size themselves from the text above, not from the compact variant.
+const SCREEN_TABLE_CLASS =
+  "xl:text-[length:1em] xl:[&_thead_tr]:text-[length:0.7em] xl:[&_td]:px-[0.35em] xl:[&_td]:py-[0.25em] xl:[&_th]:px-[0.5em] xl:[&_th]:py-[0.35em]";
+const SCREEN_HEADING_CLASS =
+  "text-xs font-bold text-white xl:text-[length:0.85em]";
 
 export function ScreenLayout({
   overlayText,
@@ -41,54 +56,41 @@ export function ScreenLayout({
   scorers,
   entryNames,
 }: ScreenLayoutProps) {
-  const orderedMatches = useMemo(
-    () => [...matches].sort(compareMatchesDefault),
-    [matches],
+  const showBanner = hasHighlight && overlayText.length > 0;
+  const { live, upcoming, results } = useMemo(
+    () => selectScreenMatches(matches, showBanner),
+    [matches, showBanner],
   );
-  // Show all matches - no limit for screen mode
-  const visibleMatches = orderedMatches;
   const visibleStandings = useMemo(
     () => standings.slice(0, SCREEN_STANDINGS_LIMIT),
     [standings],
   );
-  // Show all scorers - no limit for screen mode (same as matches)
-  const visibleScorers = scorers;
+  const visibleScorers = useMemo(
+    () => scorers.slice(0, SCREEN_TOP_SCORERS_LIMIT),
+    [scorers],
+  );
   const visibleTables = useMemo(
     () => tables.slice(0, SCREEN_GROUP_TABLES_LIMIT),
     [tables],
   );
-
-  // Separate live matches for prominent display
-  const liveMatches = useMemo(
-    () => visibleMatches.filter((m) => isLiveMatch(m.status)),
-    [visibleMatches],
+  const scheduledCount = useMemo(
+    () => matches.filter((match) => match.status === "scheduled").length,
+    [matches],
   );
-  const scheduleMatches = visibleMatches;
 
   return (
-    <div className="flex flex-col gap-2 px-4 py-3">
+    <div className={`flex flex-col gap-2 px-4 py-3 ${SCREEN_TEXT_CLASS}`}>
       {/* Highlight Banner */}
-      {hasHighlight && overlayText ? (
+      {showBanner ? (
         <div
           aria-live="polite"
           className={`rounded-lg border border-white/40 bg-white/15 px-3 py-1.5 text-center shadow-lg backdrop-blur transition-opacity duration-300 ${
             highlightAnimating ? "scoreboard-animate-slide-in-down" : ""
           }`}
         >
-          <p className="text-base font-bold leading-snug">{overlayText}</p>
-        </div>
-      ) : null}
-
-      {/* Live Matches - Prominent Display (compact) */}
-      {liveMatches.length > 0 ? (
-        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-          {liveMatches.map((match) => (
-            <LiveMatchCard
-              key={match.id}
-              match={match}
-              entryNames={entryNames}
-            />
-          ))}
+          <p className="text-base font-bold leading-snug xl:text-[length:1.1em]">
+            {overlayText}
+          </p>
         </div>
       ) : null}
 
@@ -96,21 +98,50 @@ export function ScreenLayout({
       <div
         className={`grid grid-cols-1 gap-3 ${
           showTopScorers
-            ? "xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)_minmax(0,0.85fr)]"
+            ? "xl:grid-cols-[minmax(0,1.9fr)_minmax(0,0.95fr)_minmax(0,0.65fr)]"
             : "xl:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)]"
         }`}
       >
-        {/* Matches Table - scrolls with page */}
-        <div className="min-w-0">
-          <ScreenMatchesTable
-            matches={scheduleMatches}
-            entryNames={entryNames}
-          />
+        {/* Matches - live first, then the next ones, then recent results */}
+        <div className="flex min-w-0 flex-col gap-2">
+          {live.length > 0 ? (
+            <div
+              className={`grid gap-2 ${live.length > 1 ? "md:grid-cols-2" : ""}`}
+            >
+              {live.map((match) => (
+                <LiveMatchCard
+                  key={match.id}
+                  match={match}
+                  entryNames={entryNames}
+                  bannerText={showBanner ? overlayText : ""}
+                />
+              ))}
+            </div>
+          ) : null}
+          {upcoming.length > 0 || matches.length === 0 ? (
+            <ScreenMatchesTable
+              title={
+                upcoming.length < scheduledCount
+                  ? `Neste kamper (${upcoming.length} av ${scheduledCount})`
+                  : "Neste kamper"
+              }
+              matches={upcoming}
+              entryNames={entryNames}
+            />
+          ) : null}
+          {results.length > 0 ? (
+            <ScreenMatchesTable
+              title="Siste resultater"
+              matches={results}
+              entryNames={entryNames}
+              showScore
+            />
+          ) : null}
         </div>
 
         {/* Standings - sticky */}
         <div className="min-w-0">
-          <div className="sticky top-3 max-h-[calc(100vh-1rem)] space-y-2 overflow-auto">
+          <div className="sticky top-3 max-h-[calc(100vh-1rem)] space-y-2 overflow-auto xl:max-h-[calc(100vh-6.5rem)] xl:text-[length:0.82em]">
             {visibleTables.length > 0 ? (
               <ScreenGroupTables
                 tables={visibleTables}
@@ -128,7 +159,7 @@ export function ScreenLayout({
         {/* Top Scorers - sticky */}
         {showTopScorers ? (
           <div className="min-w-0">
-            <div className="sticky top-3 max-h-[calc(100vh-1rem)] overflow-auto">
+            <div className="sticky top-3 max-h-[calc(100vh-1rem)] overflow-auto xl:max-h-[calc(100vh-6.5rem)] xl:text-[length:0.82em]">
               <ScreenTopScorersTable
                 scorers={visibleScorers}
                 entryNames={entryNames}
@@ -144,51 +175,37 @@ export function ScreenLayout({
 type LiveMatchCardProps = {
   match: ScoreboardMatch;
   entryNames: Map<string, string>;
+  bannerText: string;
 };
 
-function LiveMatchCard({ match, entryNames }: LiveMatchCardProps) {
-  const homeName = match.home.entryId
-    ? (entryNames.get(match.home.entryId) ?? match.home.name)
-    : match.home.name;
-  const awayName = match.away.entryId
-    ? (entryNames.get(match.away.entryId) ?? match.away.name)
-    : match.away.name;
+function LiveMatchCard({ match, entryNames, bannerText }: LiveMatchCardProps) {
+  const matchInfo = [
+    formatVenueLabel(match.venueName),
+    formatKickoffTime(match.kickoffAt),
+    formatMatchLabel(match),
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <article
-      className="relative overflow-hidden rounded-xl border border-red-500/35 bg-gradient-to-br from-red-950/45 to-red-900/25 p-3.5 shadow-lg backdrop-blur"
+      className="relative overflow-hidden rounded-xl border border-red-500/35 bg-gradient-to-br from-red-950/45 to-red-900/25 px-3.5 py-2.5 shadow-lg backdrop-blur"
       aria-current="true"
     >
       {/* Match Info + Live Indicator (clean flex header, zero overlap) */}
-      <div className="mb-2.5 flex items-center justify-between gap-2 text-xs text-white/80">
-        <span className="truncate">
-          {match.venueName ?? "Arena"} · {formatKickoffTime(match.kickoffAt)}
-        </span>
+      <div className="mb-1 flex items-center justify-between gap-2 text-xs text-white/80 xl:text-[length:0.8em] xl:[&_output]:text-[length:0.8em]">
+        <span className="truncate">{matchInfo}</span>
         <StatusBadge status={match.status} compact />
       </div>
 
-      {/* Teams and Score */}
-      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-        <div className="min-w-0 text-right">
-          <p className="truncate text-base font-bold leading-snug">
-            {homeName}
-          </p>
-        </div>
-        <div className="rounded-md bg-black/35 px-3 py-1 text-center">
-          <p className="text-2xl font-bold tabular-nums leading-none">
-            {formatMatchScore(match) || "—"}
-          </p>
-        </div>
-        <div className="min-w-0 text-left">
-          <p className="truncate text-base font-bold leading-snug">
-            {awayName}
-          </p>
-        </div>
-      </div>
+      {/* Teams and Score - one line per team, so long names keep their width */}
+      <LiveMatchSide side={match.home} entryNames={entryNames} />
+      <LiveMatchSide side={match.away} entryNames={entryNames} />
+      <p className="sr-only">{formatMatchScore(match)}</p>
 
-      {/* Highlight */}
-      {match.highlight ? (
-        <p className="mt-2.5 text-center text-xs text-white/85">
+      {/* Highlight - skipped when the banner already shows the same text */}
+      {match.highlight && match.highlight !== bannerText ? (
+        <p className="mt-1 text-center text-xs text-white/85 xl:text-[length:0.8em]">
           {match.highlight}
         </p>
       ) : null}
@@ -196,46 +213,81 @@ function LiveMatchCard({ match, entryNames }: LiveMatchCardProps) {
   );
 }
 
-type ScreenMatchesTableProps = {
-  matches: ScoreboardMatch[];
+type LiveMatchSideProps = {
+  side: ScoreboardMatch["home"];
   entryNames: Map<string, string>;
 };
 
-function ScreenMatchesTable({ matches, entryNames }: ScreenMatchesTableProps) {
+function LiveMatchSide({ side, entryNames }: LiveMatchSideProps) {
+  const name = side.entryId
+    ? (entryNames.get(side.entryId) ?? side.name)
+    : side.name;
+
+  return (
+    <div className="flex items-baseline justify-between gap-3 text-lg font-bold leading-tight xl:text-[length:1.35em]">
+      <p className="min-w-0 truncate">{name}</p>
+      <p className="shrink-0 tabular-nums" aria-hidden="true">
+        {side.score + (side.extraTime ?? 0)}
+        {side.penalties != null ? (
+          <span className="text-white/80"> ({side.penalties})</span>
+        ) : null}
+      </p>
+    </div>
+  );
+}
+
+type ScreenMatchesTableProps = {
+  title: string;
+  matches: ScoreboardMatch[];
+  entryNames: Map<string, string>;
+  showScore?: boolean;
+};
+
+function ScreenMatchesTable({
+  title,
+  matches,
+  entryNames,
+  showScore = false,
+}: ScreenMatchesTableProps) {
   return (
     <section className="overflow-hidden rounded-lg border border-white/20 bg-white/5 shadow-xl backdrop-blur">
       <div className="border-b border-white/10 px-3 py-1">
-        <h2 className="text-xs font-bold text-white">
-          Kampoppsett ({matches.length} kamper)
-        </h2>
+        <h2 className={SCREEN_HEADING_CLASS}>{title}</h2>
       </div>
       <div>
-        <Table variant="compact" fixed>
+        <Table variant="compact" fixed className={SCREEN_TABLE_CLASS}>
           <TableHead sticky>
             <TableHeadRow variant="compact">
-              <TableHeaderCell variant="compact" width="8%">
+              <TableHeaderCell variant="compact" className="w-[25%] md:w-[8%]">
                 Tid
               </TableHeaderCell>
-              <TableHeaderCell variant="compact" width="14%">
+              <TableHeaderCell
+                variant="compact"
+                width="14%"
+                className="hidden md:table-cell"
+              >
                 Kamp
               </TableHeaderCell>
-              <TableHeaderCell variant="compact" width="9%">
+              <TableHeaderCell
+                variant="compact"
+                width="9%"
+                className="hidden md:table-cell"
+              >
                 Arena
-              </TableHeaderCell>
-              <TableHeaderCell variant="compact" width="14%">
-                Status
               </TableHeaderCell>
               <TableHeaderCell variant="compact">Hjemmelag</TableHeaderCell>
               <TableHeaderCell variant="compact">Bortelag</TableHeaderCell>
-              <TableHeaderCell variant="compact" width="10%" align="center">
-                Res.
-              </TableHeaderCell>
+              {showScore ? (
+                <TableHeaderCell variant="compact" width="19%" align="center">
+                  Res.
+                </TableHeaderCell>
+              ) : null}
             </TableHeadRow>
           </TableHead>
           <TableBody>
             {matches.length === 0 ? (
               <tr>
-                <TableCell variant="compact" colSpan={7} className="py-8">
+                <TableCell variant="compact" colSpan={5} className="py-8">
                   <EmptyState
                     icon="matches"
                     title="Ingen kamper registrert enda"
@@ -246,6 +298,7 @@ function ScreenMatchesTable({ matches, entryNames }: ScreenMatchesTableProps) {
             ) : (
               matches.map((match, index) => {
                 const isLive = isLiveMatch(match.status);
+                const matchLabel = formatMatchLabel(match);
                 return (
                   <TableRow
                     key={match.id}
@@ -255,15 +308,31 @@ function ScreenMatchesTable({ matches, entryNames }: ScreenMatchesTableProps) {
                   >
                     <TableCell variant="compact" muted>
                       {formatKickoffTime(match.kickoffAt)}
+                      {/* Stands in for the Kamp and Arena columns */}
+                      <span className="block truncate text-xs md:hidden">
+                        {formatVenueLabel(match.venueName)}
+                      </span>
+                      {matchLabel ? (
+                        <span className="block truncate text-xs md:hidden">
+                          {matchLabel}
+                        </span>
+                      ) : null}
                     </TableCell>
-                    <TableCell variant="compact" muted truncate>
+                    <TableCell
+                      variant="compact"
+                      muted
+                      truncate
+                      className="hidden md:table-cell"
+                    >
                       {match.code ?? match.groupCode ?? "—"}
                     </TableCell>
-                    <TableCell variant="compact" muted truncate>
+                    <TableCell
+                      variant="compact"
+                      muted
+                      truncate
+                      className="hidden md:table-cell"
+                    >
                       {match.venueName ?? "—"}
-                    </TableCell>
-                    <TableCell variant="compact">
-                      <StatusBadge status={match.status} compact />
                     </TableCell>
                     <TableCell
                       variant="compact"
@@ -285,14 +354,16 @@ function ScreenMatchesTable({ matches, entryNames }: ScreenMatchesTableProps) {
                           match.away.name)
                         : match.away.name}
                     </TableCell>
-                    <TableCell
-                      variant="compact"
-                      align="center"
-                      bold
-                      className="tabular-nums whitespace-nowrap"
-                    >
-                      {formatMatchScore(match) || "—"}
-                    </TableCell>
+                    {showScore ? (
+                      <TableCell
+                        variant="compact"
+                        align="center"
+                        bold
+                        className="tabular-nums md:whitespace-nowrap xl:text-[length:0.9em]"
+                      >
+                        {formatMatchScore(match) || "—"}
+                      </TableCell>
+                    ) : null}
                   </TableRow>
                 );
               })
@@ -368,10 +439,10 @@ function ScreenStandingsTable({
   return (
     <section className="overflow-hidden rounded-lg border border-white/20 bg-white/5 shadow-xl backdrop-blur">
       <div className="border-b border-white/10 px-2 py-1">
-        <h2 className="text-xs font-bold text-white">{title}</h2>
+        <h2 className={SCREEN_HEADING_CLASS}>{title}</h2>
       </div>
       <div className="overflow-auto">
-        <Table variant="compact" fixed>
+        <Table variant="compact" fixed className={SCREEN_TABLE_CLASS}>
           <TableHead sticky>
             <TableHeadRow variant="compact">
               <TableHeaderCell variant="compact" width="12%">
@@ -443,7 +514,7 @@ function ScreenTopScorersTable({
   return (
     <section className="overflow-hidden rounded-lg border border-white/20 bg-white/5 shadow-xl backdrop-blur">
       <div className="border-b border-white/10 px-2 py-1">
-        <h2 className="text-xs font-bold text-white">Toppscorere</h2>
+        <h2 className={SCREEN_HEADING_CLASS}>Toppscorere</h2>
       </div>
       <div>
         {scorers.length === 0 ? (
@@ -451,7 +522,7 @@ function ScreenTopScorersTable({
             <EmptyState icon="scorers" title="Ingen mål enda" />
           </div>
         ) : (
-          <Table variant="compact">
+          <Table variant="compact" className={SCREEN_TABLE_CLASS}>
             <TableHead sticky>
               <TableHeadRow variant="compact">
                 <TableHeaderCell variant="compact">Spiller</TableHeaderCell>
@@ -467,11 +538,11 @@ function ScreenTopScorersTable({
                   index={index}
                 >
                   <TableCell variant="compact">
-                    <p className="truncate font-medium text-xs leading-tight">
+                    <p className="truncate font-medium text-xs leading-tight xl:text-[length:1em]">
                       {player.name || "Ukjent"}
                       {player.jerseyNumber ? ` (#${player.jerseyNumber})` : ""}
                     </p>
-                    <p className="truncate text-[0.65rem] text-white/50 leading-tight mt-0.5">
+                    <p className="truncate text-[0.65rem] text-white/50 leading-tight mt-0.5 xl:text-[length:0.75em]">
                       {entryNames.get(player.entryId) ?? ""}
                     </p>
                   </TableCell>
@@ -479,7 +550,7 @@ function ScreenTopScorersTable({
                     variant="compact"
                     align="center"
                     bold
-                    className="text-base"
+                    className="text-base xl:text-[length:1.1em]"
                   >
                     {player.goals}
                   </TableCell>

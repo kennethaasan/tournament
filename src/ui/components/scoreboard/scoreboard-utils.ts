@@ -4,6 +4,14 @@ import type {
   SeasonTheme,
   ThemeSource,
 } from "./scoreboard-ui-types";
+import {
+  SCREEN_BANNER_ROW_COST,
+  SCREEN_LIVE_CARD_ROW_COST,
+  SCREEN_LIVE_CARDS_PER_ROW,
+  SCREEN_MATCH_ROWS,
+  SCREEN_MIN_RESULT_ROWS,
+  SCREEN_SECOND_TABLE_ROW_COST,
+} from "./scoreboard-ui-types";
 
 export function isLiveMatch(status: ScoreboardMatch["status"]): boolean {
   return status === "in_progress" || status === "disputed";
@@ -97,6 +105,36 @@ export function formatTimestamp(date: Date, timeZone = "Europe/Oslo"): string {
 }
 
 /**
+ * Label a venue so it can stand on its own, without an "Arena" column header.
+ * Venues named with just a number ("1") become "Bane 1"; other names are kept.
+ */
+export function formatVenueLabel(venueName?: string | null): string {
+  const name = venueName?.trim() ?? "";
+  if (!name) {
+    return "Bane ikke satt";
+  }
+  return /^\d+$/u.test(name) ? `Bane ${name}` : name;
+}
+
+/**
+ * Label which match this is: the match code ("Kvartfinale 2") when set,
+ * otherwise the group ("Gruppe A"). Returns null when neither is known.
+ */
+export function formatMatchLabel(
+  match: Pick<ScoreboardMatch, "code" | "groupCode">,
+): string | null {
+  const code = match.code?.trim();
+  if (code) {
+    return code;
+  }
+  const groupCode = match.groupCode?.trim();
+  if (!groupCode) {
+    return null;
+  }
+  return /^gruppe\s/iu.test(groupCode) ? groupCode : `Gruppe ${groupCode}`;
+}
+
+/**
  * Compare venue names for sorting, extracting numeric suffixes.
  * E.g., "Bane 1" < "Bane 2" < "Bane 10"
  */
@@ -145,6 +183,57 @@ export function compareMatchesDefault(
 
   // Tertiary: group code
   return (a.groupCode ?? "").localeCompare(b.groupCode ?? "");
+}
+
+export type ScreenMatchSelection = {
+  live: ScoreboardMatch[];
+  upcoming: ScoreboardMatch[];
+  results: ScoreboardMatch[];
+};
+
+/**
+ * Pick the matches that fit on an unattended big screen, which nobody scrolls:
+ * every live match, then the next ones, then the most recent results.
+ *
+ * Live cards, the highlight banner and the results heading take their space
+ * from the table rows. Results keep a few rows of their own, except when only
+ * knockout matches remain: then the whole route to the final comes first.
+ */
+export function selectScreenMatches(
+  matches: ScoreboardMatch[],
+  hasBanner = false,
+): ScreenMatchSelection {
+  const ordered = [...matches].sort(compareMatchesDefault);
+  const live = ordered.filter((match) => isLiveMatch(match.status));
+  const scheduled = ordered.filter((match) => match.status === "scheduled");
+  const finalized = ordered
+    .filter((match) => match.status === "finalized")
+    .sort(
+      (a, b) =>
+        b.kickoffAt.getTime() - a.kickoffAt.getTime() ||
+        compareMatchesDefault(a, b),
+    );
+
+  const liveCardRows = Math.ceil(live.length / SCREEN_LIVE_CARDS_PER_ROW);
+  const rows =
+    SCREEN_MATCH_ROWS -
+    liveCardRows * SCREEN_LIVE_CARD_ROW_COST -
+    (hasBanner ? SCREEN_BANNER_ROW_COST : 0);
+
+  const onlyKnockoutLeft = scheduled.every((match) => !match.groupCode);
+  const reservedForResults =
+    onlyKnockoutLeft || finalized.length === 0
+      ? 0
+      : Math.min(finalized.length, SCREEN_MIN_RESULT_ROWS) +
+        SCREEN_SECOND_TABLE_ROW_COST;
+  const upcoming = scheduled.slice(0, Math.max(0, rows - reservedForResults));
+
+  const rowsLeft =
+    rows -
+    upcoming.length -
+    (upcoming.length > 0 ? SCREEN_SECOND_TABLE_ROW_COST : 0);
+
+  return { live, upcoming, results: finalized.slice(0, Math.max(0, rowsLeft)) };
 }
 
 export function formatCountdown(targetDate: Date): string {
