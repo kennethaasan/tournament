@@ -169,6 +169,8 @@ export function PublicRegistrationForm({
               team_name: response.team.name,
               status: "approved" as const,
               submitted_at: response.entry.submitted_at,
+              manager_name: response.team.contact_name ?? null,
+              squad_count: 0,
             },
           ].sort((a, b) => a.team_name.localeCompare(b.team_name, "nb-NO"));
         });
@@ -516,25 +518,24 @@ export function PublicRegistrationForm({
                   />
                 </div>
 
-                {!currentUser ? (
-                  <div className="space-y-2">
-                    <Label htmlFor="contact-name">
-                      Kontaktperson / lagleder
-                    </Label>
-                    <Input
-                      id="contact-name"
-                      name="contactName"
-                      type="text"
-                      autoComplete="name"
-                      required
-                      maxLength={160}
-                      value={contactName}
-                      onChange={(e) => setContactName(e.target.value)}
-                      placeholder="Fullt navn"
-                      disabled={isSubmitting}
-                    />
-                  </div>
-                ) : null}
+                <div className="space-y-2">
+                  <Label htmlFor="contact-name">
+                    Kontaktperson / lagleder
+                    {currentUser ? " (valgfritt)" : ""}
+                  </Label>
+                  <Input
+                    id="contact-name"
+                    name="contactName"
+                    type="text"
+                    autoComplete="name"
+                    required={!currentUser}
+                    maxLength={160}
+                    value={contactName}
+                    onChange={(e) => setContactName(e.target.value)}
+                    placeholder="Fullt navn"
+                    disabled={isSubmitting}
+                  />
+                </div>
 
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-2">
@@ -574,6 +575,12 @@ export function PublicRegistrationForm({
                     />
                   </div>
                 </div>
+
+                <p className="text-xs text-muted-foreground">
+                  Lagnavn og navn på lagleder vises på den offentlige
+                  deltakerlisten. E-post og telefon er kun synlig for
+                  arrangøren.
+                </p>
 
                 <div className="space-y-2">
                   <Label htmlFor="registration-notes">
@@ -646,6 +653,7 @@ export function PublicRegistrationForm({
             </div>
             <CardDescription>
               Oversikt over lag som har meldt seg på {edition.label}.
+              {closesAtLabel ? ` Påmeldingsfrist: ${closesAtLabel}.` : ""}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -658,22 +666,36 @@ export function PublicRegistrationForm({
                 {registeredEntries.map((entry, index) => (
                   <li
                     key={entry.id}
-                    className="flex items-center justify-between gap-2 rounded-lg border border-border bg-muted/30 px-3 py-2 text-sm"
+                    className="flex items-start justify-between gap-2 rounded-lg border border-border bg-muted/30 px-3 py-2.5 text-sm"
                   >
-                    <span className="truncate font-medium text-foreground">
-                      <span className="mr-2 text-xs text-muted-foreground tabular-nums">
-                        {index + 1}.
-                      </span>
-                      {entry.team_name}
-                    </span>
-                    <Badge
-                      variant={
-                        entry.status === "approved" ? "success" : "outline"
-                      }
-                      className="shrink-0"
-                    >
-                      {entry.status === "approved" ? "Godkjent" : "Påmeldt"}
-                    </Badge>
+                    <div className="min-w-0 space-y-0.5">
+                      <p className="truncate font-medium text-foreground">
+                        <span className="mr-2 text-xs text-muted-foreground tabular-nums">
+                          {index + 1}.
+                        </span>
+                        {entry.team_name}
+                      </p>
+                      {entry.manager_name ? (
+                        <p className="truncate text-xs text-muted-foreground">
+                          Lagleder: {entry.manager_name}
+                        </p>
+                      ) : null}
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      {(entry.squad_count ?? 0) > 0 ? (
+                        <Badge variant="outline" className="tabular-nums">
+                          {entry.squad_count}{" "}
+                          {entry.squad_count === 1 ? "spiller" : "spillere"}
+                        </Badge>
+                      ) : null}
+                      <Badge
+                        variant={
+                          entry.status === "approved" ? "success" : "outline"
+                        }
+                      >
+                        {entry.status === "approved" ? "Godkjent" : "Påmeldt"}
+                      </Badge>
+                    </div>
                   </li>
                 ))}
               </ul>

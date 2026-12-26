@@ -65,6 +65,8 @@ const baseInfo: PublicRegistrationInfo = {
       team_name: "7 Slag",
       status: "approved",
       submitted_at: "2026-11-30T20:15:00.000Z",
+      manager_name: "Per Lagleder",
+      squad_count: 6,
     },
   ],
 };
@@ -114,6 +116,12 @@ describe("PublicRegistrationForm", () => {
     mockSetPassword.mockResolvedValueOnce({ status: true });
 
     render(<PublicRegistrationForm info={baseInfo} initialUser={null} />);
+
+    expect(screen.getByText("Lagleder: Per Lagleder")).toBeInTheDocument();
+    expect(screen.getByText("6 spillere")).toBeInTheDocument();
+    expect(
+      screen.getByText(/Lagnavn og navn på lagleder vises på den offentlige/i),
+    ).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText("Lagnavn"), {
       target: { value: "Vanvikan Oldboys" },
@@ -203,6 +211,12 @@ describe("PublicRegistrationForm", () => {
       });
 
     render(<PublicRegistrationForm info={baseInfo} initialUser={null} />);
+
+    expect(screen.getByText("Lagleder: Per Lagleder")).toBeInTheDocument();
+    expect(screen.getByText("6 spillere")).toBeInTheDocument();
+    expect(
+      screen.getByText(/Lagnavn og navn på lagleder vises på den offentlige/i),
+    ).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText("Lagnavn"), {
       target: { value: "Leksvik IL" },

@@ -22,6 +22,7 @@ export const teams = pgTable(
     id: uuidPrimaryKey(),
     name: text("name").notNull(),
     slug: text("slug").notNull(),
+    contactName: text("contact_name"),
     contactEmail: text("contact_email"),
     contactPhone: text("contact_phone"),
     createdAt: createdAtColumn(),
