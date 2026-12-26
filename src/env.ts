@@ -16,8 +16,9 @@ export const env = createEnv({
     NODE_ENV: z
       .enum(["development", "test", "production"])
       .default("development"),
-    CI: z.coerce.boolean().optional(),
-    SES_ENABLED: z.coerce.boolean().optional().default(false),
+    // z.coerce.boolean() would turn the string "false" into true.
+    CI: z.stringbool().optional(),
+    SES_ENABLED: z.stringbool().optional().default(false),
     SES_REGION: z.string().optional(),
     SES_ACCESS_KEY_ID: z.string().optional(),
     SES_SECRET_ACCESS_KEY: z.string().optional(),
