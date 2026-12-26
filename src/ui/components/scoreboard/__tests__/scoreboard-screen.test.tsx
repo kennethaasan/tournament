@@ -267,7 +267,7 @@ describe("ScreenLayout", () => {
     );
 
     // The match should be in the table
-    expect(screen.getByText("S1")).toBeInTheDocument();
+    expect(screen.getByRole("cell", { name: "S1" })).toBeInTheDocument();
   });
 
   test("renders standings table when no group tables", () => {
@@ -531,7 +531,7 @@ describe("ScreenLayout", () => {
     );
   });
 
-  test("renders Arena fallback when no venue name", () => {
+  test("tells when a live match has no court", () => {
     const matchWithoutVenue = createMatch({
       id: "no-venue-1",
       status: "in_progress",
@@ -551,10 +551,7 @@ describe("ScreenLayout", () => {
       />,
     );
 
-    // The live match card should show "Arena" fallback followed by time
-    const arenaElements = screen.getAllByText(/Arena/);
-    // We expect at least the table header and the live match card venue text
-    expect(arenaElements.length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText(/^Bane ikke satt · /)).toBeInTheDocument();
   });
 
   test("uses match code or group code in table", () => {
@@ -591,9 +588,9 @@ describe("ScreenLayout", () => {
     );
 
     // First match uses code
-    expect(screen.getByText("MC1")).toBeInTheDocument();
+    expect(screen.getByRole("cell", { name: "MC1" })).toBeInTheDocument();
     // Second match uses groupCode
-    expect(screen.getByText("G2")).toBeInTheDocument();
+    expect(screen.getByRole("cell", { name: "G2" })).toBeInTheDocument();
   });
 
   test("uses entry name from map for standings when available", () => {
