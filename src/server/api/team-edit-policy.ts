@@ -26,7 +26,10 @@ export type TeamEditPolicy = {
   isLockedForManager: boolean;
   canAdd: boolean;
   canModify: boolean;
+  canRename: boolean;
   reason: string | null;
+  renameReason: string | null;
+  renameDeadlineAt: Date | null;
   lockedEditions: LockedEditionInfo[];
 };
 
@@ -47,6 +50,66 @@ const LOCK_REASON_MESSAGES: Record<LockReasonCode, string> = {
   tournament_in_progress:
     "Turneringen har startet. Du kan fortsatt legge til nye spillere, men eksisterende spillere og lagdetaljer kan kun endres av turneringsadministrator.",
 };
+
+const RENAME_DEADLINE_EXPIRED_MESSAGE =
+  "Påmeldingsfristen har utløpt. Lagnavnet kan kun endres av turneringsadministrator.";
+
+function resolveRenamePolicy(options: {
+  isAdmin: boolean;
+  isLockedForManager: boolean;
+  lockReasonMessage: string | null;
+  registrationDeadlines: Array<Date | null>;
+  now: Date;
+}): {
+  canRename: boolean;
+  renameReason: string | null;
+  renameDeadlineAt: Date | null;
+} {
+  if (options.isAdmin) {
+    return {
+      canRename: true,
+      renameReason: null,
+      renameDeadlineAt: null,
+    };
+  }
+
+  const validDeadlines = options.registrationDeadlines.filter(
+    (deadline): deadline is Date =>
+      deadline instanceof Date && !Number.isNaN(deadline.getTime()),
+  );
+
+  const expiredDeadlines = validDeadlines
+    .filter((deadline) => options.now > deadline)
+    .sort((left, right) => left.getTime() - right.getTime());
+
+  if (expiredDeadlines[0]) {
+    return {
+      canRename: false,
+      renameReason: RENAME_DEADLINE_EXPIRED_MESSAGE,
+      renameDeadlineAt: expiredDeadlines[0],
+    };
+  }
+
+  const upcomingDeadlines = validDeadlines
+    .filter((deadline) => options.now <= deadline)
+    .sort((left, right) => left.getTime() - right.getTime());
+
+  if (options.isLockedForManager) {
+    return {
+      canRename: false,
+      renameReason:
+        options.lockReasonMessage ??
+        LOCK_REASON_MESSAGES.tournament_in_progress,
+      renameDeadlineAt: upcomingDeadlines[0] ?? null,
+    };
+  }
+
+  return {
+    canRename: true,
+    renameReason: null,
+    renameDeadlineAt: upcomingDeadlines[0] ?? null,
+  };
+}
 
 export function isGlobalAdmin(auth: AuthContext | null): boolean {
   return (
@@ -154,6 +217,7 @@ export async function getSquadEditPolicy(
       teamId: entries.teamId,
       editionId: editions.id,
       editionLabel: editions.label,
+      registrationClosesAt: editions.registrationClosesAt,
       competitionId: competitions.id,
       competitionName: competitions.name,
       registrationRequirements: editionSettings.registrationRequirements,
@@ -198,6 +262,15 @@ export async function getSquadEditPolicy(
     : [];
 
   const isLockedForManager = !isAdmin && lockReason !== null;
+  const reason =
+    isLockedForManager && lockReason ? LOCK_REASON_MESSAGES[lockReason] : null;
+  const renamePolicy = resolveRenamePolicy({
+    isAdmin,
+    isLockedForManager,
+    lockReasonMessage: reason,
+    registrationDeadlines: [row.registrationClosesAt ?? null],
+    now,
+  });
 
   return {
     squadId: row.squadId,
@@ -212,10 +285,10 @@ export async function getSquadEditPolicy(
     isLockedForManager,
     canAdd: true,
     canModify: !isLockedForManager,
-    reason:
-      isLockedForManager && lockReason
-        ? LOCK_REASON_MESSAGES[lockReason]
-        : null,
+    canRename: renamePolicy.canRename,
+    reason,
+    renameReason: renamePolicy.renameReason,
+    renameDeadlineAt: renamePolicy.renameDeadlineAt,
     lockedEditions,
   };
 }
@@ -231,7 +304,10 @@ export async function getTeamEditPolicy(
       isLockedForManager: false,
       canAdd: true,
       canModify: true,
+      canRename: true,
       reason: null,
+      renameReason: null,
+      renameDeadlineAt: null,
       lockedEditions: [],
     };
   }
@@ -240,6 +316,7 @@ export async function getTeamEditPolicy(
     .select({
       editionId: editions.id,
       editionLabel: editions.label,
+      registrationClosesAt: editions.registrationClosesAt,
       competitionId: competitions.id,
       competitionName: competitions.name,
       squadLockedAt: squads.lockedAt,
@@ -263,7 +340,10 @@ export async function getTeamEditPolicy(
       isLockedForManager: false,
       canAdd: true,
       canModify: true,
+      canRename: true,
       reason: null,
+      renameReason: null,
+      renameDeadlineAt: null,
       lockedEditions: [],
     };
   }
@@ -277,7 +357,10 @@ export async function getTeamEditPolicy(
       isLockedForManager: false,
       canAdd: true,
       canModify: true,
+      canRename: true,
       reason: null,
+      renameReason: null,
+      renameDeadlineAt: null,
       lockedEditions: [],
     };
   }
@@ -286,10 +369,13 @@ export async function getTeamEditPolicy(
   const startedEditions = await getStartedEditionIds(editionIds, now);
 
   const lockedEditions: LockedEditionInfo[] = [];
+  const nonAdminDeadlines: Array<Date | null> = [];
   for (const row of rows) {
     if (isCompetitionOrGlobalAdmin(auth, row.competitionId)) {
       continue;
     }
+
+    nonAdminDeadlines.push(row.registrationClosesAt ?? null);
 
     const lockReason = resolveLockReason({
       squadLockedAt: row.squadLockedAt ?? null,
@@ -311,13 +397,26 @@ export async function getTeamEditPolicy(
 
   const primaryLock = lockedEditions[0];
   const isLockedForManager = Boolean(primaryLock);
+  const reason = primaryLock
+    ? LOCK_REASON_MESSAGES[primaryLock.lockReason]
+    : null;
+  const renamePolicy = resolveRenamePolicy({
+    isAdmin: false,
+    isLockedForManager,
+    lockReasonMessage: reason,
+    registrationDeadlines: nonAdminDeadlines,
+    now,
+  });
 
   return {
     isAdmin: false,
     isLockedForManager,
     canAdd: true,
     canModify: !isLockedForManager,
-    reason: primaryLock ? LOCK_REASON_MESSAGES[primaryLock.lockReason] : null,
+    canRename: renamePolicy.canRename,
+    reason,
+    renameReason: renamePolicy.renameReason,
+    renameDeadlineAt: renamePolicy.renameDeadlineAt,
     lockedEditions,
   };
 }
@@ -337,12 +436,28 @@ export function assertCanModifyTeamOrSquad(policy: TeamEditPolicy): void {
   });
 }
 
+export function assertCanRenameTeam(policy: TeamEditPolicy): void {
+  if (policy.canRename) {
+    return;
+  }
+
+  throw createProblem({
+    type: "https://tournament.app/problems/team/rename-locked",
+    title: "Lagnavnet er låst",
+    status: 403,
+    detail: policy.renameReason ?? RENAME_DEADLINE_EXPIRED_MESSAGE,
+  });
+}
+
 export function serializeEditPolicy(policy: TeamEditPolicy) {
   return {
     is_admin: policy.isAdmin,
     is_locked_for_manager: policy.isLockedForManager,
     can_add: policy.canAdd,
     can_modify: policy.canModify,
+    can_rename: policy.canRename,
     reason: policy.reason,
+    rename_reason: policy.renameReason,
+    rename_deadline_at: policy.renameDeadlineAt?.toISOString() ?? null,
   };
 }

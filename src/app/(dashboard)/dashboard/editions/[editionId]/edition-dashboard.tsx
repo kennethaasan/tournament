@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Mail, Phone, User } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import Markdown from "react-markdown";
@@ -351,7 +352,7 @@ function EditionSettingsCard({
   };
 
   return (
-    <Card className="border-border/70 bg-card/70">
+    <Card>
       <CardHeader className="flex flex-row items-start justify-between">
         <div>
           <CardTitle className="text-lg text-foreground">
@@ -602,7 +603,7 @@ function RegistrationSettingsCard({
   };
 
   return (
-    <Card className="border-border/70 bg-card/70">
+    <Card>
       <CardHeader className="flex flex-row items-start justify-between">
         <div>
           <CardTitle className="text-lg text-foreground">
@@ -888,7 +889,7 @@ function RulesetNotesCard({
     : null;
 
   return (
-    <Card className="border-border/70 bg-card/70">
+    <Card>
       <CardHeader className="flex flex-row items-start justify-between gap-4">
         <div>
           <CardTitle className="text-lg text-foreground">
@@ -1020,7 +1021,7 @@ function RegistrationLockCard({
   }
 
   return (
-    <Card className="border-border/70 bg-card/70">
+    <Card>
       <CardHeader>
         <CardTitle className="text-lg text-foreground">Påmeldingslås</CardTitle>
         <CardDescription>
@@ -1032,29 +1033,30 @@ function RegistrationLockCard({
         <div className="space-y-3">
           <p className="text-sm text-foreground">
             Status:{" "}
-            <span className="font-medium">
+            <span className="font-medium tabular-nums">
               {entriesLockedAtDate
-                ? `Låst ${entriesLockedAtDate.toLocaleString("no-NB")}`
+                ? `Låst ${entriesLockedAtDate.toLocaleString("nb-NO", { timeZone: "Europe/Oslo" })}`
                 : "Åpen"}
             </span>
           </p>
           <div className="flex flex-wrap gap-3">
-            <button
+            <Button
               type="button"
+              variant="outline"
+              size="sm"
               onClick={() => handleEntryLockChange(false)}
               disabled={!entriesLockedAtDate || isLockingEntries}
-              className="rounded-md border border-border px-4 py-2 text-sm font-medium text-foreground shadow-sm transition hover:bg-card/60 disabled:cursor-not-allowed disabled:opacity-60"
             >
               Åpne påmeldinger
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              size="sm"
               onClick={() => handleEntryLockChange(true)}
               disabled={Boolean(entriesLockedAtDate) || isLockingEntries}
-              className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-70"
             >
               Lås påmeldinger
-            </button>
+            </Button>
           </div>
         </div>
       </CardContent>
@@ -1168,7 +1170,7 @@ function RegistrationRequestsCard({ editionId }: { editionId: string }) {
   }
 
   return (
-    <Card className="border-border/70 bg-card/70">
+    <Card>
       <CardHeader>
         <CardTitle className="text-lg text-foreground">
           Påmeldingsforespørsler
@@ -1179,18 +1181,18 @@ function RegistrationRequestsCard({ editionId }: { editionId: string }) {
       </CardHeader>
       <CardContent className="space-y-4">
         {entriesLoading ? (
-          <div className="rounded-lg border border-border bg-card/60 px-4 py-3 text-sm text-muted-foreground">
+          <div className="rounded-xl border border-border bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
             Laster påmeldinger …
           </div>
         ) : entriesError ? (
           <div
             role="alert"
-            className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+            className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
           >
             {entriesError}
           </div>
         ) : entries.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-border bg-card/60 px-4 py-6 text-sm text-muted-foreground">
+          <div className="rounded-xl border border-dashed border-border bg-muted/20 px-4 py-6 text-sm text-muted-foreground">
             Ingen påmeldinger tilgjengelig ennå.
           </div>
         ) : (
@@ -1199,6 +1201,18 @@ function RegistrationRequestsCard({ editionId }: { editionId: string }) {
               const entry = item.entry;
               const isPending = entry.status === "pending";
               const isReviewing = reviewingEntryId === entry.id;
+              const squadCount = item.squad_count ?? 0;
+              const managerNames = Array.from(
+                new Set(
+                  [
+                    item.team.contact_name,
+                    ...(item.team.managers?.map((manager) => manager.name) ??
+                      []),
+                  ]
+                    .map((value) => value?.trim())
+                    .filter((value): value is string => Boolean(value)),
+                ),
+              );
               return (
                 <article key={entry.id} className="py-4 first:pt-0 last:pb-0">
                   <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
@@ -1206,20 +1220,83 @@ function RegistrationRequestsCard({ editionId }: { editionId: string }) {
                       <p className="text-base font-semibold text-foreground">
                         {item.team.name}
                       </p>
-                      <p className="text-sm text-muted-foreground">
-                        Lag-ID: {item.team.id}
+                      <p className="text-xs text-muted-foreground">
+                        {item.team.slug}
                       </p>
                     </div>
-                    <span className="rounded-full border border-border px-3 py-1 text-xs font-semibold text-foreground">
-                      {entryStatusLabel(entry.status)}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge
+                        variant={squadCount === 0 ? "warning" : "outline"}
+                        className="tabular-nums"
+                      >
+                        {squadCount} {squadCount === 1 ? "spiller" : "spillere"}
+                      </Badge>
+                      <Badge
+                        variant={
+                          entry.status === "approved"
+                            ? "success"
+                            : entry.status === "pending"
+                              ? "warning"
+                              : "outline"
+                        }
+                      >
+                        {entryStatusLabel(entry.status)}
+                      </Badge>
+                    </div>
                   </div>
 
-                  <div className="mt-3 grid gap-2 text-xs text-muted-foreground md:grid-cols-2">
+                  {managerNames.length > 0 ||
+                  item.team.contact_email ||
+                  item.team.contact_phone ? (
+                    <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-foreground">
+                      {managerNames.length > 0 ? (
+                        <span className="inline-flex items-center gap-1.5">
+                          <User
+                            className="h-3.5 w-3.5 shrink-0 text-muted-foreground"
+                            aria-hidden="true"
+                          />
+                          <span>
+                            <span className="text-muted-foreground">
+                              Lagleder:{" "}
+                            </span>
+                            {managerNames.join(", ")}
+                          </span>
+                        </span>
+                      ) : null}
+                      {item.team.contact_email ? (
+                        <a
+                          href={`mailto:${item.team.contact_email}`}
+                          className="inline-flex items-center gap-1.5 text-primary underline-offset-4 hover:underline"
+                        >
+                          <Mail
+                            className="h-3.5 w-3.5 shrink-0"
+                            aria-hidden="true"
+                          />
+                          <span>{item.team.contact_email}</span>
+                        </a>
+                      ) : null}
+                      {item.team.contact_phone ? (
+                        <a
+                          href={`tel:${item.team.contact_phone}`}
+                          className="inline-flex items-center gap-1.5 text-primary underline-offset-4 hover:underline tabular-nums"
+                        >
+                          <Phone
+                            className="h-3.5 w-3.5 shrink-0"
+                            aria-hidden="true"
+                          />
+                          <span>{item.team.contact_phone}</span>
+                        </a>
+                      ) : null}
+                    </div>
+                  ) : null}
+
+                  <div className="mt-2.5 grid gap-2 text-xs text-muted-foreground md:grid-cols-2 tabular-nums">
                     <div>
                       Påmeldt:{" "}
                       {entry.submitted_at
-                        ? new Date(entry.submitted_at).toLocaleString("no-NB")
+                        ? new Date(entry.submitted_at).toLocaleString("nb-NO", {
+                            timeZone: "Europe/Oslo",
+                          })
                         : "—"}
                     </div>
                     <div>
@@ -1347,7 +1424,7 @@ function EditionStatusCard({ edition }: { edition: EditionData["edition"] }) {
   };
 
   return (
-    <Card className="border-border/70 bg-card/70">
+    <Card>
       <CardHeader>
         <CardTitle className="text-lg text-foreground">Metadata</CardTitle>
         <CardDescription>Teknisk informasjon om utgaven.</CardDescription>

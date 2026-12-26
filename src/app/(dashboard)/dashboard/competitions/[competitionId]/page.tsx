@@ -3,6 +3,10 @@ import type { Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { extractMarkdownSummary } from "@/lib/utils/markdown";
+import {
+  translateEditionFormat,
+  translateRole,
+} from "@/lib/utils/translations";
 import { getCompetitionDetail } from "@/modules/admin/service";
 import { Badge } from "@/ui/components/badge";
 import { Button } from "@/ui/components/button";
@@ -31,6 +35,7 @@ export const dynamic = "force-dynamic";
 const datetimeFormatter = new Intl.DateTimeFormat("nb-NO", {
   dateStyle: "medium",
   timeStyle: "short",
+  timeZone: "Europe/Oslo",
 });
 
 export default async function CompetitionDetailPage({
@@ -45,10 +50,15 @@ export default async function CompetitionDetailPage({
 
   const competition = await getCompetitionDetail(competitionId);
   const shouldShowWelcome = searchParams?.welcome === "1";
-  const publishedEditions = competition.editions.filter(
+  const sortedEditions = [...competition.editions].sort((a, b) => {
+    const bySlug = b.slug.localeCompare(a.slug, "nb", { numeric: true });
+    if (bySlug !== 0) return bySlug;
+    return (b.createdAt?.getTime() ?? 0) - (a.createdAt?.getTime() ?? 0);
+  });
+  const publishedEditions = sortedEditions.filter(
     (edition) => edition.status === "published",
   ).length;
-  const draftEditions = competition.editions.filter(
+  const draftEditions = sortedEditions.filter(
     (edition) => edition.status === "draft",
   ).length;
 
@@ -206,7 +216,9 @@ export default async function CompetitionDetailPage({
                         {administrator.email}
                       </div>
                     </div>
-                    <Badge variant="outline">{administrator.role}</Badge>
+                    <Badge variant="outline">
+                      {translateRole(administrator.role)}
+                    </Badge>
                   </li>
                 ))}
               </ul>
@@ -222,14 +234,14 @@ export default async function CompetitionDetailPage({
             Gå direkte til kampoppsett, scoreboard og detaljer for hver utgave.
           </CardDescription>
         </CardHeader>
-        <CardContent className="pt-4">
-          {competition.editions.length === 0 ? (
+        <CardContent className="pt-5">
+          {sortedEditions.length === 0 ? (
             <p className="py-4 text-sm text-muted-foreground">
               Ingen utgaver opprettet enda. Bruk «Ny utgave» for å komme i gang.
             </p>
           ) : (
             <ul className="divide-y divide-border">
-              {competition.editions.map((edition) => (
+              {sortedEditions.map((edition) => (
                 <li
                   key={edition.id}
                   className="flex flex-wrap items-center justify-between gap-4 py-4 first:pt-0 last:pb-0"
@@ -246,7 +258,8 @@ export default async function CompetitionDetailPage({
                       )}
                     </div>
                     <div className="text-sm text-muted-foreground">
-                      {edition.slug} · {edition.format} · {edition.timezone}
+                      {edition.slug} · {translateEditionFormat(edition.format)}{" "}
+                      · {edition.timezone}
                     </div>
                     <div className="tabular-nums text-sm text-muted-foreground">
                       Sist oppdatert {formatDate(edition.updatedAt)}

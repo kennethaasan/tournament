@@ -19,12 +19,13 @@ export const navigationLinks = [
   {
     label: "Dashboard",
     href: "/dashboard",
-    description: "Personlig oversikt og snarveier til daglige oppgaver.",
+    description: "Oversikt over dine konkurranser, lag og oppgaver.",
   },
   {
     label: "Invitasjoner",
     href: "/dashboard/invitations",
-    description: "Inviter administratorer og lagledere til riktig scope.",
+    description:
+      "Inviter administratorer og med-lagledere til turneringer og lag.",
   },
   {
     label: "Varsler",
@@ -37,12 +38,12 @@ export const navigationLinks = [
     description: "Administrer konkurranser og utgaver du har tilgang til.",
   },
   {
-    label: "Global admin",
+    label: "Alle konkurranser",
     href: "/dashboard/admin/overview",
-    description: "Konkurranser, utgaver og plattformstatus samlet.",
+    description: "Plattformstatus, nøkkeltall og alle konkurranser.",
   },
   {
-    label: "Revisjon",
+    label: "Revisjonslogg",
     href: "/dashboard/admin/audit",
     description: "Spor hendelser per konkurranse, utgave og bruker.",
   },
@@ -52,9 +53,9 @@ export const navigationLinks = [
     description: "Opprett ny konkurranse og klargjør første utgave.",
   },
   {
-    label: "Offentlig scoreboard",
-    href: "/competitions/trondheim-cup/2025/scoreboard",
-    description: "Demo av publikumsvisning med live oppdateringer.",
+    label: "Brukerveiledning",
+    href: "/hjelp",
+    description: "Steg-for-steg guide til turnering, kamper og storskjerm.",
   },
 ] satisfies Readonly<
   [NavLink, NavLink, NavLink, NavLink, NavLink, NavLink, NavLink, NavLink]
@@ -71,25 +72,16 @@ export function buildDashboardSections(flags: RoleFlags): NavSection[] {
     invitationLink,
     notificationLink,
     competitionsLink,
-    globalAdminLink,
+    allCompetitionsLink,
     auditLink,
     newCompetitionLink,
-    scoreboardLink,
+    helpLink,
   ] = navigationLinks;
 
   const overviewLinks: NavLink[] = [dashboardLink, notificationLink];
 
   if (canInvite) {
     overviewLinks.push(invitationLink);
-  }
-
-  if (!hasAnyRole) {
-    overviewLinks.push(newCompetitionLink);
-  }
-
-  // Add "Mine konkurranser" for competition admins (but not global admins who have a fuller view)
-  if (flags.isCompetitionAdmin && !flags.isGlobalAdmin) {
-    overviewLinks.push(competitionsLink);
   }
 
   const sections: NavSection[] = [
@@ -102,13 +94,23 @@ export function buildDashboardSections(flags: RoleFlags): NavSection[] {
   if (flags.isGlobalAdmin) {
     sections.push({
       label: "Global administrasjon",
-      links: [globalAdminLink, auditLink, newCompetitionLink],
+      links: [allCompetitionsLink, newCompetitionLink, auditLink],
+    });
+  } else if (flags.isCompetitionAdmin) {
+    sections.push({
+      label: "Konkurranser",
+      links: [competitionsLink, newCompetitionLink],
+    });
+  } else if (!hasAnyRole) {
+    sections.push({
+      label: "Konkurranser",
+      links: [newCompetitionLink],
     });
   }
 
   sections.push({
-    label: "Verktøy",
-    links: [scoreboardLink],
+    label: "Ressurser",
+    links: [helpLink],
   });
 
   return sections.filter((section) => section.links.length > 0);

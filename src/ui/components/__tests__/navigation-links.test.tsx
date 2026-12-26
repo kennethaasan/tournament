@@ -58,7 +58,7 @@ describe("NavigationGrid", () => {
   test("marks active link with aria-current page", () => {
     render(<NavigationGrid />);
 
-    const activeLink = screen.getByRole("link", { name: /Global admin/i });
+    const activeLink = screen.getByRole("link", { name: /Alle konkurranser/i });
     expect(activeLink).toHaveAttribute("aria-current", "page");
     expect(activeLink).toHaveClass("border-primary");
   });

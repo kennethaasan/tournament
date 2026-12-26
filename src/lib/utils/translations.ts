@@ -11,6 +11,32 @@ export function translateEditionStatus(status: string): string {
   }
 }
 
+export function translateEditionFormat(format: string): string {
+  switch (format) {
+    case "round_robin":
+      return "Seriespill";
+    case "knockout":
+      return "Sluttspill";
+    case "hybrid":
+      return "Gruppespill og sluttspill";
+    default:
+      return format;
+  }
+}
+
+export function translateRole(role: string): string {
+  switch (role) {
+    case "global_admin":
+      return "Global admin";
+    case "competition_admin":
+      return "Konkurranseadmin";
+    case "team_manager":
+      return "Lagleder";
+    default:
+      return role;
+  }
+}
+
 export function translateEntryStatus(status: string): string {
   switch (status) {
     case "approved":

@@ -13,12 +13,17 @@ import {
   editionSettings,
   editions,
   entries,
+  squadMembers,
   squads,
   teams,
   userRoles,
   users,
 } from "@/server/db/schema";
 import { sendEntrySubmittedEmails } from "@/server/email/action-emails";
+import {
+  getTeamManagersByTeamIds,
+  resolvePrimaryManagerName,
+} from "@/server/email/recipients";
 
 export type RegistrationStatus = "open" | "not_open_yet" | "closed" | "locked";
 
@@ -52,6 +57,8 @@ export type PublicRegistrationInfo = {
     team_name: string;
     status: "pending" | "approved";
     submitted_at: string | null;
+    manager_name: string | null;
+    squad_count: number;
   }>;
 };
 
@@ -73,6 +80,7 @@ export type PublicRegistrationResult = {
     id: string;
     name: string;
     slug: string;
+    contact_name: string | null;
     contact_email: string | null;
     contact_phone: string | null;
   };
@@ -286,7 +294,9 @@ export async function getPublicRegistrationInfo(options: {
   const registeredRows = await db
     .select({
       id: entries.id,
+      teamId: teams.id,
       teamName: teams.name,
+      contactName: teams.contactName,
       status: entries.status,
       submittedAt: entries.submittedAt,
     })
@@ -295,10 +305,32 @@ export async function getPublicRegistrationInfo(options: {
     .where(
       and(
         eq(entries.editionId, lookup.edition.id),
-        inArray(entries.status, ["approved", "pending"]),
+        eq(entries.status, "approved"),
       ),
     )
     .orderBy(asc(teams.name));
+
+  const teamIds = registeredRows.map((entry) => entry.teamId);
+  const entryIds = registeredRows.map((entry) => entry.id);
+
+  const [managersByTeam, squadCountRows] = await Promise.all([
+    getTeamManagersByTeamIds(teamIds),
+    entryIds.length > 0
+      ? db
+          .select({
+            entryId: squads.entryId,
+            count: sql<number>`count(${squadMembers.id})::int`,
+          })
+          .from(squads)
+          .leftJoin(squadMembers, eq(squadMembers.squadId, squads.id))
+          .where(inArray(squads.entryId, entryIds))
+          .groupBy(squads.entryId)
+      : Promise.resolve([]),
+  ]);
+
+  const squadCountMap = new Map(
+    squadCountRows.map((row) => [row.entryId, Number(row.count ?? 0)]),
+  );
 
   return {
     competition: lookup.competition,
@@ -320,12 +352,17 @@ export async function getPublicRegistrationInfo(options: {
       has_rules: lookup.hasRules,
       registration_status: registrationStatus,
     },
-    entries: registeredRows.map((entry) => ({
-      id: entry.id,
-      team_name: entry.teamName,
-      status: entry.status === "approved" ? "approved" : "pending",
-      submitted_at: entry.submittedAt?.toISOString() ?? null,
-    })),
+    entries: registeredRows.map((entry) => {
+      const managers = managersByTeam.get(entry.teamId) ?? [];
+      return {
+        id: entry.id,
+        team_name: entry.teamName,
+        status: entry.status === "approved" ? "approved" : "pending",
+        submitted_at: entry.submittedAt?.toISOString() ?? null,
+        manager_name: resolvePrimaryManagerName(entry.contactName, managers),
+        squad_count: squadCountMap.get(entry.id) ?? 0,
+      };
+    }),
   };
 }
 
@@ -497,6 +534,7 @@ export async function registerPublicTeam(
       .values({
         name: teamName,
         slug: editionTeamSlug,
+        contactName: contactName || input.auth?.user.name?.trim() || null,
         contactEmail: normalizedEmail,
         contactPhone,
       })
@@ -575,6 +613,7 @@ export async function registerPublicTeam(
       id: created.team.id,
       name: created.team.name,
       slug: created.team.slug,
+      contact_name: created.team.contactName ?? null,
       contact_email: created.team.contactEmail ?? null,
       contact_phone: created.team.contactPhone ?? null,
     },

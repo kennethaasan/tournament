@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
+import { createProblem } from "@/lib/errors/problem";
 import { listTeamRoster, updateTeam } from "@/modules/teams/service";
 import { assertTeamAccess } from "@/server/api/access";
 import { createApiHandler } from "@/server/api/handler";
 import {
   assertCanModifyTeamOrSquad,
+  assertCanRenameTeam,
   getTeamEditPolicy,
   serializeEditPolicy,
 } from "@/server/api/team-edit-policy";
@@ -30,6 +32,7 @@ export const GET = createApiHandler<RouteParams>(
           id: roster.team.id,
           name: roster.team.name,
           slug: roster.team.slug,
+          contact_name: roster.team.contactName,
           contact_email: roster.team.contactEmail,
           contact_phone: roster.team.contactPhone,
         },
@@ -61,6 +64,7 @@ export const GET = createApiHandler<RouteParams>(
 type UpdateTeamBody = {
   name?: string;
   slug?: string | null;
+  contact_name?: string | null;
   contact_email?: string | null;
   contact_phone?: string | null;
 };
@@ -78,10 +82,39 @@ export const PATCH = createApiHandler<RouteParams>(
     }
 
     const body = (await request.json()) as UpdateTeamBody;
+    const trimmedName =
+      typeof body.name === "string" ? body.name.trim() : undefined;
+
+    if (body.name !== undefined && !trimmedName) {
+      throw createProblem({
+        type: "https://tournament.app/problems/team/invalid-name",
+        title: "Ugyldig lagnavn",
+        status: 400,
+        detail: "Lagnavnet kan ikke være tomt.",
+      });
+    }
+
+    if (
+      policy &&
+      !policy.canRename &&
+      (body.name !== undefined || body.slug !== undefined)
+    ) {
+      const existing = await listTeamRoster(teamId);
+      const isChangingName =
+        trimmedName !== undefined && trimmedName !== existing.team.name;
+      const isChangingSlug =
+        body.slug !== undefined &&
+        (body.slug?.trim() ?? "") !== existing.team.slug;
+
+      if (isChangingName || isChangingSlug) {
+        assertCanRenameTeam(policy);
+      }
+    }
 
     const team = await updateTeam(teamId, {
-      name: body.name,
+      name: trimmedName,
       slug: body.slug,
+      contactName: body.contact_name,
       contactEmail: body.contact_email,
       contactPhone: body.contact_phone,
     });
@@ -95,6 +128,7 @@ export const PATCH = createApiHandler<RouteParams>(
         duringLockedTournament: policy?.isLockedForManager ?? false,
         details: {
           name: body.name ?? null,
+          contact_name: body.contact_name ?? null,
           contact_email: body.contact_email ?? null,
           contact_phone: body.contact_phone ?? null,
         },
@@ -106,6 +140,7 @@ export const PATCH = createApiHandler<RouteParams>(
         id: team.id,
         name: team.name,
         slug: team.slug,
+        contact_name: team.contactName,
         contact_email: team.contactEmail,
         contact_phone: team.contactPhone,
       },

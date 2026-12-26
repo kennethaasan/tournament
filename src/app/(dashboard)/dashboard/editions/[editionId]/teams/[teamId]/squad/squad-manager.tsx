@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Pencil, Search, UserPlus, X } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -14,11 +15,29 @@ import {
   setEntrySquadLock,
   updateSquadMember,
 } from "@/lib/api/squads-client";
-import { fetchTeamRoster, teamRosterQueryKey } from "@/lib/api/teams-client";
+import {
+  fetchTeamRoster,
+  teamRosterQueryKey,
+  updateTeam,
+} from "@/lib/api/teams-client";
+import { Badge } from "@/ui/components/badge";
 import { Button } from "@/ui/components/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/ui/components/card";
 import { Input } from "@/ui/components/input";
 import { Label } from "@/ui/components/label";
+
+const DEADLINE_FORMATTER = new Intl.DateTimeFormat("nb-NO", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "Europe/Oslo",
+});
+
+function formatDeadline(iso: string | null | undefined): string | null {
+  if (!iso) return null;
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return DEADLINE_FORMATTER.format(parsed);
+}
 
 type SquadManagerProps = {
   editionId: string;
@@ -36,6 +55,10 @@ export function SquadManager({ editionId, teamId }: SquadManagerProps) {
   }>({ jerseyNumber: "", position: "" });
 
   const [showAddForm, setShowAddForm] = useState(false);
+  const [rosterSearch, setRosterSearch] = useState("");
+  const [isEditingTeamName, setIsEditingTeamName] = useState(false);
+  const [editedTeamName, setEditedTeamName] = useState("");
+  const [teamNameError, setTeamNameError] = useState<string | null>(null);
   const [newPlayerForm, setNewPlayerForm] = useState({
     firstName: "",
     lastName: "",
@@ -90,17 +113,95 @@ export function SquadManager({ editionId, teamId }: SquadManagerProps) {
   const roster =
     rosterQuery.data?.members.filter((m) => m.status === "active") ?? [];
   const squadMembers = squadMembersQuery.data?.members ?? [];
-  const editPolicy = squadMembersQuery.data?.edit_policy;
+  const editPolicy =
+    squadMembersQuery.data?.edit_policy ?? rosterQuery.data?.edit_policy;
   const isAdmin = editPolicy?.is_admin ?? false;
   const isLockedForManager = editPolicy?.is_locked_for_manager ?? false;
   const canModifyExisting = editPolicy ? editPolicy.can_modify : true;
+  const canRenameTeam = editPolicy ? editPolicy.can_rename : canModifyExisting;
+  const formattedRenameDeadline = formatDeadline(
+    editPolicy?.rename_deadline_at,
+  );
+  const currentTeamName =
+    rosterQuery.data?.team.name ?? entry?.team.name ?? "Laster...";
   const squadLockedAt =
     squadMembersQuery.data?.locked_at ?? squadQuery.data?.locked_at ?? null;
   const isManuallyLocked = Boolean(squadLockedAt);
 
   const membersInSquadIds = new Set(squadMembers.map((m) => m.membership_id));
+  const remainingRoster = roster.filter(
+    (m) => !membersInSquadIds.has(m.membership_id),
+  );
+  const filteredRoster = useMemo(() => {
+    const trimmed = rosterSearch.trim().toLowerCase();
+    if (!trimmed) return roster;
+    return roster.filter((m) => {
+      /* biome-ignore lint/suspicious/noExplicitAny: roster types not yet updated for person */
+      const person = m.person as any;
+      const fullName = `${person?.first_name ?? ""} ${person?.last_name ?? ""}`
+        .trim()
+        .toLowerCase();
+      return fullName.includes(trimmed);
+    });
+  }, [roster, rosterSearch]);
 
   // Mutations
+  const renameTeamMutation = useMutation({
+    mutationFn: (name: string) => updateTeam(teamId, { name }),
+    onSuccess: () => {
+      setIsEditingTeamName(false);
+      setTeamNameError(null);
+      void queryClient.invalidateQueries({
+        queryKey: ["edition", editionId, "entries"],
+      });
+      void queryClient.invalidateQueries({
+        queryKey: teamRosterQueryKey(teamId),
+      });
+      toast.success("Lagnavn oppdatert.");
+    },
+    onError: (err) => {
+      const message =
+        err instanceof Error
+          ? err.message
+          : "Kunne ikke oppdatere lagnavnet. Prøv igjen.";
+      setTeamNameError(message);
+      toast.error(message);
+    },
+  });
+
+  const handleSaveTeamName = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const trimmed = editedTeamName.trim();
+    if (!trimmed) {
+      setTeamNameError("Lagnavnet kan ikke være tomt.");
+      return;
+    }
+    renameTeamMutation.mutate(trimmed);
+  };
+
+  const addAllMutation = useMutation({
+    mutationFn: async (membershipIds: string[]) => {
+      if (!squadId) return;
+      for (const id of membershipIds) {
+        await addSquadMember(squadId, { membership_id: id });
+      }
+    },
+    onSuccess: (_data, membershipIds) => {
+      void queryClient.invalidateQueries({
+        queryKey: ["squad", squadId, "members"],
+      });
+      toast.success(
+        `${membershipIds.length} ${membershipIds.length === 1 ? "spiller" : "spillere"} lagt til i troppen.`,
+      );
+    },
+    onError: (err) => {
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : "Kunne ikke legge til alle spillere.",
+      );
+    },
+  });
   const toggleLockMutation = useMutation({
     mutationFn: (nextLock: boolean) => {
       if (!entryId) {
@@ -264,14 +365,95 @@ export function SquadManager({ editionId, teamId }: SquadManagerProps) {
   return (
     <div className="space-y-8">
       <header className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1">
-          <p className="text-xs font-semibold uppercase tracking-widest text-primary">
-            {entry?.team.name ?? "Laster..."}
-          </p>
-          <h1 className="text-2xl font-bold">Administrer tropp</h1>
+        <div className="min-w-0 flex-1 space-y-1.5">
+          {isEditingTeamName && canRenameTeam ? (
+            <form
+              onSubmit={handleSaveTeamName}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") {
+                  setIsEditingTeamName(false);
+                  setTeamNameError(null);
+                }
+              }}
+              className="max-w-lg space-y-1.5"
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                <Input
+                  autoFocus
+                  type="text"
+                  value={editedTeamName}
+                  onChange={(e) => setEditedTeamName(e.target.value)}
+                  className="h-9 min-w-[200px] flex-1 bg-card text-sm"
+                  aria-label="Lagnavn"
+                />
+                <Button
+                  type="submit"
+                  size="sm"
+                  disabled={renameTeamMutation.isPending}
+                >
+                  {renameTeamMutation.isPending ? "Lagrer..." : "Lagre"}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={renameTeamMutation.isPending}
+                  onClick={() => {
+                    setIsEditingTeamName(false);
+                    setTeamNameError(null);
+                  }}
+                >
+                  Avbryt
+                </Button>
+              </div>
+              {teamNameError ? (
+                <p className="text-xs text-destructive">{teamNameError}</p>
+              ) : null}
+            </form>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-sm font-semibold text-primary">
+                {currentTeamName}
+              </p>
+              {canRenameTeam ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
+                  onClick={() => {
+                    setEditedTeamName(
+                      rosterQuery.data?.team.name ?? entry?.team.name ?? "",
+                    );
+                    setTeamNameError(null);
+                    setIsEditingTeamName(true);
+                  }}
+                >
+                  <Pencil className="mr-1 h-3 w-3" aria-hidden="true" />
+                  Endre lagnavn
+                </Button>
+              ) : !isLockedForManager ? (
+                <Badge variant="warning">Lagnavn låst</Badge>
+              ) : null}
+            </div>
+          )}
+          <h1 className="font-display text-2xl font-bold tracking-tight">
+            Administrer tropp
+          </h1>
           <p className="text-sm text-muted-foreground">
             Velg spillere fra stallen og tildel draktnummer for denne utgaven.
           </p>
+          {canRenameTeam && !isAdmin && formattedRenameDeadline ? (
+            <p className="text-xs text-muted-foreground tabular-nums">
+              Lagnavn kan endres frem til påmeldingsfristen:{" "}
+              {formattedRenameDeadline}
+            </p>
+          ) : !canRenameTeam && !isLockedForManager ? (
+            <p className="text-xs text-muted-foreground">
+              {editPolicy?.rename_reason ??
+                "Påmeldingsfristen har utløpt. Lagnavnet kan kun endres av turneringsadministrator."}
+            </p>
+          ) : null}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {isAdmin && entryId ? (
@@ -312,19 +494,21 @@ export function SquadManager({ editionId, teamId }: SquadManagerProps) {
 
       <div className="grid gap-8 lg:grid-cols-2">
         {/* Current Squad */}
-        <Card className="border-border/70 bg-card/70">
+        <Card className="border-border bg-card">
           <CardHeader>
-            <CardTitle className="text-base">Tropp for denne utgaven</CardTitle>
+            <CardTitle className="font-display text-base tabular-nums">
+              Tropp for denne utgaven ({squadMembers.length})
+            </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
               {squadMembers.length === 0 ? (
-                <p className="py-4 text-center text-sm text-muted-foreground italic">
+                <p className="py-4 text-center text-sm text-muted-foreground">
                   Troppen er tom. Legg til spillere fra stallen til høyre.
                 </p>
               ) : (
-                <div className="divide-y divide-border/50">
-                  {squadMembers
+                <div className="divide-y divide-border">
+                  {[...squadMembers]
                     .sort(
                       (a, b) =>
                         (a.jersey_number ?? 999) - (b.jersey_number ?? 999),
@@ -335,13 +519,25 @@ export function SquadManager({ editionId, teamId }: SquadManagerProps) {
                         className="flex items-center justify-between gap-4 py-3"
                       >
                         {editingMemberId === m.id ? (
-                          <div className="flex flex-1 items-end gap-2">
+                          <form
+                            onSubmit={(e) => {
+                              e.preventDefault();
+                              handleSaveEdit(m.id);
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === "Escape") {
+                                setEditingMemberId(null);
+                              }
+                            }}
+                            className="flex flex-1 items-end gap-2"
+                          >
                             <div className="space-y-1">
-                              <Label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                              <Label className="text-xs font-medium text-muted-foreground">
                                 Nr
                               </Label>
                               <Input
-                                className="h-8 w-16 text-sm"
+                                autoFocus
+                                className="h-9 w-16 text-sm tabular-nums"
                                 value={editForm.jerseyNumber}
                                 onChange={(e) =>
                                   setEditForm((prev) => ({
@@ -352,11 +548,11 @@ export function SquadManager({ editionId, teamId }: SquadManagerProps) {
                               />
                             </div>
                             <div className="flex-1 space-y-1">
-                              <Label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                              <Label className="text-xs font-medium text-muted-foreground">
                                 Posisjon
                               </Label>
                               <Input
-                                className="h-8 text-sm"
+                                className="h-9 text-sm"
                                 value={editForm.position}
                                 onChange={(e) =>
                                   setEditForm((prev) => ({
@@ -367,22 +563,23 @@ export function SquadManager({ editionId, teamId }: SquadManagerProps) {
                               />
                             </div>
                             <Button
+                              type="submit"
                               size="sm"
-                              className="h-8"
-                              onClick={() => handleSaveEdit(m.id)}
+                              className="h-9"
                               disabled={updateMutation.isPending}
                             >
-                              OK
+                              Lagre
                             </Button>
                             <Button
+                              type="button"
                               size="sm"
                               variant="ghost"
-                              className="h-8"
+                              className="h-9"
                               onClick={() => setEditingMemberId(null)}
                             >
-                              X
+                              Avbryt
                             </Button>
-                          </div>
+                          </form>
                         ) : (
                           <>
                             <div className="flex-1">
@@ -433,38 +630,87 @@ export function SquadManager({ editionId, teamId }: SquadManagerProps) {
 
         {/* Available from Stall & New Player Form */}
         <div className="space-y-6">
-          <Card className="border-border/70 bg-card/70">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0">
-              <CardTitle className="text-base">
-                Stall (tilgjengelige spillere)
-              </CardTitle>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-8 text-xs text-primary"
-                onClick={() => setShowAddForm(!showAddForm)}
-              >
-                {showAddForm ? "Lukk skjema" : "Opprett ny spiller"}
-              </Button>
+          <Card className="border-border bg-card">
+            <CardHeader className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <CardTitle className="font-display text-base">
+                  Stall (tilgjengelige spillere)
+                </CardTitle>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {remainingRoster.length > 1 ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={addAllMutation.isPending}
+                      onClick={() =>
+                        addAllMutation.mutate(
+                          remainingRoster.map((m) => m.membership_id),
+                        )
+                      }
+                    >
+                      <UserPlus
+                        className="mr-1.5 h-3.5 w-3.5"
+                        aria-hidden="true"
+                      />
+                      {addAllMutation.isPending
+                        ? "Legger til..."
+                        : `Legg til alle (${remainingRoster.length})`}
+                    </Button>
+                  ) : null}
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="text-primary"
+                    onClick={() => setShowAddForm(!showAddForm)}
+                  >
+                    {showAddForm ? "Lukk skjema" : "Opprett ny spiller"}
+                  </Button>
+                </div>
+              </div>
+
+              {roster.length > 4 ? (
+                <div className="relative">
+                  <Search
+                    className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                  <input
+                    value={rosterSearch}
+                    onChange={(e) => setRosterSearch(e.target.value)}
+                    placeholder="Søk i stallen..."
+                    aria-label="Søk i stallen"
+                    className="min-h-9 w-full rounded-lg border border-input bg-card pl-9 pr-8 py-1.5 text-sm text-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
+                  />
+                  {rosterSearch ? (
+                    <button
+                      type="button"
+                      onClick={() => setRosterSearch("")}
+                      aria-label="Tøm søk"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                    >
+                      <X className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
             </CardHeader>
             <CardContent>
               {showAddForm ? (
                 <form
                   onSubmit={handleCreateAndAdd}
-                  className="mb-6 space-y-4 rounded-xl border border-primary/20 bg-primary/5 p-4"
+                  className="mb-6 space-y-4 rounded-xl border border-primary/25 bg-accent/30 p-4"
                 >
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div className="space-y-1">
-                      <Label
-                        htmlFor="firstName"
-                        className="text-[10px] uppercase"
-                      >
+                      <Label htmlFor="firstName" className="text-xs">
                         Fornavn
                       </Label>
                       <Input
                         id="firstName"
                         ref={firstNameRef}
-                        className="h-8 text-sm"
+                        className="h-9 text-sm"
                         value={newPlayerForm.firstName}
                         onChange={(e) =>
                           setNewPlayerForm((prev) => ({
@@ -477,15 +723,12 @@ export function SquadManager({ editionId, teamId }: SquadManagerProps) {
                       />
                     </div>
                     <div className="space-y-1">
-                      <Label
-                        htmlFor="lastName"
-                        className="text-[10px] uppercase"
-                      >
+                      <Label htmlFor="lastName" className="text-xs">
                         Etternavn
                       </Label>
                       <Input
                         id="lastName"
-                        className="h-8 text-sm"
+                        className="h-9 text-sm"
                         value={newPlayerForm.lastName}
                         onChange={(e) =>
                           setNewPlayerForm((prev) => ({
@@ -500,16 +743,13 @@ export function SquadManager({ editionId, teamId }: SquadManagerProps) {
                   </div>
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div className="space-y-1">
-                      <Label
-                        htmlFor="jerseyNumber"
-                        className="text-[10px] uppercase"
-                      >
+                      <Label htmlFor="jerseyNumber" className="text-xs">
                         Draktnummer
                       </Label>
                       <Input
                         id="jerseyNumber"
                         type="number"
-                        className="h-8 text-sm"
+                        className="h-9 text-sm tabular-nums"
                         value={newPlayerForm.jerseyNumber}
                         onChange={(e) =>
                           setNewPlayerForm((prev) => ({
@@ -521,15 +761,12 @@ export function SquadManager({ editionId, teamId }: SquadManagerProps) {
                       />
                     </div>
                     <div className="space-y-1">
-                      <Label
-                        htmlFor="position"
-                        className="text-[10px] uppercase"
-                      >
+                      <Label htmlFor="position" className="text-xs">
                         Posisjon
                       </Label>
                       <Input
                         id="position"
-                        className="h-8 text-sm"
+                        className="h-9 text-sm"
                         value={newPlayerForm.position}
                         onChange={(e) =>
                           setNewPlayerForm((prev) => ({
@@ -543,7 +780,8 @@ export function SquadManager({ editionId, teamId }: SquadManagerProps) {
                   </div>
                   <Button
                     type="submit"
-                    className="h-8 w-full text-xs font-semibold"
+                    size="sm"
+                    className="w-full"
                     disabled={createAndAddMutation.isPending}
                   >
                     {createAndAddMutation.isPending
@@ -553,8 +791,8 @@ export function SquadManager({ editionId, teamId }: SquadManagerProps) {
                 </form>
               ) : null}
 
-              <div className="divide-y divide-border/50">
-                {roster.map((m) => {
+              <div className="divide-y divide-border">
+                {filteredRoster.map((m) => {
                   const isInSquad = membersInSquadIds.has(m.membership_id);
                   return (
                     <div
@@ -568,15 +806,18 @@ export function SquadManager({ editionId, teamId }: SquadManagerProps) {
                           {/* biome-ignore lint/suspicious/noExplicitAny: roster types not yet updated for person */}
                           {m.person && (m.person as any).last_name}
                         </p>
-                        <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                        <p className="text-xs text-muted-foreground">
                           {m.role}
                         </p>
                       </div>
                       <Button
                         size="sm"
                         variant={isInSquad ? "secondary" : "default"}
-                        className="h-8"
-                        disabled={isInSquad || addMutation.isPending}
+                        disabled={
+                          isInSquad ||
+                          addMutation.isPending ||
+                          addAllMutation.isPending
+                        }
                         onClick={() => addMutation.mutate(m.membership_id)}
                       >
                         {isInSquad ? "Lagt til" : "Legg i tropp"}
@@ -584,9 +825,11 @@ export function SquadManager({ editionId, teamId }: SquadManagerProps) {
                     </div>
                   );
                 })}
-                {roster.length === 0 && (
-                  <p className="py-4 text-center text-sm text-muted-foreground italic">
-                    Ingen aktive spillere i stallen.
+                {filteredRoster.length === 0 && (
+                  <p className="py-4 text-center text-sm text-muted-foreground">
+                    {roster.length === 0
+                      ? "Ingen aktive spillere i stallen."
+                      : "Ingen spillere matcher søket."}
                   </p>
                 )}
               </div>

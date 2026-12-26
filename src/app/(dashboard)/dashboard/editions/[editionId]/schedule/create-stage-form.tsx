@@ -256,7 +256,7 @@ export function CreateStageForm({
           <button
             type="submit"
             disabled={createStageMutation.isPending}
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-primary/90 disabled:opacity-70"
+            className="inline-flex min-h-10 items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-xs transition hover:bg-primary/90 disabled:opacity-70"
           >
             {createStageMutation.isPending ? "Lagrer …" : "Lagre stadium"}
           </button>

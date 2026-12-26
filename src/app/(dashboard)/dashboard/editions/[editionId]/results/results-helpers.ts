@@ -50,10 +50,11 @@ export function groupMatches(matches: Match[]) {
   for (const match of matches) {
     const kickoff = match.kickoff_at ? new Date(match.kickoff_at) : null;
     const dateKey = kickoff
-      ? kickoff.toLocaleDateString("no-NB", {
+      ? kickoff.toLocaleDateString("nb-NO", {
           weekday: "long",
           day: "numeric",
           month: "long",
+          timeZone: "Europe/Oslo",
         })
       : "Tidspunkt ikke satt";
 

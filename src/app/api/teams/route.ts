@@ -10,6 +10,7 @@ type RequestBody = {
   name: string;
   slug?: string | null;
   edition_id?: string | null;
+  contact_name?: string | null;
   contact_email?: string | null;
   contact_phone?: string | null;
 };
@@ -22,6 +23,7 @@ export const POST = createApiHandler(
       name: payload.name,
       slug: payload.slug,
       editionId: payload.edition_id,
+      contactName: payload.contact_name,
       contactEmail: payload.contact_email,
       contactPhone: payload.contact_phone,
     });
@@ -31,6 +33,7 @@ export const POST = createApiHandler(
         id: team.id,
         name: team.name,
         slug: team.slug,
+        contact_name: team.contactName,
         contact_email: team.contactEmail,
         contact_phone: team.contactPhone,
         created_at: team.createdAt?.toISOString() ?? null,

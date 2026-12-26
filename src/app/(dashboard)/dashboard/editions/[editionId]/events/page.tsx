@@ -21,12 +21,12 @@ import {
 } from "@/server/db/schema";
 import {
   Card,
-  CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
 } from "@/ui/components/card";
 import { EditionHeader } from "../edition-dashboard";
+import { type EditionEventListItem, EditionEventsTable } from "./events-table";
 
 export const dynamic = "force-dynamic";
 
@@ -78,6 +78,7 @@ type EventRow = {
 const timestampFormatter = new Intl.DateTimeFormat("nb-NO", {
   dateStyle: "medium",
   timeStyle: "short",
+  timeZone: "Europe/Oslo",
 });
 
 const EVENT_LABELS: Record<EventRow["eventType"], string> = {
@@ -234,15 +235,50 @@ export default async function EditionEventsPage({ params }: PageProps) {
     { total: 0, goals: 0, penalties: 0, assists: 0, yellow: 0, red: 0 },
   );
 
+  const eventItems: EditionEventListItem[] = events.map((event) => {
+    const match = matchLabelMap.get(event.matchId);
+    const teamName = match
+      ? event.teamSide === "home"
+        ? match.homeName
+        : match.awayName
+      : event.teamSide === "home"
+        ? "Hjemme"
+        : "Borte";
+    const matchLabel = match
+      ? `${match.codeLabel} · ${match.homeName} – ${match.awayName}`
+      : "Ukjent kamp";
+    const matchMeta = match
+      ? `${match.venueName ?? "Ukjent arena"} · ${timestampFormatter.format(match.kickoffAt)}`
+      : "Kampinfo mangler";
+    const playerName =
+      event.firstName || event.lastName
+        ? formatEventPlayerName(event)
+        : "Ukjent spiller";
+    const minuteLabel = formatMinuteLabel(event.minute, event.stoppageTime);
+
+    return {
+      id: event.id,
+      matchId: event.matchId,
+      eventType: event.eventType,
+      eventLabel: EVENT_LABELS[event.eventType],
+      createdAtLabel: timestampFormatter.format(event.createdAt),
+      matchLabel,
+      matchMeta,
+      teamName,
+      playerName,
+      minuteLabel,
+    };
+  });
+
   return (
     <div className="space-y-8">
       <EditionHeader
         editionId={edition.id}
         pageTitle="Hendelser"
-        pageDescription="Full oversikt over mål, kort og assist registrert for utgaven."
+        pageDescription="Full oversikt over mål, kort og assist registrert for utgaven. Klikk på en kamp for å rette hendelser."
       />
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
         <MetricCard label="Totalt" value={totals.total} />
         <MetricCard label="Mål" value={totals.goals} />
         <MetricCard label="Straffemål" value={totals.penalties} />
@@ -251,96 +287,7 @@ export default async function EditionEventsPage({ params }: PageProps) {
         <MetricCard label="Røde kort" value={totals.red} />
       </div>
 
-      <Card className="border-border/70 bg-card/80">
-        <CardHeader>
-          <CardTitle className="text-foreground">Kamp-hendelser</CardTitle>
-          <CardDescription>
-            Viser {events.length} registrerte hendelser i denne utgaven.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="p-0">
-          {events.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-border/60 px-4 py-8 text-center text-sm text-muted-foreground">
-              Ingen hendelser registrert enda.
-            </p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="min-w-full border-separate border-spacing-y-3 text-left text-sm text-muted-foreground">
-                <thead>
-                  <tr className="text-xs uppercase tracking-wide text-muted-foreground">
-                    <th className="px-4 py-2">Tidspunkt</th>
-                    <th className="px-4 py-2">Kamp</th>
-                    <th className="px-4 py-2">Lag</th>
-                    <th className="px-4 py-2">Hendelse</th>
-                    <th className="px-4 py-2">Spiller</th>
-                    <th className="px-4 py-2">Minutt</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {events.map((event) => {
-                    const match = matchLabelMap.get(event.matchId);
-                    const teamName = match
-                      ? event.teamSide === "home"
-                        ? match.homeName
-                        : match.awayName
-                      : event.teamSide === "home"
-                        ? "Hjemme"
-                        : "Borte";
-                    const matchLabel = match
-                      ? `${match.codeLabel} · ${match.homeName} – ${match.awayName}`
-                      : "Ukjent kamp";
-                    const playerName =
-                      event.firstName || event.lastName
-                        ? formatEventPlayerName(event)
-                        : "Ukjent spiller";
-                    const minuteLabel = formatMinuteLabel(
-                      event.minute,
-                      event.stoppageTime,
-                    );
-
-                    return (
-                      <tr
-                        key={event.id}
-                        className="align-top rounded-xl border border-border/70 bg-card/60"
-                      >
-                        <td className="px-4 py-3 text-foreground">
-                          {timestampFormatter.format(event.createdAt)}
-                        </td>
-                        <td className="px-4 py-3">
-                          <div className="font-medium text-foreground">
-                            {matchLabel}
-                          </div>
-                          <div className="text-xs text-muted-foreground">
-                            {match
-                              ? `${match.venueName ?? "Ukjent arena"} · ${timestampFormatter.format(match.kickoffAt)}`
-                              : "Kampinfo mangler"}
-                          </div>
-                        </td>
-                        <td className="px-4 py-3 font-medium text-foreground">
-                          {teamName}
-                        </td>
-                        <td className="px-4 py-3">
-                          <span className="rounded-full border border-border/60 px-3 py-1 text-xs font-semibold text-foreground">
-                            {EVENT_LABELS[event.eventType]}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3">
-                          <div className="font-medium text-foreground">
-                            {playerName}
-                          </div>
-                        </td>
-                        <td className="px-4 py-3 text-foreground">
-                          {minuteLabel}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+      <EditionEventsTable editionId={edition.id} events={eventItems} />
     </div>
   );
 }
@@ -352,14 +299,15 @@ type MetricCardProps = {
 
 function MetricCard({ label, value }: MetricCardProps) {
   return (
-    <Card className="border-border/70 bg-card/70">
-      <CardHeader className="space-y-1">
-        <CardDescription className="uppercase tracking-[0.2em] text-xs">
+    <Card className="border-border bg-card">
+      <CardHeader className="space-y-1 p-4">
+        <CardDescription className="text-xs font-medium text-muted-foreground">
           {label}
         </CardDescription>
-        <CardTitle className="text-2xl text-foreground">{value}</CardTitle>
+        <CardTitle className="font-display text-2xl font-bold text-foreground tabular-nums">
+          {value}
+        </CardTitle>
       </CardHeader>
-      <CardContent />
     </Card>
   );
 }

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import Markdown from "react-markdown";
 import { PageHero } from "@/ui/components/page-hero";
+import { HelpToc, type HelpTocItem } from "./help-toc";
 
 export const metadata: Metadata = {
   title: "Hjelp og brukerveiledning",
@@ -8,24 +10,54 @@ export const metadata: Metadata = {
     "Komplett brukerveiledning for turneringsplattformen. Lær hvordan du oppretter konkurranser, administrerer kamper og bruker scoreboardet.",
 };
 
+const HELP_SECTIONS: HelpTocItem[] = [
+  { id: "kom-i-gang", label: "Kom i gang" },
+  { id: "brukerroller-og-tilganger", label: "Brukerroller og tilganger" },
+  { id: "opprette-en-ny-konkurranse", label: "Opprette en ny konkurranse" },
+  { id: "administrere-utgaver", label: "Administrere utgaver" },
+  {
+    id: "påmeldinger-og-lagregistrering",
+    label: "Påmeldinger og lagregistrering",
+  },
+  {
+    id: "lagadministrasjon-og-spillertropper",
+    label: "Lagadministrasjon og tropper",
+  },
+  { id: "opprette-etapper-og-grupper", label: "Opprette etapper og grupper" },
+  { id: "kampoppsett-og-terminliste", label: "Kampoppsett og terminliste" },
+  { id: "kampresultater-og-hendelser", label: "Kampresultater og hendelser" },
+  {
+    id: "scoreboard-og-publikumsvisning",
+    label: "Scoreboard og publikumsvisning",
+  },
+  {
+    id: "invitasjoner-og-tilgangsstyring",
+    label: "Invitasjoner og tilgangsstyring",
+  },
+  { id: "ofte-stilte-spørsmål-faq", label: "Ofte stilte spørsmål (FAQ)" },
+  { id: "hurtigreferanse", label: "Hurtigreferanse" },
+];
+
+function extractText(children: ReactNode): string {
+  if (typeof children === "string" || typeof children === "number") {
+    return String(children);
+  }
+  if (Array.isArray(children)) {
+    return children.map(extractText).join("");
+  }
+  return "";
+}
+
+function slugifyHeading(text: string): string {
+  return text
+    .toLowerCase()
+    .trim()
+    .replace(/[()]/g, "")
+    .replace(/[^a-z0-9æøå\s-]/g, "")
+    .replace(/\s+/g, "-");
+}
+
 const guideContent = `
-## Innholdsfortegnelse
-
-1. [Kom i gang](#kom-i-gang)
-2. [Brukerroller og tilganger](#brukerroller-og-tilganger)
-3. [Opprette en ny konkurranse](#opprette-en-ny-konkurranse)
-4. [Administrere utgaver](#administrere-utgaver)
-5. [Påmeldinger og lagregistrering](#påmeldinger-og-lagregistrering)
-6. [Lagadministrasjon og spillertropper](#lagadministrasjon-og-spillertropper)
-7. [Opprette etapper og grupper](#opprette-etapper-og-grupper)
-8. [Kampoppsett og terminliste](#kampoppsett-og-terminliste)
-9. [Kampresultater og hendelser](#kampresultater-og-hendelser)
-10. [Scoreboard og publikumsvisning](#scoreboard-og-publikumsvisning)
-11. [Invitasjoner og tilgangsstyring](#invitasjoner-og-tilgangsstyring)
-12. [Ofte stilte spørsmål (FAQ)](#ofte-stilte-spørsmål-faq)
-
----
-
 ## Kom i gang
 
 ### Logge inn
@@ -111,7 +143,7 @@ En utgave representerer én gjennomføring av konkurransen (f.eks. "Trondheim Cu
 
 ### Navigere til utgaveadministrasjon
 
-1. Gå til **Mine konkurranser** eller **Global admin** → **Konkurranser**
+1. Gå til **Mine konkurranser** eller **Global administrasjon** → **Alle konkurranser**
 2. Klikk på ønsket konkurranse
 3. Klikk **Administrer utgave** på ønsket utgave
 
@@ -526,7 +558,7 @@ I invitasjonsoversikten ser du:
 
 **Hvordan bytter jeg mellom konkurranser?**
 
-Gå til **Dashboard** → **Mine konkurranser** (for konkurranseadministratorer) eller **Global admin** → **Konkurranser** (for globale administratorer).
+Gå til **Mine konkurranser** (for konkurranseadministratorer) eller **Global administrasjon** → **Alle konkurranser** (for globale administratorer).
 
 **Kan jeg ha flere roller samtidig?**
 
@@ -616,7 +648,7 @@ Kontakt support eller opprett en sak i GitHub-repositoryet.
 |------|-----|
 | Dashboard | \`/dashboard\` |
 | Mine konkurranser | \`/dashboard/competitions\` |
-| Global admin | \`/dashboard/admin/overview\` |
+| Alle konkurranser (Global admin) | \`/dashboard/admin/overview\` |
 | Ny konkurranse | \`/dashboard/competitions/new\` |
 | Invitasjoner | \`/dashboard/invitations\` |
 | Varsler | \`/dashboard/notifications\` |
@@ -637,31 +669,50 @@ Kontakt support eller opprett en sak i GitHub-repositoryet.
 export default function HelpPage() {
   return (
     <main className="page-shell">
-      <div className="page-padding max-w-5xl">
+      <div className="page-padding max-w-6xl">
         <PageHero
           title="Brukerveiledning"
           description="Komplett veiledning for å opprette konkurranser, administrere kamper, registrere resultater og sette opp scoreboard."
         />
 
-        <article className="prose prose-slate dark:prose-invert mt-10 max-w-[68ch] prose-headings:font-display prose-headings:scroll-mt-20 prose-h2:mt-12 prose-h2:border-b prose-h2:border-border prose-h2:pb-3 prose-h2:text-2xl prose-h2:font-bold prose-h3:mt-8 prose-h3:text-lg prose-h3:font-semibold prose-p:text-base prose-p:text-muted-foreground prose-a:text-primary prose-a:no-underline hover:prose-a:underline prose-strong:text-foreground prose-code:rounded prose-code:bg-muted prose-code:px-1.5 prose-code:py-0.5 prose-code:text-sm prose-code:font-normal prose-code:text-foreground prose-code:before:content-none prose-code:after:content-none prose-pre:bg-muted prose-pre:text-foreground prose-blockquote:border-l-primary prose-blockquote:bg-accent/50 prose-blockquote:py-1 prose-blockquote:not-italic prose-table:text-sm prose-th:bg-muted prose-th:px-4 prose-th:py-2 prose-th:text-left prose-th:font-semibold prose-td:border-t prose-td:border-border prose-td:px-4 prose-td:py-2 prose-li:text-base prose-li:text-muted-foreground prose-ol:text-muted-foreground prose-ul:text-muted-foreground">
-          <Markdown>{guideContent}</Markdown>
-        </article>
+        <div className="mt-8 grid gap-8 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-12">
+          <HelpToc items={HELP_SECTIONS} />
 
-        <footer className="mt-16 border-t border-border pt-8 text-sm text-muted-foreground">
-          <p>
-            Har du spørsmål eller trenger hjelp? Kontakt din
-            konkurranseadministrator eller{" "}
-            <a
-              href="https://github.com/kennethaasan/tournament/issues"
-              className="font-medium text-primary hover:underline"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              opprett en sak på GitHub
-            </a>
-            .
-          </p>
-        </footer>
+          <div className="min-w-0">
+            <article className="prose prose-slate dark:prose-invert max-w-[68ch] prose-headings:font-display prose-headings:scroll-mt-24 prose-h2:mt-12 prose-h2:border-b prose-h2:border-border prose-h2:pb-3 prose-h2:text-2xl prose-h2:font-bold first:prose-h2:mt-0 prose-h3:mt-8 prose-h3:text-lg prose-h3:font-semibold prose-p:text-base prose-p:text-muted-foreground prose-a:text-primary prose-a:no-underline hover:prose-a:underline prose-strong:text-foreground prose-code:rounded prose-code:bg-muted prose-code:px-1.5 prose-code:py-0.5 prose-code:text-sm prose-code:font-normal prose-code:text-foreground prose-code:before:content-none prose-code:after:content-none prose-pre:bg-muted prose-pre:text-foreground prose-blockquote:border-l-primary prose-blockquote:bg-accent/50 prose-blockquote:py-1 prose-blockquote:not-italic prose-table:text-sm prose-th:bg-muted prose-th:px-4 prose-th:py-2 prose-th:text-left prose-th:font-semibold prose-td:border-t prose-td:border-border prose-td:px-4 prose-td:py-2 prose-li:text-base prose-li:text-muted-foreground prose-ol:text-muted-foreground prose-ul:text-muted-foreground">
+              <Markdown
+                components={{
+                  h2: ({ children, ...props }) => {
+                    const id = slugifyHeading(extractText(children));
+                    return (
+                      <h2 id={id} {...props}>
+                        {children}
+                      </h2>
+                    );
+                  },
+                }}
+              >
+                {guideContent}
+              </Markdown>
+            </article>
+
+            <footer className="mt-16 border-t border-border pt-8 text-sm text-muted-foreground">
+              <p>
+                Har du spørsmål eller trenger hjelp? Kontakt din
+                konkurranseadministrator eller{" "}
+                <a
+                  href="https://github.com/kennethaasan/tournament/issues"
+                  className="font-medium text-primary hover:underline"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  opprett en sak på GitHub
+                </a>
+                .
+              </p>
+            </footer>
+          </div>
+        </div>
       </div>
     </main>
   );
