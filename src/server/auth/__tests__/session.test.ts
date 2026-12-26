@@ -38,6 +38,8 @@ vi.mock("@/lib/logger/powertools", () => ({
   },
 }));
 
+vi.unmock("@/server/auth");
+
 let getSession: typeof import("@/server/auth").getSession;
 let getSessionFromHeaders: typeof import("@/server/auth").getSessionFromHeaders;
 
@@ -45,7 +47,6 @@ const USER_ID = "00000000-0000-0000-0000-000000000911";
 
 const loadAuthModule = async () => {
   vi.resetModules();
-  vi.unmock("@/server/auth");
   const module = await import("@/server/auth");
   getSession = module.getSession;
   getSessionFromHeaders = module.getSessionFromHeaders;
