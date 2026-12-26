@@ -22,6 +22,7 @@ import {
   fetchEditionVenues,
   type Venue,
 } from "@/lib/api/venues-client";
+import { isProblemError } from "@/lib/errors/problem";
 import { cn } from "@/lib/utils/cn";
 import { Button } from "@/ui/components/button";
 import {
@@ -43,6 +44,9 @@ import type { Match, MatchStatus, ResultsFilters } from "./results-types";
 const EMPTY_ENTRIES: EntryReview[] = [];
 const EMPTY_MATCHES: Match[] = [];
 const EMPTY_VENUES: Venue[] = [];
+
+const MATCHES_REFETCH_INTERVAL_MS = 5_000;
+const CONFLICT_TOAST_DURATION_MS = 10_000;
 
 const STATUS_TABS: Array<{ value: MatchStatus | "all"; label: string }> = [
   { value: "all", label: "Alle" },
@@ -66,6 +70,7 @@ export function ResultsDashboard({ editionId }: { editionId: string }) {
   });
   const [editingMatchId, setEditingMatchId] = useState<string | null>(null);
   const [updatingMatchId, setUpdatingMatchId] = useState<string | null>(null);
+  const [conflictCount, setConflictCount] = useState(0);
   const [collapsedGroupKeys, setCollapsedGroupKeys] = useState<Set<string>>(
     () => new Set(),
   );
@@ -104,6 +109,10 @@ export function ResultsDashboard({ editionId }: { editionId: string }) {
   const matchesQuery = useQuery({
     queryKey: editionMatchesQueryKey(editionId),
     queryFn: ({ signal }) => fetchEditionMatches(editionId, { signal }),
+    // Results are registered on several devices at once. The interval pauses
+    // while the page is hidden, so also refetch when it becomes visible.
+    refetchInterval: MATCHES_REFETCH_INTERVAL_MS,
+    refetchOnWindowFocus: true,
   });
 
   const entriesQuery = useQuery({
@@ -145,7 +154,23 @@ export function ResultsDashboard({ editionId }: { editionId: string }) {
       });
       toast.success("Kampen er oppdatert.");
     },
-    onError: (error) => {
+    onError: async (error, variables) => {
+      if (isProblemError(error) && error.problem.status === 409) {
+        toast.error(error.problem.title, {
+          description: error.problem.detail,
+          duration: CONFLICT_TOAST_DURATION_MS,
+        });
+        await Promise.all([
+          queryClient.invalidateQueries({
+            queryKey: editionMatchesQueryKey(editionId),
+          }),
+          queryClient.invalidateQueries({
+            queryKey: matchDetailQueryKey(variables.matchId),
+          }),
+        ]);
+        setConflictCount((count) => count + 1);
+        return;
+      }
       toast.error(
         error instanceof Error ? error.message : "Kunne ikke oppdatere kampen.",
       );
@@ -193,8 +218,9 @@ export function ResultsDashboard({ editionId }: { editionId: string }) {
   );
   const isLoading =
     matchesQuery.isLoading || venuesQuery.isLoading || entriesQuery.isLoading;
+  // A failed refetch must not hide the matches that are already loaded.
   const loadError =
-    matchesQuery.error instanceof Error
+    matchesQuery.error instanceof Error && !matchesQuery.data
       ? matchesQuery.error.message
       : entriesQuery.error instanceof Error
         ? entriesQuery.error.message
@@ -846,6 +872,7 @@ export function ResultsDashboard({ editionId }: { editionId: string }) {
               isSaving={updateMutation.isPending}
               isDeleting={deleteMutation.isPending}
               hasNextMatch={Boolean(nextMatch)}
+              conflictCount={conflictCount}
               onSave={(payload) => handleSaveMatch(activeMatch.id, payload)}
               onSaveAndNext={
                 nextMatch

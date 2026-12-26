@@ -581,7 +581,11 @@ paths:
       tags:
         - scheduling
       summary: Update match details or result
-      description: Update match details or result
+      description: >-
+        Update match details or result. Fields that are omitted keep their
+        stored value, and the outcome is computed from the stored score when a
+        match is finalized without a score. Returns 409 when the match has
+        changed since the version given in `expected`.
       operationId: update_match
       parameters:
         - $ref: '#/components/parameters/MatchId'
@@ -2441,6 +2445,19 @@ components:
           type: string
           maxLength: 2000
           pattern: ^.{0,2000}$
+        expected:
+          type: object
+          description: >-
+            The status and score the change is based on. The update is rejected
+            with 409 when a given value differs from the stored match. Omitted
+            values are not checked.
+          properties:
+            status:
+              $ref: '#/components/schemas/MatchStatus'
+            home_score:
+              $ref: '#/components/schemas/ScoreBreakdown'
+            away_score:
+              $ref: '#/components/schemas/ScoreBreakdown'
     CreateDisputeRequest:
       type: object
       required:

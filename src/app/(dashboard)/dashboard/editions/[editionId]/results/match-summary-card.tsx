@@ -74,22 +74,24 @@ export function MatchSummaryCard({
   function triggerQuickScore(nextHome: number, nextAway: number) {
     if (!onQuickUpdate) return;
     void onQuickUpdate({
-      status: match.status,
       score: {
         home: { regulation: Math.max(0, nextHome) },
         away: { regulation: Math.max(0, nextAway) },
+      },
+      expected: {
+        status: match.status,
+        home_score: { regulation: homeReg },
+        away_score: { regulation: awayReg },
       },
     });
   }
 
   function triggerQuickStatus(nextStatus: "in_progress" | "finalized") {
     if (!onQuickUpdate) return;
+    // No score here: this list may be older than the stored result.
     void onQuickUpdate({
       status: nextStatus,
-      score: {
-        home: { regulation: homeReg },
-        away: { regulation: awayReg },
-      },
+      expected: { status: match.status },
     });
   }
 

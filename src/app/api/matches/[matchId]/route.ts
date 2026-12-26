@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { createProblem } from "@/lib/errors/problem";
 import {
@@ -55,6 +55,11 @@ type UpdateMatchBody = {
   };
   events?: MatchEventInput[];
   admin_notes?: string | null;
+  expected?: {
+    status?: "scheduled" | "in_progress" | "finalized" | "disputed";
+    home_score?: ScoreBreakdownInput;
+    away_score?: ScoreBreakdownInput;
+  };
 };
 
 export const GET = createApiHandler<RouteParams>(
@@ -217,11 +222,25 @@ export const PATCH = createApiHandler<RouteParams>(
 
     const payload = (await request.json()) as UpdateMatchBody;
 
+    assertExpectedResult(match, payload);
+
     const update = await buildMatchUpdate(match, payload);
 
     await withTransaction(async (tx) => {
       if (Object.keys(update).length > 0) {
-        await tx.update(matches).set(update).where(eq(matches.id, matchId));
+        const updatedRows = await tx
+          .update(matches)
+          .set(update)
+          .where(
+            payload.score || payload.status
+              ? hasUnchangedResult(match)
+              : eq(matches.id, matchId),
+          )
+          .returning({ id: matches.id });
+
+        if (updatedRows.length === 0) {
+          throw createResultConflictProblem();
+        }
       }
 
       if (payload.events) {
@@ -261,7 +280,9 @@ export const PATCH = createApiHandler<RouteParams>(
       updatedMatch,
     });
 
-    if (match.status !== updatedMatch.status) {
+    // Without a status in the payload, a new status was set by another request,
+    // and that request sends the email.
+    if (payload.status && match.status !== updatedMatch.status) {
       if (updatedMatch.status === "finalized") {
         await sendMatchFinalizedEmails({ updatedMatch });
         recordBusinessMetric(BusinessMetric.MATCH_FINALIZED);
@@ -372,6 +393,71 @@ export const DELETE = createApiHandler<RouteParams>(
   },
 );
 
+function createResultConflictProblem() {
+  return createProblem({
+    type: "https://tournament.app/problems/matches/result-conflict",
+    title: "Kampen er endret på en annen enhet",
+    status: 409,
+    detail:
+      "Endringen din ble ikke lagret. Kontroller resultatet som nå vises, og prøv igjen.",
+  });
+}
+
+// Rejects changes that are based on an outdated status or score.
+function assertExpectedResult(
+  match: typeof matches.$inferSelect,
+  { expected, score, status }: UpdateMatchBody,
+) {
+  if (!expected) {
+    return;
+  }
+
+  // Asking for a status the match already has is harmless.
+  const isStatusAlreadySet = !score && status === match.status;
+
+  const comparisons = [
+    [isStatusAlreadySet ? undefined : expected.status, match.status],
+    [expected.home_score?.regulation, match.homeScore],
+    [expected.home_score?.extra_time, match.homeExtraTime],
+    [expected.home_score?.penalties, match.homePenalties],
+    [expected.away_score?.regulation, match.awayScore],
+    [expected.away_score?.extra_time, match.awayExtraTime],
+    [expected.away_score?.penalties, match.awayPenalties],
+  ];
+
+  if (
+    comparisons.some(
+      ([expectedValue, storedValue]) =>
+        expectedValue !== undefined && expectedValue !== storedValue,
+    )
+  ) {
+    throw createResultConflictProblem();
+  }
+}
+
+// Matches the row only while it still has the result that the update was
+// computed from, so a simultaneous request cannot be overwritten.
+function hasUnchangedResult(match: typeof matches.$inferSelect) {
+  return and(
+    eq(matches.id, match.id),
+    eq(matches.status, match.status),
+    eq(matches.homeScore, match.homeScore),
+    eq(matches.awayScore, match.awayScore),
+    match.homeExtraTime === null
+      ? isNull(matches.homeExtraTime)
+      : eq(matches.homeExtraTime, match.homeExtraTime),
+    match.awayExtraTime === null
+      ? isNull(matches.awayExtraTime)
+      : eq(matches.awayExtraTime, match.awayExtraTime),
+    match.homePenalties === null
+      ? isNull(matches.homePenalties)
+      : eq(matches.homePenalties, match.homePenalties),
+    match.awayPenalties === null
+      ? isNull(matches.awayPenalties)
+      : eq(matches.awayPenalties, match.awayPenalties),
+  );
+}
+
 async function buildMatchUpdate(
   match: typeof matches.$inferSelect,
   payload: UpdateMatchBody,
@@ -469,21 +555,22 @@ async function buildMatchUpdate(
     update.notes = payload.admin_notes ?? null;
   }
 
+  // Without a score in the payload, these are the stored values.
+  const home = normalizeScoreBreakdown(
+    match.homeScore ?? 0,
+    match.homeExtraTime ?? null,
+    match.homePenalties ?? null,
+    payload.score?.home,
+  );
+  const away = normalizeScoreBreakdown(
+    match.awayScore ?? 0,
+    match.awayExtraTime ?? null,
+    match.awayPenalties ?? null,
+    payload.score?.away,
+  );
+  const nextStatus = payload.status ?? match.status;
+
   if (payload.score) {
-    const home = normalizeScoreBreakdown(
-      match.homeScore ?? 0,
-      match.homeExtraTime ?? null,
-      match.homePenalties ?? null,
-      payload.score.home,
-    );
-
-    const away = normalizeScoreBreakdown(
-      match.awayScore ?? 0,
-      match.awayExtraTime ?? null,
-      match.awayPenalties ?? null,
-      payload.score.away,
-    );
-
     update.homeScore = home.regulation;
     update.homeExtraTime = home.extraTime;
     update.homePenalties = home.penalties;
@@ -492,7 +579,6 @@ async function buildMatchUpdate(
     update.awayExtraTime = away.extraTime;
     update.awayPenalties = away.penalties;
 
-    const nextStatus = payload.status ?? match.status;
     const homeExtra = home.extraTime ?? 0;
     const awayExtra = away.extraTime ?? 0;
     const homePenalties = home.penalties ?? 0;
@@ -511,6 +597,9 @@ async function buildMatchUpdate(
       update.homePenalties = null;
       update.awayPenalties = null;
     }
+  }
+
+  if (payload.score || payload.status) {
     if (nextStatus === "finalized" || nextStatus === "disputed") {
       update.outcome = computeOutcome(home, away);
     } else if (payload.status) {
