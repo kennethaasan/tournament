@@ -1049,9 +1049,13 @@ export interface components {
       /** Format: uuid */
       home_entry_id: string | null;
       home_entry_name?: string | null;
+      /** @description Placeholder for the home side, for example "Vinner gruppe A". Kept after a team has been set. Only included when listing the matches of an edition. */
+      home_label?: string | null;
       /** Format: uuid */
       away_entry_id: string | null;
       away_entry_name?: string | null;
+      /** @description Placeholder for the away side, for example "Vinner gruppe A". Kept after a team has been set. Only included when listing the matches of an edition. */
+      away_label?: string | null;
       home_score?: components["schemas"]["ScoreBreakdown"];
       away_score?: components["schemas"]["ScoreBreakdown"];
       /** @enum {string} */

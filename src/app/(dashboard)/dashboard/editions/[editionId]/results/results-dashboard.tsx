@@ -31,6 +31,10 @@ import {
   DialogTitle,
 } from "@/ui/components/dialog";
 import { EditionHeader } from "../edition-dashboard";
+import {
+  KnockoutSuggestionsPanel,
+  type KnockoutUpdate,
+} from "./knockout-suggestions-panel";
 import { MatchEditorCard } from "./match-editor-card";
 import { MatchSummaryCard } from "./match-summary-card";
 import {
@@ -193,8 +197,9 @@ export function ResultsDashboard({ editionId }: { editionId: string }) {
   );
   const isLoading =
     matchesQuery.isLoading || venuesQuery.isLoading || entriesQuery.isLoading;
+  // A failed refetch must not hide the matches that are already loaded.
   const loadError =
-    matchesQuery.error instanceof Error
+    matchesQuery.error instanceof Error && !matchesQuery.data
       ? matchesQuery.error.message
       : entriesQuery.error instanceof Error
         ? entriesQuery.error.message
@@ -349,6 +354,41 @@ export function ResultsDashboard({ editionId }: { editionId: string }) {
     }
   }
 
+  async function handleApplyKnockoutTeams(updates: KnockoutUpdate[]) {
+    const failedMatches: string[] = [];
+    let teamCount = 0;
+
+    for (const { matchId, payload } of updates) {
+      try {
+        await updateMatch(matchId, payload);
+        teamCount += Object.keys(payload).length;
+      } catch {
+        failedMatches.push(
+          matchIndexById.get(matchId)?.matchLabel ?? "Ukjent kamp",
+        );
+      }
+    }
+
+    await queryClient.invalidateQueries({
+      queryKey: editionMatchesQueryKey(editionId),
+    });
+    for (const { matchId } of updates) {
+      void queryClient.invalidateQueries({
+        queryKey: matchDetailQueryKey(matchId),
+      });
+    }
+
+    if (failedMatches.length > 0) {
+      toast.error(
+        `Kunne ikke sette inn lag i ${failedMatches.join(", ")}. Prøv igjen.`,
+      );
+      return false;
+    }
+
+    toast.success(`${teamCount} lag er satt inn i sluttspillet.`);
+    return true;
+  }
+
   const renderMatchBlock = (match: Match) => {
     const labels = matchIndexById.get(match.id);
     return (
@@ -389,6 +429,31 @@ export function ResultsDashboard({ editionId }: { editionId: string }) {
         </div>
       ) : (
         <>
+          {matchesQuery.error ? (
+            <div
+              role="alert"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+            >
+              <span>
+                Kunne ikke oppdatere kampene. Listen kan være utdatert.
+              </span>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => void matchesQuery.refetch()}
+              >
+                Prøv igjen
+              </Button>
+            </div>
+          ) : null}
+
+          <KnockoutSuggestionsPanel
+            matches={sortedMatches}
+            onRefresh={async () => !(await matchesQuery.refetch()).isError}
+            onApply={handleApplyKnockoutTeams}
+          />
+
           <section className="space-y-4 rounded-xl border border-border bg-card p-4">
             {/* 1-click Matchday Status Tabs */}
             <div className="flex flex-wrap items-center justify-between gap-3">

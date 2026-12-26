@@ -5,6 +5,7 @@ import {
   derivePlaceholderName,
   parseMatchMetadata,
 } from "@/modules/matches/placeholder";
+import { buildStandings } from "@/modules/matches/standings";
 import { db } from "@/server/db/client";
 import {
   competitions,
@@ -53,8 +54,6 @@ const MATCH_STATUS_ORDER: Record<string, number> = {
   scheduled: 2,
   finalized: 3,
 };
-
-const STANDING_STATUSES = new Set(["finalized", "disputed"]);
 
 const TOP_SCORER_EVENTS = new Set([
   "goal",
@@ -195,7 +194,7 @@ export async function getPublicScoreboard(
   const entryMap = new Map(entries.map((entry) => [entry.id, entry]));
 
   const scoreboardMatches = buildMatches(matches, entryMap, highlight);
-  const standings = buildStandings(matches, entryMap);
+  const standings = buildStandings(matches, entryMap.values());
   const tables = buildGroupTables(matches, entryMap);
   const topScorers = buildTopScorers(scorerEvents, entryMap);
   const rotation = selectRotation(
@@ -561,84 +560,6 @@ function buildMatchSide(
   };
 }
 
-function buildStandings(
-  matches: MatchRow[],
-  entryMap: Map<string, EntryRow>,
-  entryIds?: Set<string>,
-): ScoreboardStanding[] {
-  const stats = new Map<string, ScoreboardStanding>();
-
-  for (const entry of entryMap.values()) {
-    if (entryIds && !entryIds.has(entry.id)) {
-      continue;
-    }
-    stats.set(entry.id, {
-      entryId: entry.id,
-      position: 0,
-      played: 0,
-      won: 0,
-      drawn: 0,
-      lost: 0,
-      goalsFor: 0,
-      goalsAgainst: 0,
-      goalDifference: 0,
-      points: 0,
-      fairPlayScore: 0,
-    });
-  }
-
-  for (const match of matches) {
-    if (
-      !match.homeEntryId ||
-      !match.awayEntryId ||
-      !STANDING_STATUSES.has(match.status)
-    ) {
-      continue;
-    }
-
-    const home = stats.get(match.homeEntryId);
-    const away = stats.get(match.awayEntryId);
-    if (!home || !away) {
-      continue;
-    }
-
-    home.played += 1;
-    away.played += 1;
-
-    home.goalsFor += match.homeScore;
-    home.goalsAgainst += match.awayScore;
-    away.goalsFor += match.awayScore;
-    away.goalsAgainst += match.homeScore;
-
-    if (match.homeScore > match.awayScore) {
-      home.won += 1;
-      home.points += 3;
-      away.lost += 1;
-    } else if (match.homeScore < match.awayScore) {
-      away.won += 1;
-      away.points += 3;
-      home.lost += 1;
-    } else {
-      home.drawn += 1;
-      away.drawn += 1;
-      home.points += 1;
-      away.points += 1;
-    }
-  }
-
-  const baseStandings = Array.from(stats.values()).map((row) => ({
-    ...row,
-    goalDifference: row.goalsFor - row.goalsAgainst,
-  }));
-
-  const standings = applyTieBreakers(baseStandings, matches, entryMap);
-
-  return standings.map((standing, index) => ({
-    ...standing,
-    position: index + 1,
-  }));
-}
-
 function buildGroupTables(
   matches: MatchRow[],
   entryMap: Map<string, EntryRow>,
@@ -679,7 +600,10 @@ function buildGroupTables(
       continue;
     }
 
-    const standings = buildStandings(groupMatches, entryMap, entryIds);
+    const groupEntries = Array.from(entryMap.values()).filter((entry) =>
+      entryIds.has(entry.id),
+    );
+    const standings = buildStandings(groupMatches, groupEntries);
     tables.push({
       groupId: group.id,
       groupCode: group.code,
@@ -934,143 +858,4 @@ function extractScoreboardModules(input: unknown): ScoreboardSection[] {
   return normalizeModules(
     record.scoreboard_modules ?? record.scoreboardModules ?? null,
   );
-}
-
-type StandingsRow = ScoreboardStanding & { goalDifference: number };
-
-function applyTieBreakers(
-  standings: StandingsRow[],
-  matches: MatchRow[],
-  entryMap: Map<string, EntryRow>,
-): StandingsRow[] {
-  const grouped = new Map<string, StandingsRow[]>();
-
-  for (const row of standings) {
-    const key = `${row.points}:${row.goalDifference}:${row.goalsFor}`;
-    const collection = grouped.get(key) ?? [];
-    collection.push(row);
-    grouped.set(key, collection);
-  }
-
-  const resolved: StandingsRow[] = [];
-  for (const group of grouped.values()) {
-    if (group.length === 1) {
-      const single = group[0];
-      if (single) {
-        resolved.push(single);
-      }
-      continue;
-    }
-
-    const headToHead = buildHeadToHeadStats(group, matches);
-    const sorted = [...group].sort((left, right) => {
-      const leftH2H = headToHead.get(left.entryId);
-      const rightH2H = headToHead.get(right.entryId);
-
-      if (leftH2H && rightH2H) {
-        if (rightH2H.points !== leftH2H.points) {
-          return rightH2H.points - leftH2H.points;
-        }
-        if (rightH2H.goalDifference !== leftH2H.goalDifference) {
-          return rightH2H.goalDifference - leftH2H.goalDifference;
-        }
-        if (rightH2H.goalsFor !== leftH2H.goalsFor) {
-          return rightH2H.goalsFor - leftH2H.goalsFor;
-        }
-      }
-
-      const leftFairPlay = left.fairPlayScore ?? 0;
-      const rightFairPlay = right.fairPlayScore ?? 0;
-      if (leftFairPlay !== rightFairPlay) {
-        return leftFairPlay - rightFairPlay;
-      }
-
-      const leftName = entryMap.get(left.entryId)?.name ?? left.entryId;
-      const rightName = entryMap.get(right.entryId)?.name ?? right.entryId;
-      return leftName.localeCompare(rightName, "nb");
-    });
-
-    resolved.push(...sorted);
-  }
-
-  return resolved.sort((left, right) => {
-    if (right.points !== left.points) {
-      return right.points - left.points;
-    }
-    if (right.goalDifference !== left.goalDifference) {
-      return right.goalDifference - left.goalDifference;
-    }
-    if (right.goalsFor !== left.goalsFor) {
-      return right.goalsFor - left.goalsFor;
-    }
-    return 0;
-  });
-}
-
-function buildHeadToHeadStats(group: StandingsRow[], matches: MatchRow[]) {
-  const ids = new Set(group.map((row) => row.entryId));
-  const stats = new Map<string, StandingsRow>();
-
-  for (const row of group) {
-    stats.set(row.entryId, {
-      ...row,
-      played: 0,
-      won: 0,
-      drawn: 0,
-      lost: 0,
-      goalsFor: 0,
-      goalsAgainst: 0,
-      goalDifference: 0,
-      points: 0,
-    });
-  }
-
-  for (const match of matches) {
-    if (
-      !match.homeEntryId ||
-      !match.awayEntryId ||
-      !STANDING_STATUSES.has(match.status)
-    ) {
-      continue;
-    }
-
-    if (!ids.has(match.homeEntryId) || !ids.has(match.awayEntryId)) {
-      continue;
-    }
-
-    const home = stats.get(match.homeEntryId);
-    const away = stats.get(match.awayEntryId);
-    if (!home || !away) {
-      continue;
-    }
-
-    home.played += 1;
-    away.played += 1;
-
-    home.goalsFor += match.homeScore;
-    home.goalsAgainst += match.awayScore;
-    away.goalsFor += match.awayScore;
-    away.goalsAgainst += match.homeScore;
-
-    if (match.homeScore > match.awayScore) {
-      home.won += 1;
-      home.points += 3;
-      away.lost += 1;
-    } else if (match.homeScore < match.awayScore) {
-      away.won += 1;
-      away.points += 3;
-      home.lost += 1;
-    } else {
-      home.drawn += 1;
-      away.drawn += 1;
-      home.points += 1;
-      away.points += 1;
-    }
-  }
-
-  for (const row of stats.values()) {
-    row.goalDifference = row.goalsFor - row.goalsAgainst;
-  }
-
-  return stats;
 }

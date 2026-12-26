@@ -246,6 +246,29 @@ describe("ResultsDashboard Delete Action", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  test("keeps the matches on screen when a refresh fails", () => {
+    const refetch = vi.fn();
+    vi.mocked(useQuery).mockImplementation((options) =>
+      options.queryKey[0] === "matches"
+        ? {
+            data: mockMatches,
+            error: new Error("Nettverksfeil"),
+            isLoading: false,
+            refetch,
+          }
+        : { data: [], isLoading: false },
+    );
+
+    render(<ResultsDashboard editionId="edition-1" />);
+
+    screen.getByRole("button", { name: /Rediger/i });
+    expect(screen.getByRole("alert").textContent).toContain(
+      "Kunne ikke oppdatere kampene",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Prøv igjen" }));
+    expect(refetch).toHaveBeenCalledTimes(1);
+  });
+
   test("updates the query cache after saving a match", async () => {
     const updatedMatch = {
       ...mockMatches[0],
