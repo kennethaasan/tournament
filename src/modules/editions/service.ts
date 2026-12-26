@@ -359,10 +359,7 @@ export type EditionScoreboardTheme = {
 };
 
 export type ScoreboardModule =
-  | "live_matches"
-  | "upcoming"
-  | "standings"
-  | "top_scorers";
+  "live_matches" | "upcoming" | "standings" | "top_scorers";
 
 export type EditionScoreboardSummary = {
   edition: {

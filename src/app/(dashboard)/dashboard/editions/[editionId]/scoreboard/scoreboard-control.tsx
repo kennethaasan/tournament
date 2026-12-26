@@ -21,10 +21,7 @@ type ScoreboardControlProps = {
 };
 
 type ScoreboardModule =
-  | "live_matches"
-  | "upcoming"
-  | "standings"
-  | "top_scorers";
+  "live_matches" | "upcoming" | "standings" | "top_scorers";
 
 const DEFAULT_THEME: ScoreboardThemeFormValue = {
   primaryColor: "#0B1F3A",
