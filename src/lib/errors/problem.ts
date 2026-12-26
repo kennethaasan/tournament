@@ -22,8 +22,7 @@ type OkResult<T> = { ok: true; value: T };
 type ErrResult<E extends ProblemDetails> = { ok: false; error: E };
 
 export type Result<T, E extends ProblemDetails = ProblemDetails> =
-  | OkResult<T>
-  | ErrResult<E>;
+  OkResult<T> | ErrResult<E>;
 
 export function isProblemError(input: unknown): input is ProblemError {
   return input instanceof ProblemError;

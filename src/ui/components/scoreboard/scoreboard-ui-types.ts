@@ -9,12 +9,7 @@ import type {
 export type ScoreboardMode = "landing" | "screen";
 
 export type SeasonTheme =
-  | "auto"
-  | "christmas"
-  | "winter"
-  | "spring"
-  | "summer"
-  | "fall";
+  "auto" | "christmas" | "winter" | "spring" | "summer" | "fall";
 
 export type ThemeSource = "competition" | "season";
 
