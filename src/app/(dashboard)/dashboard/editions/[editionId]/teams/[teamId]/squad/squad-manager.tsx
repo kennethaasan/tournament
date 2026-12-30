@@ -20,6 +20,7 @@ import {
   teamRosterQueryKey,
   updateTeam,
 } from "@/lib/api/teams-client";
+import { formatPlayerName } from "@/lib/players/names";
 import { Badge } from "@/ui/components/badge";
 import { Button } from "@/ui/components/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/ui/components/card";
@@ -589,9 +590,12 @@ export function SquadManager({ editionId, teamId }: SquadManagerProps) {
                                     #{m.jersey_number}
                                   </span>
                                 ) : null}
-                                {/* biome-ignore lint/suspicious/noExplicitAny: person is joined in service but not in components types yet */}
-                                {(m as any).person?.full_name ??
-                                  "Ukjent spiller"}
+                                {m.person
+                                  ? formatPlayerName(
+                                      m.person.full_name,
+                                      m.person.preferred_name,
+                                    )
+                                  : "Ukjent spiller"}
                               </p>
                               <p className="text-xs text-muted-foreground">
                                 {m.position || "Ingen posisjon"}
@@ -801,10 +805,10 @@ export function SquadManager({ editionId, teamId }: SquadManagerProps) {
                     >
                       <div>
                         <p className="text-sm font-medium text-foreground">
-                          {/* biome-ignore lint/suspicious/noExplicitAny: roster types not yet updated for person */}
-                          {m.person && (m.person as any).first_name}{" "}
-                          {/* biome-ignore lint/suspicious/noExplicitAny: roster types not yet updated for person */}
-                          {m.person && (m.person as any).last_name}
+                          {formatPlayerName(
+                            m.person.full_name,
+                            m.person.preferred_name,
+                          )}
                         </p>
                         <p className="text-xs text-muted-foreground">
                           {m.role}

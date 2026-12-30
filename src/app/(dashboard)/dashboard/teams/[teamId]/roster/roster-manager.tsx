@@ -12,6 +12,7 @@ import {
   updateTeam,
   updateTeamMember,
 } from "@/lib/api/teams-client";
+import { formatPlayerName } from "@/lib/players/names";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -760,7 +761,10 @@ function formatRole(role: string | undefined): string {
 }
 
 function formatMemberName(member: TeamMember): string {
-  return member.person.full_name;
+  return formatPlayerName(
+    member.person.full_name,
+    member.person.preferred_name,
+  );
 }
 
 function memberSortName(member: TeamMember): string {

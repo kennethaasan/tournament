@@ -1,6 +1,7 @@
 import { desc, eq, inArray } from "drizzle-orm";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
+import { formatPlayerName } from "@/lib/players/names";
 import {
   buildBracketRoundMap,
   derivePlaceholderName,
@@ -72,6 +73,7 @@ type EventRow = {
   createdAt: Date;
   firstName: string | null;
   lastName: string | null;
+  preferredName: string | null;
   jerseyNumber: number | null;
 };
 
@@ -203,6 +205,7 @@ export default async function EditionEventsPage({ params }: PageProps) {
       createdAt: matchEvents.createdAt,
       firstName: persons.firstName,
       lastName: persons.lastName,
+      preferredName: persons.preferredName,
       jerseyNumber: squadMembers.jerseyNumber,
     })
     .from(matchEvents)
@@ -323,7 +326,10 @@ function formatMinuteLabel(minute: number | null, stoppage: number | null) {
 }
 
 function formatEventPlayerName(event: EventRow) {
-  const baseName = `${event.firstName ?? ""} ${event.lastName ?? ""}`.trim();
+  const baseName = formatPlayerName(
+    `${event.firstName ?? ""} ${event.lastName ?? ""}`,
+    event.preferredName,
+  );
   const jerseyNumber = event.jerseyNumber;
   if (!baseName) {
     return "Ukjent spiller";

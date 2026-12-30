@@ -1381,6 +1381,7 @@ export interface components {
     Person: {
       /** Format: uuid */
       id: string;
+      /** @description First and last name, never the nickname in `preferred_name`. */
       full_name: string;
       first_name?: string;
       last_name?: string;

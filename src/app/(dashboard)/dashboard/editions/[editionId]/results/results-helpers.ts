@@ -1,6 +1,7 @@
 import type { EntryReview } from "@/lib/api/entries-client";
 import type { TeamMember, TeamRoster } from "@/lib/api/teams-client";
 import type { Venue } from "@/lib/api/venues-client";
+import { formatPlayerName } from "@/lib/players/names";
 import type {
   Match,
   MatchEventDraft,
@@ -255,7 +256,7 @@ export function buildRosterOptions(
   );
 
   return roster.members.map((m: TeamMember) => {
-    const name = m.person.preferred_name ?? m.person.full_name;
+    const name = formatPlayerName(m.person.full_name, m.person.preferred_name);
     const sm = squadMemberMap.get(m.membership_id);
     const jerseyNumber = sm?.jersey_number ?? null;
 
