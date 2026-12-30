@@ -548,6 +548,26 @@ export interface paths {
     patch: operations["update_entry_status"];
     trace?: never;
   };
+  "/api/entries/{entry_id}/payment": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Mark an entry as paid or not paid
+     * @description Internal to administrators. Stores when the entry was marked and by whom. Marking an entry the same way twice keeps the first time and person.
+     */
+    put: operations["mark_entry_payment"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/entries/{entry_id}/squads": {
     parameters: {
       query?: never;
@@ -1283,6 +1303,20 @@ export interface components {
       team: components["schemas"]["EntryReviewTeam"];
       /** Format: int32 */
       squad_count?: number;
+      payment?: components["schemas"]["EntryPayment"];
+    };
+    /** @description Only returned to administrators of the competition. */
+    EntryPayment: {
+      is_paid: boolean;
+      /**
+       * Format: date-time
+       * @description When the entry was last marked as paid or not paid. Null if it has never been marked.
+       */
+      marked_at: string | null;
+      marked_by_name: string | null;
+    };
+    MarkEntryPaymentRequest: {
+      is_paid: boolean;
     };
     EntryReviewListResponse: {
       entries: components["schemas"]["EntryReview"][];
@@ -3133,6 +3167,41 @@ export interface operations {
       400: components["responses"]["ProblemDetails"];
       401: components["responses"]["ProblemDetails"];
       403: components["responses"]["ProblemDetails"];
+      404: components["responses"]["ProblemDetails"];
+      429: components["responses"]["TooManyRequests"];
+      500: components["responses"]["InternalServerError"];
+    };
+  };
+  mark_entry_payment: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        entry_id: components["parameters"]["EntryId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MarkEntryPaymentRequest"];
+      };
+    };
+    responses: {
+      /** @description Payment status saved */
+      200: {
+        headers: {
+          "Access-Control-Allow-Origin": components["headers"]["Access-Control-Allow-Origin"];
+          "RateLimit-Limit": components["headers"]["RateLimit-Limit"];
+          "RateLimit-Remaining": components["headers"]["RateLimit-Remaining"];
+          "RateLimit-Reset": components["headers"]["RateLimit-Reset"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EntryPayment"];
+        };
+      };
+      400: components["responses"]["ProblemDetails"];
+      401: components["responses"]["ProblemDetails"];
       404: components["responses"]["ProblemDetails"];
       429: components["responses"]["TooManyRequests"];
       500: components["responses"]["InternalServerError"];

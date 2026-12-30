@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  boolean,
   integer,
   jsonb,
   pgTable,
@@ -7,6 +8,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { users } from "./auth";
 import { editions } from "./competitions";
 import {
   availabilityEnum,
@@ -33,6 +35,13 @@ export const entries = pgTable(
     approvedAt: timestampTz("approved_at"),
     rejectedAt: timestampTz("rejected_at"),
     notes: text("notes"),
+    // Internal to administrators: never include these in public responses or
+    // in responses to team managers.
+    isPaid: boolean("is_paid").notNull().default(false),
+    paymentMarkedAt: timestampTz("payment_marked_at"),
+    paymentMarkedBy: uuid("payment_marked_by").references(() => users.id, {
+      onDelete: "set null",
+    }),
     metadata: jsonb("metadata").notNull().default({}),
     createdAt: createdAtColumn(),
     updatedAt: updatedAtColumn(),
