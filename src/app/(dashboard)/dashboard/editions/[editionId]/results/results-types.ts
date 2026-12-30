@@ -77,5 +77,6 @@ export type RosterOption = {
   value: string;
   label: string;
   jerseyNumber: number | null;
+  isRemoved: boolean;
   warning?: string;
 };
