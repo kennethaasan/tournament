@@ -422,6 +422,19 @@ describe("LandingLayout", () => {
     expect(screen.queryByText("Hidden Scorer")).not.toBeInTheDocument();
   });
 
+  test("shows shirt number 0 for top scorers", () => {
+    render(
+      <LandingLayout
+        data={createData({
+          topScorers: [createScorer({ name: "Star Player", jerseyNumber: 0 })],
+        })}
+        {...defaultProps}
+      />,
+    );
+
+    expect(screen.getByText("Star Player (#0)")).toBeInTheDocument();
+  });
+
   test("renders empty scorers state", () => {
     render(
       <LandingLayout data={createData({ topScorers: [] })} {...defaultProps} />,

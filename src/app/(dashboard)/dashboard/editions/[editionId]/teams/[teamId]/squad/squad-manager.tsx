@@ -584,7 +584,7 @@ export function SquadManager({ editionId, teamId }: SquadManagerProps) {
                           <>
                             <div className="flex-1">
                               <p className="text-sm font-semibold text-foreground">
-                                {m.jersey_number ? (
+                                {typeof m.jersey_number === "number" ? (
                                   <span className="mr-1.5 font-mono text-primary">
                                     #{m.jersey_number}
                                   </span>

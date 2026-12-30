@@ -261,11 +261,12 @@ export function buildRosterOptions(
 
     return {
       value: m.membership_id,
-      label: jerseyNumber ? `${name} (#${jerseyNumber})` : name,
+      label: jerseyNumber !== null ? `${name} (#${jerseyNumber})` : name,
       jerseyNumber,
-      warning: !jerseyNumber
-        ? "Mangler draktnummer for denne utgaven"
-        : undefined,
+      warning:
+        jerseyNumber === null
+          ? "Mangler draktnummer for denne utgaven"
+          : undefined,
     };
   });
 }
