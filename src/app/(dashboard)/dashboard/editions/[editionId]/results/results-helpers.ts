@@ -1,6 +1,7 @@
 import type { EntryReview } from "@/lib/api/entries-client";
 import type { TeamMember, TeamRoster } from "@/lib/api/teams-client";
 import type { Venue } from "@/lib/api/venues-client";
+import { sortByName } from "@/lib/utils/sort-by-name";
 import type {
   Match,
   MatchEventDraft,
@@ -241,6 +242,10 @@ export function parseMinute(val: string) {
   return Number.isNaN(n) ? null : n;
 }
 
+function getRosterName(member: TeamMember): string {
+  return member.person.preferred_name ?? member.person.full_name;
+}
+
 export function buildRosterOptions(
   roster: TeamRoster | null,
   /* biome-ignore lint/suspicious/noExplicitAny: typed schema from openapi is too deep for a simple helper */
@@ -254,8 +259,8 @@ export function buildRosterOptions(
       .map((sm) => [sm.membership_id, sm]),
   );
 
-  return roster.members.map((m: TeamMember) => {
-    const name = m.person.preferred_name ?? m.person.full_name;
+  return sortByName(roster.members, getRosterName).map((m: TeamMember) => {
+    const name = getRosterName(m);
     const sm = squadMemberMap.get(m.membership_id);
     const jerseyNumber = sm?.jersey_number ?? null;
 

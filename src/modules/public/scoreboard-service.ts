@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, gt, inArray } from "drizzle-orm";
 import { createProblem } from "@/lib/errors/problem";
+import { sortByName } from "@/lib/utils/sort-by-name";
 import {
   buildBracketRoundMap,
   derivePlaceholderName,
@@ -349,34 +350,7 @@ async function listEntriesFromDatabase(editionId: string): Promise<EntryRow[]> {
       : Promise.resolve([]),
   ]);
 
-  const playersByEntry = new Map<string, ScoreboardEntryPlayer[]>();
-  const sortedPlayerRows = [...playerRows].sort((left, right) => {
-    const leftNum = left.jerseyNumber ?? Number.MAX_SAFE_INTEGER;
-    const rightNum = right.jerseyNumber ?? Number.MAX_SAFE_INTEGER;
-    if (leftNum !== rightNum) {
-      return leftNum - rightNum;
-    }
-    const lastCmp = left.lastName.localeCompare(right.lastName, "nb");
-    if (lastCmp !== 0) {
-      return lastCmp;
-    }
-    return left.firstName.localeCompare(right.firstName, "nb");
-  });
-
-  for (const player of sortedPlayerRows) {
-    const list = playersByEntry.get(player.entryId) ?? [];
-    const name =
-      player.preferredName?.trim() ||
-      `${player.firstName} ${player.lastName}`.trim();
-    if (name && list.length < 100) {
-      list.push({
-        name,
-        jerseyNumber: player.jerseyNumber ?? null,
-        position: player.position?.trim() || null,
-      });
-      playersByEntry.set(player.entryId, list);
-    }
-  }
+  const playersByEntry = groupPlayersByEntry(playerRows);
 
   return rows.map((row) => {
     const managers = managersByTeam.get(row.teamId) ?? [];
@@ -390,6 +364,43 @@ async function listEntriesFromDatabase(editionId: string): Promise<EntryRow[]> {
       players,
     };
   });
+}
+
+type EntryPlayerRow = {
+  entryId: string;
+  firstName: string;
+  lastName: string;
+  preferredName: string | null;
+  jerseyNumber: number | null;
+  position: string | null;
+};
+
+function getPlayerName(player: EntryPlayerRow): string {
+  return (
+    player.preferredName?.trim() ||
+    `${player.firstName} ${player.lastName}`.trim()
+  );
+}
+
+export function groupPlayersByEntry(
+  rows: EntryPlayerRow[],
+): Map<string, ScoreboardEntryPlayer[]> {
+  const playersByEntry = new Map<string, ScoreboardEntryPlayer[]>();
+
+  for (const player of sortByName(rows, getPlayerName)) {
+    const list = playersByEntry.get(player.entryId) ?? [];
+    const name = getPlayerName(player);
+    if (name && list.length < 100) {
+      list.push({
+        name,
+        jerseyNumber: player.jerseyNumber ?? null,
+        position: player.position?.trim() || null,
+      });
+      playersByEntry.set(player.entryId, list);
+    }
+  }
+
+  return playersByEntry;
 }
 
 async function listMatchesFromDatabase(editionId: string) {

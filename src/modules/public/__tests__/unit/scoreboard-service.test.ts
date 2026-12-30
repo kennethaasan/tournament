@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { ProblemError } from "@/lib/errors/problem";
-import { getPublicScoreboard } from "@/modules/public/scoreboard-service";
+import {
+  getPublicScoreboard,
+  groupPlayersByEntry,
+} from "@/modules/public/scoreboard-service";
 import {
   DEFAULT_ROTATION,
   type ScoreboardSection,
@@ -1067,5 +1070,33 @@ describe("getPublicScoreboard", () => {
     );
 
     expect(result.rotation).toContain("live_matches");
+  });
+});
+
+describe("groupPlayersByEntry", () => {
+  it("lists each team's players alphabetically by the name shown", () => {
+    const player = {
+      entryId: "entry-1",
+      lastName: "Test",
+      preferredName: null,
+      jerseyNumber: null,
+      position: null,
+    };
+
+    const players = groupPlayersByEntry([
+      { ...player, firstName: "Øyvind", jerseyNumber: 1 },
+      { ...player, firstName: "Zara", preferredName: "Bobo", jerseyNumber: 2 },
+      { ...player, firstName: "Anders", jerseyNumber: 99 },
+      { ...player, firstName: "Carl", entryId: "entry-2" },
+    ]);
+
+    expect(players.get("entry-1")?.map((row) => row.name)).toEqual([
+      "Anders Test",
+      "Bobo",
+      "Øyvind Test",
+    ]);
+    expect(players.get("entry-2")?.map((row) => row.name)).toEqual([
+      "Carl Test",
+    ]);
   });
 });

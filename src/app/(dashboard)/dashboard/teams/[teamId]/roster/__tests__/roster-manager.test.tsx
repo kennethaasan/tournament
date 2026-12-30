@@ -165,4 +165,32 @@ describe("RosterManager rename deadline policy", () => {
       screen.getByRole("button", { name: /Rediger/i }),
     ).toBeInTheDocument();
   });
+
+  test("lists players alphabetically regardless of jersey number", () => {
+    const member = (id: string, name: string, jerseyNumber: number | null) => ({
+      membership_id: id,
+      person: { id, full_name: name },
+      role: "player",
+      status: "active",
+      jersey_number: jerseyNumber,
+    });
+    vi.mocked(useQuery).mockReturnValue({
+      data: {
+        team: { id: "team-1", name: "Testlaget", slug: "testlaget" },
+        members: [
+          member("m-1", "Øyvind Test", 1),
+          member("m-2", "Carl Test", null),
+          member("m-3", "Anders Test", 99),
+        ],
+      },
+      isLoading: false,
+      error: null,
+    } as unknown as ReturnType<typeof useQuery>);
+
+    render(<RosterManager teamId="team-1" />);
+
+    expect(
+      screen.getAllByText(/ Test$/).map((element) => element.textContent),
+    ).toEqual(["Anders Test", "Carl Test", "Øyvind Test"]);
+  });
 });

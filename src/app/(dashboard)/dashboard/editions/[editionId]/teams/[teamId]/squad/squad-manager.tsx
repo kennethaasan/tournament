@@ -20,6 +20,7 @@ import {
   teamRosterQueryKey,
   updateTeam,
 } from "@/lib/api/teams-client";
+import { compareNames, sortByName } from "@/lib/utils/sort-by-name";
 import { Badge } from "@/ui/components/badge";
 import { Button } from "@/ui/components/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/ui/components/card";
@@ -110,8 +111,10 @@ export function SquadManager({ editionId, teamId }: SquadManagerProps) {
     queryFn: ({ signal }) => fetchTeamRoster(teamId, { signal }),
   });
 
-  const roster =
-    rosterQuery.data?.members.filter((m) => m.status === "active") ?? [];
+  const roster = sortByName(
+    rosterQuery.data?.members.filter((m) => m.status === "active") ?? [],
+    (m) => m.person.full_name,
+  );
   const squadMembers = squadMembersQuery.data?.members ?? [];
   const editPolicy =
     squadMembersQuery.data?.edit_policy ?? rosterQuery.data?.edit_policy;
@@ -509,9 +512,11 @@ export function SquadManager({ editionId, teamId }: SquadManagerProps) {
               ) : (
                 <div className="divide-y divide-border">
                   {[...squadMembers]
-                    .sort(
-                      (a, b) =>
-                        (a.jersey_number ?? 999) - (b.jersey_number ?? 999),
+                    .sort((a, b) =>
+                      compareNames(
+                        a.person?.full_name ?? "",
+                        b.person?.full_name ?? "",
+                      ),
                     )
                     .map((m) => (
                       <div
