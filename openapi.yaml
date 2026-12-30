@@ -965,6 +965,34 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '404':
           $ref: '#/components/responses/ProblemDetails'
+  /api/entries/{entry_id}/payment:
+    put:
+      tags:
+        - entries
+      summary: Mark an entry as paid or not paid
+      description: >-
+        Internal to administrators. Stores when the entry was marked and by whom. Marking an entry the same way twice
+        keeps the first time and person.
+      operationId: mark_entry_payment
+      parameters:
+        - $ref: '#/components/parameters/EntryId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MarkEntryPaymentRequest'
+      responses:
+        <<: *standardErrorResponses
+        '200':
+          description: Payment status saved
+          headers: *standardResponseHeaders
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EntryPayment'
+        '404':
+          $ref: '#/components/responses/ProblemDetails'
   /api/entries/{entry_id}/squads:
     put:
       tags:
@@ -2923,6 +2951,36 @@ components:
           format: int32
           minimum: 0
           maximum: 1000
+        payment:
+          $ref: '#/components/schemas/EntryPayment'
+    EntryPayment:
+      type: object
+      description: Only returned to administrators of the competition.
+      required:
+        - is_paid
+        - marked_at
+        - marked_by_name
+      properties:
+        is_paid:
+          type: boolean
+        marked_at:
+          type: string
+          format: date-time
+          nullable: true
+          maxLength: 30
+          description: When the entry was last marked as paid or not paid. Null if it has never been marked.
+        marked_by_name:
+          type: string
+          nullable: true
+          maxLength: 320
+          pattern: ^.{0,320}$
+    MarkEntryPaymentRequest:
+      type: object
+      required:
+        - is_paid
+      properties:
+        is_paid:
+          type: boolean
     EntryReviewListResponse:
       type: object
       required:

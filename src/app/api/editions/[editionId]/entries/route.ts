@@ -1,6 +1,7 @@
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { createProblem } from "@/lib/errors/problem";
+import { serializeEntryPayment } from "@/modules/entries/payment";
 import { createApiHandler } from "@/server/api/handler";
 import { userHasRole } from "@/server/auth";
 import { db } from "@/server/db/client";
@@ -10,6 +11,7 @@ import {
   squadMembers,
   squads,
   teams,
+  users,
 } from "@/server/db/schema";
 import {
   getTeamManagersByTeamIds,
@@ -92,13 +94,13 @@ export const GET = createApiHandler<RouteParams>(
       });
     }
 
-    const whereClause =
-      isGlobalAdmin || isCompetitionAdmin
-        ? eq(entries.editionId, edition.id)
-        : and(
-            eq(entries.editionId, edition.id),
-            inArray(entries.teamId, teamManagerScopeIds),
-          );
+    const isAdmin = isGlobalAdmin || isCompetitionAdmin;
+    const whereClause = isAdmin
+      ? eq(entries.editionId, edition.id)
+      : and(
+          eq(entries.editionId, edition.id),
+          inArray(entries.teamId, teamManagerScopeIds),
+        );
 
     const rows = await db
       .select({
@@ -115,8 +117,13 @@ export const GET = createApiHandler<RouteParams>(
         approvedAt: entries.approvedAt,
         rejectedAt: entries.rejectedAt,
         metadata: entries.metadata,
+        isPaid: entries.isPaid,
+        paymentMarkedAt: entries.paymentMarkedAt,
+        paymentMarkedByName: users.fullName,
+        paymentMarkedByEmail: users.email,
       })
       .from(entries)
+      .leftJoin(users, eq(users.id, entries.paymentMarkedBy))
       .innerJoin(teams, eq(entries.teamId, teams.id))
       .where(whereClause)
       .orderBy(asc(entries.submittedAt));
@@ -174,6 +181,14 @@ export const GET = createApiHandler<RouteParams>(
           })),
         },
         squad_count: squadCountMap.get(row.entryId) ?? 0,
+        // Team managers use this endpoint too and must not see the payment.
+        payment: isAdmin
+          ? serializeEntryPayment({
+              isPaid: row.isPaid,
+              markedAt: row.paymentMarkedAt,
+              markedByName: row.paymentMarkedByName ?? row.paymentMarkedByEmail,
+            })
+          : undefined,
       };
     });
 

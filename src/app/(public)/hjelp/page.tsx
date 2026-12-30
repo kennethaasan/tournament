@@ -209,6 +209,16 @@ Påmeldinger kan kun sendes innenfor det definerte påmeldingsvinduet:
 - **Åpner**: Dato/tid påmelding starter
 - **Stenger**: Siste frist for påmelding
 
+### For administratorer: Holde oversikt over betaling
+
+I lagoversikten (**Lag**-fanen) kan du markere hvilke lag som har betalt.
+
+1. Finn laget og klikk **Marker som betalt**. Klikk **Marker som ikke betalt** for å angre.
+2. Under laget står det når det ble markert, og hvem som gjorde det.
+3. Bruk filteret for betaling over listen for å se bare lag som har betalt, eller bare lag som ikke har betalt.
+
+Betaling er et internt felt. Lagledere ser det ikke, og det vises ikke på de offentlige sidene.
+
 ---
 
 ## Lagadministrasjon og spillertropper

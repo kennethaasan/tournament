@@ -44,12 +44,17 @@ import {
 import { Input } from "@/ui/components/input";
 import { Label } from "@/ui/components/label";
 import { EditionHeader } from "../edition-dashboard";
+import {
+  describePaymentMark,
+  EntryPaymentButton,
+} from "./entry-payment-button";
 
 type EditionTeamsDashboardProps = {
   editionId: string;
 };
 
 type EntryStatus = EntryReview["entry"]["status"];
+type PaymentFilter = "all" | "paid" | "unpaid";
 
 const createTeamSchema = z.object({
   name: z.string().min(1, "Lagnavn er påkrevd."),
@@ -148,6 +153,7 @@ export function EditionTeamsDashboard({
   const [showAddTeam, setShowAddTeam] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<EntryStatus | "all">("all");
+  const [paymentFilter, setPaymentFilter] = useState<PaymentFilter>("all");
   const [copiedCount, setCopiedCount] = useState<number | null>(null);
 
   const entriesQuery = useQuery({
@@ -160,6 +166,12 @@ export function EditionTeamsDashboard({
     const trimmed = searchQuery.trim().toLowerCase();
     return entries.filter((item) => {
       if (statusFilter !== "all" && item.entry.status !== statusFilter) {
+        return false;
+      }
+      if (
+        paymentFilter !== "all" &&
+        item.payment?.is_paid !== (paymentFilter === "paid")
+      ) {
         return false;
       }
       if (!trimmed) return true;
@@ -178,7 +190,9 @@ export function EditionTeamsDashboard({
         managerMatch
       );
     });
-  }, [entries, searchQuery, statusFilter]);
+  }, [entries, searchQuery, statusFilter, paymentFilter]);
+  // The API only includes the payment for administrators.
+  const canSeePayment = entries.some((item) => item.payment);
   const loadError =
     entriesQuery.error instanceof Error ? entriesQuery.error.message : null;
   const filteredEmails = useMemo(
@@ -271,6 +285,20 @@ export function EditionTeamsDashboard({
                   </button>
                 ))}
               </div>
+              {canSeePayment ? (
+                <select
+                  value={paymentFilter}
+                  onChange={(e) =>
+                    setPaymentFilter(e.target.value as PaymentFilter)
+                  }
+                  aria-label="Filtrer på betaling"
+                  className="min-h-9 rounded-lg border border-border bg-card px-2 text-xs font-semibold text-foreground"
+                >
+                  <option value="all">Betaling: alle</option>
+                  <option value="paid">Betalt</option>
+                  <option value="unpaid">Ikke betalt</option>
+                </select>
+              ) : null}
             </>
           ) : null}
         </div>
@@ -354,6 +382,9 @@ export function EditionTeamsDashboard({
             const entry = item.entry;
             const squadCount = item.squad_count ?? 0;
             const managerNames = collectManagerNames(item);
+            const paymentMark = item.payment
+              ? describePaymentMark(item.payment)
+              : null;
             const hasContact =
               managerNames.length > 0 ||
               Boolean(item.team.contact_email) ||
@@ -378,6 +409,13 @@ export function EditionTeamsDashboard({
                       >
                         {squadCount} {squadCount === 1 ? "spiller" : "spillere"}
                       </Badge>
+                      {item.payment ? (
+                        <Badge
+                          variant={item.payment.is_paid ? "success" : "warning"}
+                        >
+                          {item.payment.is_paid ? "Betalt" : "Ikke betalt"}
+                        </Badge>
+                      ) : null}
                     </div>
                     {hasContact ? (
                       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-foreground">
@@ -441,8 +479,21 @@ export function EditionTeamsDashboard({
                           })
                         : "Ikke registrert"}
                     </p>
+                    {paymentMark ? (
+                      <p className="tabular-nums text-xs text-muted-foreground">
+                        {paymentMark}
+                      </p>
+                    ) : null}
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
+                    {item.payment ? (
+                      <EntryPaymentButton
+                        editionId={editionId}
+                        entryId={entry.id}
+                        teamName={item.team.name}
+                        payment={item.payment}
+                      />
+                    ) : null}
                     <Button asChild size="sm" variant="outline">
                       <Link href={`/dashboard/teams/${item.team.id}/roster`}>
                         Stall

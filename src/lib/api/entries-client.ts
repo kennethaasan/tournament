@@ -6,6 +6,7 @@ type RequestOptions = {
 };
 
 export type EntryReview = components["schemas"]["EntryReview"];
+export type EntryPayment = components["schemas"]["EntryPayment"];
 
 export const editionEntriesQueryKey = (editionId: string) =>
   ["edition", editionId, "entries"] as const;
@@ -44,6 +45,26 @@ export async function updateEntryStatus(
         },
       },
       body: payload,
+      credentials: "include",
+    },
+  );
+
+  return unwrapResponse({ data, error, response });
+}
+
+export async function markEntryPayment(
+  entryId: string,
+  isPaid: boolean,
+): Promise<EntryPayment> {
+  const { data, error, response } = await apiClient.PUT(
+    "/api/entries/{entry_id}/payment",
+    {
+      params: {
+        path: {
+          entry_id: entryId,
+        },
+      },
+      body: { is_paid: isPaid },
       credentials: "include",
     },
   );
