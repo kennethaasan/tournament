@@ -244,6 +244,10 @@ Som lagleder har du tilgang til spillertroppadministrasjon på \`/dashboard/team
 1. Finn medlemmet i listen
 2. Klikk **Fjern** og bekreft
 
+#### Legge hele stallen i troppen
+
+Er det spillere i stallen som ikke er i troppen, står navnene deres øverst på siden **Tropp**. Klikk **Legg alle i troppen** for å legge til alle samtidig. Trenere og støtteapparat tas ikke med, men kan legges til enkeltvis fra **Stall**.
+
 #### Lime inn en hel spillerliste
 Har du en ferdig liste, for eksempel fra en melding eller et lagskjema, kan du legge inn alle spillerne samtidig.
 

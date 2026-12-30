@@ -11,6 +11,7 @@ import {
   ensureEntrySquad,
   entrySquadQueryKey,
   fetchSquadDetails,
+  importSquadMembers,
   removeSquadMember,
   type SquadMember,
   setEntrySquadLock,
@@ -18,6 +19,7 @@ import {
 } from "@/lib/api/squads-client";
 import {
   fetchTeamRoster,
+  type TeamMember,
   teamRosterQueryKey,
   updateTeam,
 } from "@/lib/api/teams-client";
@@ -144,9 +146,12 @@ export function SquadManager({ editionId, teamId }: SquadManagerProps) {
   const isManuallyLocked = Boolean(squadLockedAt);
 
   const membersInSquadIds = new Set(squadMembers.map((m) => m.membership_id));
-  const remainingRoster = roster.filter(
-    (m) => !membersInSquadIds.has(m.membership_id),
-  );
+  // Coaches and staff can be added one by one, but are not missing players.
+  const missingPlayers = squadMembersQuery.data
+    ? roster.filter(
+        (m) => m.role === "player" && !membersInSquadIds.has(m.membership_id),
+      )
+    : [];
   const filteredRoster = useMemo(() => {
     const trimmed = rosterSearch.trim().toLowerCase();
     if (!trimmed) return roster;
@@ -195,18 +200,18 @@ export function SquadManager({ editionId, teamId }: SquadManagerProps) {
   };
 
   const addAllMutation = useMutation({
-    mutationFn: async (membershipIds: string[]) => {
-      if (!squadId) return;
-      for (const id of membershipIds) {
-        await addSquadMember(squadId, { membership_id: id });
-      }
-    },
-    onSuccess: (_data, membershipIds) => {
+    mutationFn: (membershipIds: string[]) =>
+      /* biome-ignore lint/style/noNonNullAssertion: players are only missing when the squad is loaded */
+      importSquadMembers(squadId!, {
+        players: membershipIds.map((id) => ({ membership_id: id })),
+        remove: [],
+      }),
+    onSuccess: ({ added }) => {
       void queryClient.invalidateQueries({
         queryKey: ["squad", squadId, "members"],
       });
       toast.success(
-        `${membershipIds.length} ${membershipIds.length === 1 ? "spiller" : "spillere"} lagt til i troppen.`,
+        `${added} ${added === 1 ? "spiller" : "spillere"} lagt til i troppen.`,
       );
     },
     onError: (err) => {
@@ -507,6 +512,16 @@ export function SquadManager({ editionId, teamId }: SquadManagerProps) {
         </div>
       ) : null}
 
+      {missingPlayers.length > 0 ? (
+        <MissingPlayersNotice
+          names={missingPlayers.map((m) => getRegisteredName(m.person))}
+          isAdding={addAllMutation.isPending}
+          onAdd={() =>
+            addAllMutation.mutate(missingPlayers.map((m) => m.membership_id))
+          }
+        />
+      ) : null}
+
       <div className="grid gap-8 lg:grid-cols-2">
         {/* Current Squad */}
         <Card className="border-border bg-card">
@@ -529,7 +544,7 @@ export function SquadManager({ editionId, teamId }: SquadManagerProps) {
                   }))}
                   roster={roster.map((member) => ({
                     membershipId: member.membership_id,
-                    name: member.person.full_name,
+                    name: getRegisteredName(member.person),
                   }))}
                   canModifyExisting={canModifyExisting}
                 />
@@ -679,27 +694,6 @@ export function SquadManager({ editionId, teamId }: SquadManagerProps) {
                   Stall (tilgjengelige spillere)
                 </CardTitle>
                 <div className="flex flex-wrap items-center gap-1.5">
-                  {remainingRoster.length > 1 ? (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={addAllMutation.isPending}
-                      onClick={() =>
-                        addAllMutation.mutate(
-                          remainingRoster.map((m) => m.membership_id),
-                        )
-                      }
-                    >
-                      <UserPlus
-                        className="mr-1.5 h-3.5 w-3.5"
-                        aria-hidden="true"
-                      />
-                      {addAllMutation.isPending
-                        ? "Legger til..."
-                        : `Legg til alle (${remainingRoster.length})`}
-                    </Button>
-                  ) : null}
                   <Button
                     type="button"
                     variant="ghost"
@@ -909,4 +903,55 @@ export function SquadManager({ editionId, teamId }: SquadManagerProps) {
       </AlertDialog>
     </div>
   );
+}
+
+function MissingPlayersNotice({
+  names,
+  isAdding,
+  onAdd,
+}: {
+  names: string[];
+  isAdding: boolean;
+  onAdd: () => void;
+}) {
+  const isSingle = names.length === 1;
+  return (
+    <section
+      aria-labelledby="missing-players-heading"
+      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-900 dark:text-amber-200"
+    >
+      <div className="min-w-0 flex-1 basis-64">
+        <h2 id="missing-players-heading" className="font-semibold">
+          {isSingle
+            ? "1 spiller i stallen er ikke i troppen"
+            : `${names.length} spillere i stallen er ikke i troppen`}
+        </h2>
+        <p className="mt-1 text-xs opacity-90">
+          {isSingle ? "Spilleren" : "Spillerne"} må legges i troppen for å få
+          draktnummer i denne utgaven: {names.join(", ")}.
+        </p>
+      </div>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        disabled={isAdding}
+        onClick={onAdd}
+      >
+        <UserPlus className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+        {isAdding
+          ? "Legger til..."
+          : isSingle
+            ? "Legg i troppen"
+            : "Legg alle i troppen"}
+      </Button>
+    </section>
+  );
+}
+
+// The full name from the roster may contain the nickname instead of the first
+// name, while team sheets carry the registered name.
+function getRegisteredName(person: TeamMember["person"]): string {
+  const name = `${person.first_name ?? ""} ${person.last_name ?? ""}`.trim();
+  return name || person.full_name;
 }
