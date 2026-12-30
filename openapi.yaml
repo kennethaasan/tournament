@@ -3199,6 +3199,7 @@ components:
           maxLength: 36
         full_name:
           type: string
+          description: First and last name, never the nickname in `preferred_name`.
           maxLength: 200
           pattern: ^.{0,200}$
         first_name:

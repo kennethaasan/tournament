@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getFullName } from "@/lib/players/names";
 import { addRosterMember } from "@/modules/teams/service";
 import { assertTeamAccess } from "@/server/api/access";
 import { createApiHandler } from "@/server/api/handler";
@@ -39,7 +40,7 @@ export const POST = createApiHandler<RouteParams>(
       role: payload.role ?? "player",
     });
 
-    const fullName = formatPersonName(member.person);
+    const fullName = getFullName(member.person);
     if (auth) {
       await notifyAdminsOfTeamManagerChange({
         auth,
@@ -76,13 +77,3 @@ export const POST = createApiHandler<RouteParams>(
     roles: ["team_manager", "competition_admin", "global_admin"],
   },
 );
-
-function formatPersonName(person: {
-  firstName: string;
-  lastName: string;
-  preferredName: string | null;
-}) {
-  const first = person.preferredName?.trim() || person.firstName.trim();
-  const last = person.lastName.trim();
-  return [first, last].filter(Boolean).join(" ");
-}

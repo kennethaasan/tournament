@@ -61,7 +61,7 @@ describe("teams route", () => {
     expect(response.status).toBe(200);
     expect(body.team.contact_name).toBe("Coach Raven");
     expect(body.members).toHaveLength(1);
-    expect(body.members[0]?.person.full_name).toBe("Theo Jones");
+    expect(body.members[0]?.person.full_name).toBe("Theodore Jones");
   });
 
   test("POST member returns person full_name", async () => {
@@ -91,6 +91,6 @@ describe("teams route", () => {
     const body = await response.json();
 
     expect(response.status).toBe(201);
-    expect(body.person.full_name).toBe("Inga Solberg");
+    expect(body.person.full_name).toBe("Ingrid Solberg");
   });
 });

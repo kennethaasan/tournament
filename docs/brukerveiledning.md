@@ -193,6 +193,7 @@ Her legger du inn alle spillere som tilhører laget. Informasjon her (navn, fød
 1. Gå til `/dashboard/teams/[teamId]/roster`
 2. Klikk **Legg til medlem** for å opprette spillerprofiler.
 3. Her trenger du ikke fylle inn draktnummer, da dette ofte endres fra år til år.
+4. Har spilleren et kallenavn, kan du fylle det inn i tillegg. I listene for administratorer og lagledere står det etter for- og etternavnet.
 
 #### 2. Tropp (Utgave-spesifikk liste)
 For hver utgave (f.eks. 2025, 2026) må du velge hvilke spillere fra stallen som skal delta, og tildele dem draktnummer for akkurat denne utgaven.

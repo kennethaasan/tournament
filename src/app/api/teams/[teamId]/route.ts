@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createProblem } from "@/lib/errors/problem";
+import { getFullName } from "@/lib/players/names";
 import { listTeamRoster, updateTeam } from "@/modules/teams/service";
 import { assertTeamAccess } from "@/server/api/access";
 import { createApiHandler } from "@/server/api/handler";
@@ -40,7 +41,7 @@ export const GET = createApiHandler<RouteParams>(
           membership_id: member.membershipId,
           person: {
             id: member.person.id,
-            full_name: formatPersonName(member.person),
+            full_name: getFullName(member.person),
             first_name: member.person.firstName,
             last_name: member.person.lastName,
             preferred_name: member.person.preferredName,
@@ -152,13 +153,3 @@ export const PATCH = createApiHandler<RouteParams>(
     roles: ["team_manager", "competition_admin", "global_admin"],
   },
 );
-
-function formatPersonName(person: {
-  firstName: string;
-  lastName: string;
-  preferredName: string | null;
-}) {
-  const first = person.preferredName?.trim() || person.firstName.trim();
-  const last = person.lastName.trim();
-  return [first, last].filter(Boolean).join(" ");
-}
