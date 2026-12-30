@@ -1,0 +1,606 @@
+/* Harry mode (?harry=1). Loaded together with the decorations, never without.
+   Every rule hangs on [data-harry] or a harry- class. */
+
+[data-harry] {
+  --harry-top: 10rem;
+  --harry-stage: 7rem;
+  --harry-gold: #ffd54a;
+  --harry-font:
+    "Comic Sans MS", "Comic Sans", "Chalkboard SE", "Comic Neue", cursive;
+  padding-top: var(--harry-top);
+  padding-bottom: var(--harry-stage);
+}
+
+/* Opaque panels hide the decorations behind them. Dropping the blur also spares
+   a weak TV computer from blurring moving snow on every frame. */
+[data-harry] :is(.backdrop-blur, .backdrop-blur-sm) {
+  backdrop-filter: none;
+  background-color: #43070f;
+  border-color: var(--harry-gold);
+}
+
+[data-harry] section.backdrop-blur:nth-of-type(even) {
+  background-color: #06331d;
+}
+
+[data-harry] header.border-b {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--harry-gold);
+  border-radius: 0.75rem;
+  background-color: #43070f;
+}
+
+[data-harry] article header.border-b {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+[data-harry] h2 {
+  color: var(--harry-gold);
+}
+
+[data-harry] section.backdrop-blur > :first-child:has(h2) {
+  background: repeating-linear-gradient(
+    -45deg,
+    #8b0f22 0 14px,
+    #74091a 14px 28px
+  );
+}
+
+/* Cheap wrapping paper over the theme's own background, under its snow */
+[data-harry] > :first-child::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 50% 0, #e0142fcc, #0000 70%),
+    repeating-linear-gradient(45deg, #a50f24 0 3rem, #8c0b1d 3rem 6rem);
+}
+
+/* Same snow as the Christmas theme, but bigger and moved with transform. */
+[data-harry] .scoreboard-snow {
+  position: fixed;
+  inset: -1440px 0 0;
+  mix-blend-mode: normal;
+  background-image:
+    radial-gradient(3px 3px at 20px 30px, #fff 60%, transparent),
+    radial-gradient(4px 4px at 120px 80px, #fff 60%, transparent),
+    radial-gradient(6px 6px at 260px 140px, #ffffffd9 60%, transparent),
+    radial-gradient(5px 5px at 90px 330px, #fff 60%, transparent),
+    radial-gradient(8px 8px at 400px 210px, #ffffffd9 60%, transparent);
+  background-size:
+    180px 180px,
+    240px 240px,
+    360px 360px,
+    288px 480px,
+    480px 720px;
+  animation: none;
+  will-change: transform;
+}
+
+.harry-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  color: #fff;
+  font-family: var(--harry-font);
+}
+
+.harry-frame {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+
+/* Fairy lights: one wire that stays put and two sets of bulbs that take turns. */
+.harry-wire,
+.harry-lights {
+  position: absolute;
+  inset: 0;
+}
+
+.harry-wire {
+  height: 26px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='26'%3E%3Cpath d='M0 3q40 12 80 0t80 0' fill='none' stroke='%230b4d2a' stroke-width='3'/%3E%3C/svg%3E")
+    repeat-x;
+}
+
+.harry-lights {
+  --harry-bulb-1: #ff3b3b;
+  --harry-bulb-2: #ffe14a;
+  --harry-shift: 0px;
+  background-image:
+    radial-gradient(circle, #fff 1px, var(--harry-bulb-1) 3px 6px, #0000 7px),
+    radial-gradient(circle, #fff 1px, var(--harry-bulb-2) 3px 6px, #0000 7px),
+    radial-gradient(circle, #fff 1px, var(--harry-bulb-1) 3px 6px, #0000 7px),
+    radial-gradient(circle, #fff 1px, var(--harry-bulb-2) 3px 6px, #0000 7px),
+    radial-gradient(circle, #fff 1px, var(--harry-bulb-2) 3px 6px, #0000 7px),
+    radial-gradient(circle, #fff 1px, var(--harry-bulb-1) 3px 6px, #0000 7px);
+  background-repeat: repeat-x, repeat-x, repeat-y, repeat-y, repeat-y, repeat-y;
+  background-size:
+    160px 20px,
+    160px 20px,
+    14px 160px,
+    14px 160px,
+    14px 160px,
+    14px 160px;
+  background-position:
+    var(--harry-shift) 5px,
+    calc(var(--harry-shift) + 80px) 5px,
+    0 var(--harry-shift),
+    0 calc(var(--harry-shift) + 80px),
+    100% var(--harry-shift),
+    100% calc(var(--harry-shift) + 80px);
+}
+
+.harry-lights--b {
+  --harry-bulb-1: #39ff88;
+  --harry-bulb-2: #35c8ff;
+  --harry-shift: 40px;
+}
+
+/* Sign at the top */
+.harry-top {
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--harry-top);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 1.75rem 1.25rem 0.5rem;
+}
+
+.harry-sign {
+  min-width: 0;
+  text-align: center;
+}
+
+.harry-headline,
+.harry-goal-text {
+  font-weight: 900;
+  line-height: 1.1;
+  color: var(--harry-gold);
+  text-shadow:
+    2px 2px 0 #c4122f,
+    4px 4px 0 #06331d;
+}
+
+.harry-headline {
+  font-size: clamp(1.6rem, 5vw, 3.5rem);
+}
+
+.harry-joke {
+  margin-top: 0.4rem;
+  font-size: clamp(0.95rem, 2vw, 1.5rem);
+  font-weight: 700;
+  line-height: 1.2;
+  text-shadow: 0 2px 4px #000;
+}
+
+.harry-dancer {
+  flex: none;
+  height: 90%;
+  max-height: 7rem;
+}
+
+/* Stage at the bottom */
+.harry-stage {
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--harry-stage);
+  background: linear-gradient(#fff 0 0) bottom / 100% 0.75rem no-repeat;
+}
+
+.harry-stage > * {
+  position: absolute;
+  bottom: 0.3rem;
+}
+
+.harry-pitch {
+  left: 4%;
+  width: min(24rem, 62%);
+  height: 80%;
+}
+
+.harry-player {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 100%;
+}
+
+.harry-player--right {
+  right: 0;
+  left: auto;
+  scale: -1 1;
+}
+
+.harry-pass {
+  position: absolute;
+  inset: auto 4rem 0.2rem;
+  height: 1.5rem;
+}
+
+.harry-ball {
+  height: 100%;
+}
+
+/* Bigger than the stage: they stand behind the tables and show as much of
+   themselves as the content above leaves room for. */
+.harry-tree {
+  right: 3%;
+  height: 94%;
+}
+
+.harry-giant {
+  display: none;
+  height: min(18rem, 30vh);
+}
+
+.harry-giant--nisse {
+  right: 19%;
+}
+
+.harry-giant--reindeer {
+  right: 32%;
+}
+
+.harry-walk {
+  right: 24%;
+  height: 72%;
+}
+
+.harry-walker {
+  height: 100%;
+}
+
+.harry-car {
+  right: 36%;
+  height: 78%;
+}
+
+/* Nisser who peek in where the content leaves room beside it */
+.harry-peek {
+  display: none;
+  position: absolute;
+  height: 11rem;
+}
+
+.harry-peek--left {
+  top: 34%;
+  left: 0.5rem;
+}
+
+.harry-peek--right {
+  top: 58%;
+  right: 0.5rem;
+}
+
+@media (min-width: 1840px) {
+  [data-harry="landing"] .harry-peek {
+    display: block;
+  }
+}
+
+/* Goal! */
+.harry-goal {
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(0.5rem, 4vw, 4rem);
+  padding: 0 0.75rem;
+  background: repeating-linear-gradient(
+    -45deg,
+    #c4122f 0 40px,
+    #0b6b3a 40px 80px
+  );
+}
+
+.harry-goal-text {
+  min-width: 0;
+  font-size: clamp(1.3rem, 4.2vw, 4rem);
+  text-align: center;
+  text-shadow:
+    0 0 0.5rem #000,
+    3px 3px 0 #000;
+}
+
+.harry-jumper {
+  flex: none;
+  height: 84%;
+}
+
+.harry-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, #ffd54acc, #ff8a0066 60%, #0000);
+}
+
+.harry-confetti {
+  display: none;
+  position: absolute;
+  top: -2rem;
+  width: 1.2rem;
+  height: 1.9rem;
+}
+
+@media (max-width: 639px) {
+  [data-harry] {
+    --harry-top: 6.5rem;
+    --harry-stage: 5.5rem;
+  }
+
+  .harry-top {
+    gap: 0.5rem;
+  }
+
+  .harry-dancer {
+    height: 70%;
+  }
+}
+
+/* The big screen at the size where it must fit without scrolling. The sign moves
+   into the header's space, which is empty when the controls are hidden, and the
+   rows shrink to make room for the stage. */
+@media (min-width: 80rem) {
+  [data-harry="screen"] {
+    --harry-top: 5.25rem;
+    --harry-stage: clamp(4rem, 9vh, 6rem);
+    padding-top: 0;
+  }
+
+  [data-harry="screen"] header.border-b {
+    min-height: var(--harry-top);
+    border-radius: 0;
+  }
+
+  [data-harry="screen"] #screen-panel > div {
+    padding-inline: 1.75rem;
+    font-size: min(
+      1.5rem,
+      (100vh - 12.5rem - var(--harry-stage)) *
+      0.028,
+      1.25vw
+    );
+  }
+
+  [data-harry="screen"] #screen-panel .sticky.overflow-auto {
+    max-height: calc(100vh - 7rem - var(--harry-stage));
+  }
+
+  /* So many group tables that they no longer fit above the stage */
+  [data-harry="screen"]
+    #screen-panel
+    .sticky.overflow-auto:is(
+      :has(section:nth-of-type(6)),
+      :has(section:nth-of-type(5)):has(tbody tr:nth-child(4))
+    ) {
+    font-size: 0.7em;
+  }
+
+  [data-harry="screen"] .harry-tree {
+    height: min(20rem, 33vh);
+  }
+
+  [data-harry="screen"] .harry-giant {
+    display: block;
+  }
+
+  [data-harry="screen"] .harry-top {
+    gap: 2rem;
+    padding: 1.6rem 2rem 0;
+  }
+
+  [data-harry="screen"] .harry-sign {
+    display: flex;
+    align-items: baseline;
+    gap: 2.5rem;
+  }
+
+  [data-harry="screen"] .harry-headline {
+    font-size: 2.5rem;
+    white-space: nowrap;
+  }
+
+  [data-harry="screen"] .harry-joke {
+    margin: 0;
+    font-size: 1.75rem;
+    white-space: nowrap;
+  }
+
+  /* Taller than the strip, so they look up from behind the tables */
+  [data-harry="screen"] .harry-dancer {
+    align-self: flex-start;
+    height: 7rem;
+  }
+}
+
+/* Movement: only transform and opacity, and nothing blinks more than about once
+   a second. Without it the figures stand still where they are placed above. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-harry] .scoreboard-snow {
+    animation: harry-snow 70s linear infinite;
+  }
+
+  .harry-blink-a {
+    animation: harry-blink 1.8s step-end infinite;
+  }
+
+  .harry-blink-b {
+    animation: harry-blink 1.8s step-end -0.9s infinite;
+  }
+
+  .harry-dancer,
+  .harry-giant,
+  .harry-walker,
+  .harry-player {
+    transform-origin: 50% 100%;
+    animation: harry-waddle 1.4s ease-in-out infinite alternate;
+  }
+
+  .harry-dancer--late,
+  .harry-player--right {
+    animation-delay: -0.7s;
+  }
+
+  .harry-pass {
+    animation: harry-pass 1.4s linear infinite alternate;
+  }
+
+  .harry-ball {
+    animation: harry-bounce 0.7s cubic-bezier(0.2, 0.7, 0.4, 1) infinite
+      alternate;
+  }
+
+  .harry-walk {
+    right: auto;
+    left: 0;
+    width: 100%;
+    animation: harry-cross 48s linear -20s infinite;
+  }
+
+  .harry-car {
+    right: auto;
+    left: 0;
+    animation: harry-drive 40s linear infinite;
+  }
+
+  .harry-peek--left {
+    animation: harry-peek-left 22s ease-in-out infinite;
+  }
+
+  .harry-peek--right {
+    animation: harry-peek-right 22s ease-in-out -11s infinite;
+  }
+
+  .harry-layer:has(.harry-goal) .harry-giant,
+  .harry-goal .harry-jumper {
+    animation: harry-jump 0.5s ease-out infinite alternate;
+  }
+
+  .harry-goal .harry-jumper--late {
+    animation-delay: -0.5s;
+  }
+
+  .harry-goal-text {
+    animation: harry-pulse 0.8s ease-in-out infinite alternate;
+  }
+
+  .harry-glow {
+    animation: harry-glow 2s ease-in-out infinite alternate;
+  }
+
+  .harry-confetti {
+    display: block;
+    animation: harry-fall 3.5s linear var(--harry-delay) 2 backwards;
+  }
+}
+
+@keyframes harry-snow {
+  to {
+    transform: translateY(1440px);
+  }
+}
+
+@keyframes harry-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@keyframes harry-waddle {
+  from {
+    transform: rotate(-7deg);
+  }
+  to {
+    transform: rotate(7deg);
+  }
+}
+
+@keyframes harry-pass {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(calc(100% - 1.5rem));
+  }
+}
+
+@keyframes harry-bounce {
+  to {
+    transform: translateY(-2.2rem) rotate(140deg);
+  }
+}
+
+@keyframes harry-cross {
+  from {
+    transform: translateX(-8rem);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes harry-drive {
+  0%,
+  20% {
+    transform: translateX(-100%);
+  }
+  50%,
+  100% {
+    transform: translateX(100vw);
+  }
+}
+
+@keyframes harry-peek-left {
+  0%,
+  55%,
+  100% {
+    transform: translateX(-130%);
+  }
+  65%,
+  90% {
+    transform: rotate(8deg);
+  }
+}
+
+@keyframes harry-peek-right {
+  0%,
+  55%,
+  100% {
+    transform: translateX(130%);
+  }
+  65%,
+  90% {
+    transform: rotate(-8deg);
+  }
+}
+
+@keyframes harry-jump {
+  to {
+    transform: translateY(-14%) rotate(6deg);
+  }
+}
+
+@keyframes harry-pulse {
+  to {
+    transform: scale(1.06);
+  }
+}
+
+@keyframes harry-glow {
+  to {
+    opacity: 0.45;
+  }
+}
+
+@keyframes harry-fall {
+  to {
+    transform: translateY(115vh) rotate(900deg);
+  }
+}

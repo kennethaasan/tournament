@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useScoreboardPoll } from "@/ui/hooks/useScoreboardPoll";
+import { HARRY_PARAM, HarryMode, parseHarryMode } from "./harry/harry-mode";
 import { FullHdFrame, ScoreboardBackground } from "./scoreboard-backdrop";
 import {
   ConnectionStatusIndicator,
@@ -114,7 +115,9 @@ export function ScoreboardScreen({
     return themePreference;
   }, [themePreference]);
 
-  const useSeasonTheme = themeSource === "season";
+  // Harry mode builds on the Christmas theme, whatever theme is stored
+  const harryMode = parseHarryMode(searchParams?.get(HARRY_PARAM));
+  const useSeasonTheme = harryMode || themeSource === "season";
 
   // Landing mode filters
   const [searchQuery, setSearchQuery] = useState("");
@@ -276,13 +279,15 @@ export function ScoreboardScreen({
 
         <div className="flex flex-wrap items-center gap-2">
           <ModeToggle mode={mode} onChange={setMode} />
-          <ThemeControls
-            source={themeSource}
-            onSourceChange={setThemeSource}
-            season={themePreference}
-            onSeasonChange={setThemePreference}
-            showSeason={useSeasonTheme}
-          />
+          {harryMode ? null : (
+            <ThemeControls
+              source={themeSource}
+              onSourceChange={setThemeSource}
+              season={themePreference}
+              onSeasonChange={setThemePreference}
+              showSeason={useSeasonTheme}
+            />
+          )}
         </div>
       </header>
 
@@ -327,14 +332,20 @@ export function ScoreboardScreen({
   );
 
   return (
-    <div className="scoreboard-root relative min-h-screen">
+    <div
+      className="scoreboard-root relative min-h-screen"
+      data-harry={harryMode ? mode : undefined}
+    >
       <ScoreboardBackground
         primaryColor={theme.primaryColor}
         secondaryColor={theme.secondaryColor}
         backgroundImageUrl={theme.backgroundImageUrl}
         useSeasonTheme={useSeasonTheme}
-        season={seasonFromPreference}
+        season={harryMode ? "christmas" : seasonFromPreference}
       />
+      {harryMode ? (
+        <HarryMode matches={data.matches} entryNames={entryNames} />
+      ) : null}
       <div className="relative z-10">
         {mode === "screen" ? <FullHdFrame>{content}</FullHdFrame> : content}
       </div>
