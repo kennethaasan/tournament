@@ -12,6 +12,7 @@ import {
   updateTeam,
   updateTeamMember,
 } from "@/lib/api/teams-client";
+import { sortByName } from "@/lib/utils/sort-by-name";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -290,35 +291,14 @@ export function RosterManager({ teamId }: RosterManagerProps) {
   );
 
   // Filter to only show active members
-  const activeMembers =
-    roster?.members.filter((m) => m.status === "active") ?? [];
-  const sortedMembers = useMemo(() => {
-    const collator = new Intl.Collator("nb", { sensitivity: "base" });
-    return [...activeMembers].sort((left, right) => {
-      const leftNumber = left.jersey_number;
-      const rightNumber = right.jersey_number;
-      const leftHasNumber =
-        typeof leftNumber === "number" && Number.isFinite(leftNumber);
-      const rightHasNumber =
-        typeof rightNumber === "number" && Number.isFinite(rightNumber);
-
-      if (leftHasNumber && rightHasNumber) {
-        if (leftNumber !== rightNumber) {
-          return leftNumber - rightNumber;
-        }
-        return collator.compare(memberSortName(left), memberSortName(right));
-      }
-
-      if (leftHasNumber) {
-        return -1;
-      }
-      if (rightHasNumber) {
-        return 1;
-      }
-
-      return collator.compare(memberSortName(left), memberSortName(right));
-    });
-  }, [activeMembers]);
+  const sortedMembers = useMemo(
+    () =>
+      sortByName(
+        roster?.members.filter((m) => m.status === "active") ?? [],
+        formatMemberName,
+      ),
+    [roster],
+  );
 
   return (
     <div className="space-y-8">
@@ -761,10 +741,6 @@ function formatRole(role: string | undefined): string {
 
 function formatMemberName(member: TeamMember): string {
   return member.person.full_name;
-}
-
-function memberSortName(member: TeamMember): string {
-  return member.person.preferred_name ?? member.person.full_name;
 }
 
 // remove parseOptionalNumber from here
