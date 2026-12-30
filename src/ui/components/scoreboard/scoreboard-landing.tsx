@@ -917,7 +917,9 @@ function TopScorersContent({ scorers, entryNames }: TopScorersContentProps) {
             <div>
               <p className="font-semibold">
                 {player.name || "Navn mangler"}
-                {player.jerseyNumber ? ` (#${player.jerseyNumber})` : ""}
+                {player.jerseyNumber != null
+                  ? ` (#${player.jerseyNumber})`
+                  : ""}
               </p>
               <p className="text-xs text-white/60">
                 {entryNames.get(player.entryId) ?? player.entryId}

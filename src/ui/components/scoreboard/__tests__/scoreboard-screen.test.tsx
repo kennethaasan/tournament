@@ -89,6 +89,23 @@ describe("ScreenLayout", () => {
     ).toBeInTheDocument();
   });
 
+  test("shows shirt number 0 for top scorers", () => {
+    render(
+      <ScreenLayout
+        overlayText=""
+        hasHighlight={false}
+        highlightAnimating={false}
+        matches={[]}
+        standings={[]}
+        tables={[]}
+        scorers={[createScorer({ name: "Star Player", jerseyNumber: 0 })]}
+        entryNames={defaultEntryNames}
+      />,
+    );
+
+    expect(screen.getByText("Star Player (#0)")).toBeInTheDocument();
+  });
+
   test("renders highlight banner when hasHighlight and overlayText", () => {
     render(
       <ScreenLayout
