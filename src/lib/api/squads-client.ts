@@ -9,6 +9,10 @@ export type Squad = components["schemas"]["Squad"];
 export type SquadMember = components["schemas"]["SquadMember"];
 export type SquadMembersPayload =
   components["schemas"]["SquadMemberListResponse"];
+export type ImportSquadMembersRequest =
+  components["schemas"]["ImportSquadMembersRequest"];
+export type ImportSquadMembersResponse =
+  components["schemas"]["ImportSquadMembersResponse"];
 export type TeamEditPolicy = components["schemas"]["TeamEditPolicy"];
 
 export const entrySquadQueryKey = (entryId: string) =>
@@ -108,6 +112,22 @@ export async function addSquadMember(
       params: { path: { squad_id: squadId } },
       /* biome-ignore lint/suspicious/noExplicitAny: complex union type in openapi generated types */
       body: payload as any,
+      credentials: "include",
+    },
+  );
+
+  return unwrapResponse({ data, error, response });
+}
+
+export async function importSquadMembers(
+  squadId: string,
+  payload: ImportSquadMembersRequest,
+): Promise<ImportSquadMembersResponse> {
+  const { data, error, response } = await apiClient.POST(
+    "/api/squads/{squad_id}/members/import",
+    {
+      params: { path: { squad_id: squadId } },
+      body: payload,
       credentials: "include",
     },
   );

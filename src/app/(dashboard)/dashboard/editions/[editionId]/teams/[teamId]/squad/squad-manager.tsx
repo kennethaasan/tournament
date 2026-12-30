@@ -12,6 +12,7 @@ import {
   entrySquadQueryKey,
   fetchSquadDetails,
   removeSquadMember,
+  type SquadMember,
   setEntrySquadLock,
   updateSquadMember,
 } from "@/lib/api/squads-client";
@@ -20,11 +21,22 @@ import {
   teamRosterQueryKey,
   updateTeam,
 } from "@/lib/api/teams-client";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/ui/components/alert-dialog";
 import { Badge } from "@/ui/components/badge";
 import { Button } from "@/ui/components/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/ui/components/card";
 import { Input } from "@/ui/components/input";
 import { Label } from "@/ui/components/label";
+import { describeEvents, PlayerListDialog } from "./player-list-dialog";
 
 const DEADLINE_FORMATTER = new Intl.DateTimeFormat("nb-NO", {
   dateStyle: "medium",
@@ -54,6 +66,9 @@ export function SquadManager({ editionId, teamId }: SquadManagerProps) {
     position: string;
   }>({ jerseyNumber: "", position: "" });
 
+  const [memberToRemove, setMemberToRemove] = useState<SquadMember | null>(
+    null,
+  );
   const [showAddForm, setShowAddForm] = useState(false);
   const [rosterSearch, setRosterSearch] = useState("");
   const [isEditingTeamName, setIsEditingTeamName] = useState(false);
@@ -496,9 +511,30 @@ export function SquadManager({ editionId, teamId }: SquadManagerProps) {
         {/* Current Squad */}
         <Card className="border-border bg-card">
           <CardHeader>
-            <CardTitle className="font-display text-base tabular-nums">
-              Tropp for denne utgaven ({squadMembers.length})
-            </CardTitle>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <CardTitle className="font-display text-base tabular-nums">
+                Tropp for denne utgaven ({squadMembers.length})
+              </CardTitle>
+              {squadId && squadMembersQuery.data && rosterQuery.data ? (
+                <PlayerListDialog
+                  squadId={squadId}
+                  teamId={teamId}
+                  teamName={currentTeamName}
+                  squad={squadMembers.map((member) => ({
+                    memberId: member.id,
+                    membershipId: member.membership_id ?? null,
+                    name: member.person?.full_name ?? "Ukjent spiller",
+                    jerseyNumber: member.jersey_number ?? null,
+                    eventCount: member.event_count ?? 0,
+                  }))}
+                  roster={roster.map((member) => ({
+                    membershipId: member.membership_id,
+                    name: member.person.full_name,
+                  }))}
+                  canModifyExisting={canModifyExisting}
+                />
+              ) : null}
+            </div>
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
@@ -611,7 +647,13 @@ export function SquadManager({ editionId, teamId }: SquadManagerProps) {
                                   variant="ghost"
                                   size="sm"
                                   className="h-8 text-destructive hover:bg-destructive/10"
-                                  onClick={() => removeMutation.mutate(m.id)}
+                                  onClick={() => {
+                                    if (m.event_count) {
+                                      setMemberToRemove(m);
+                                    } else {
+                                      removeMutation.mutate(m.id);
+                                    }
+                                  }}
                                   disabled={removeMutation.isPending}
                                 >
                                   Fjern
@@ -837,6 +879,34 @@ export function SquadManager({ editionId, teamId }: SquadManagerProps) {
           </Card>
         </div>
       </div>
+
+      <AlertDialog
+        open={memberToRemove !== null}
+        onOpenChange={(open) => !open && setMemberToRemove(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Fjerne {memberToRemove?.person?.full_name ?? "spilleren"}?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {describeEvents(memberToRemove?.event_count ?? 0)}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Avbryt</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                if (memberToRemove) {
+                  removeMutation.mutate(memberToRemove.id);
+                }
+              }}
+            >
+              Fjern spilleren
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

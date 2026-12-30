@@ -244,6 +244,19 @@ Som lagleder har du tilgang til spillertroppadministrasjon på \`/dashboard/team
 1. Finn medlemmet i listen
 2. Klikk **Fjern** og bekreft
 
+#### Lime inn en hel spillerliste
+Har du en ferdig liste, for eksempel fra en melding eller et lagskjema, kan du legge inn alle spillerne samtidig.
+
+1. Klikk **Lim inn spillerliste** på siden **Tropp** for laget i utgaven.
+2. Lim inn listen med én spiller per linje. Draktnummeret kan stå foran eller bak navnet, eller utelates.
+3. Klikk **Se over listen** og rett det som er feil. Spillere som allerede er i troppen eller stallen, blir gjenkjent, så de ikke legges inn to ganger. Ligner et navn på en som er registrert, må du velge om det er samme spiller.
+4. Under **I troppen, men ikke på listen** kan du krysse av for spillere som skal fjernes. De fjernes bare fra troppen, ikke fra stallen. Har en spiller mål eller kort, får du en advarsel.
+5. Klikk **Lagre listen**. Alt lagres samlet. Går noe galt, er ingenting endret.
+
+To spillere kan ikke ha samme draktnummer. Det vises før du lagrer. Står en spiller uten nummer på listen, beholder spilleren nummeret som er registrert.
+
+Når turneringen er i gang eller troppen er låst, kan lagledere bare legge til nye spillere. Endre numre og fjerne spillere må en administrator gjøre.
+
 ### Draktnummer
 
 - Draktnummer vises i format \`#10 Erik Hansen\`
