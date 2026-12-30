@@ -399,7 +399,8 @@
 
 .xmas-goal-text {
   min-width: 0;
-  font-size: clamp(1.3rem, 4.2vw, 4rem);
+  /* Never taller than the strip it stands in */
+  font-size: min(clamp(1.3rem, 4.2vw, 4rem), var(--xmas-stage) * 0.62);
   text-align: center;
   text-shadow:
     0 0 0.5rem #000,
