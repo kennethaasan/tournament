@@ -548,6 +548,30 @@ export interface paths {
     patch: operations["update_entry_status"];
     trace?: never;
   };
+  "/api/entries/{entry_id}/withdrawal": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Preview what withdrawing a team affects
+     * @description Lists the matches an approved team is part of, what can be done with each of them, and a suggested message to the opponents.
+     */
+    get: operations["preview_entry_withdrawal"];
+    put?: never;
+    /**
+     * Withdraw an approved team
+     * @description Sets the entry to withdrawn and applies one action to every match the team is part of, in one transaction. Responds with 409 without changing anything when the matches differ from the current ones.
+     */
+    post: operations["withdraw_entry"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/entries/{entry_id}/squads": {
     parameters: {
       query?: never;
@@ -1314,6 +1338,71 @@ export interface components {
       status: "approved" | "rejected";
       reason?: string;
     };
+    /**
+     * @description delete_unplayed and delete_played remove the match, clear takes the team out of it, and keep leaves it as it is. Deleting is split in two so that a match that has started since the preview is not deleted by mistake.
+     * @enum {string}
+     */
+    EntryWithdrawalAction:
+      | "delete_unplayed"
+      | "delete_played"
+      | "clear"
+      | "keep";
+    EntryWithdrawalMatch: {
+      /** Format: uuid */
+      id: string;
+      code: string | null;
+      group_code: string | null;
+      venue_name: string | null;
+      /** Format: date-time */
+      kickoff_at: string | null;
+      status: components["schemas"]["MatchStatus"];
+      home_name: string;
+      away_name: string;
+      /** Format: int32 */
+      home_score: number;
+      /** Format: int32 */
+      away_score: number;
+      /** Format: int32 */
+      event_count: number;
+      /** @description More than one action means that the administrator must choose. */
+      allowed_actions: components["schemas"]["EntryWithdrawalAction"][];
+      /** @description Null when no opponent has been decided. */
+      opponent_name: string | null;
+      opponent_emails: string[];
+    };
+    EntryWithdrawalNotification: {
+      subject: string;
+      message: string;
+    };
+    EntryWithdrawalPreview: {
+      /** Format: uuid */
+      entry_id: string;
+      team_name: string;
+      matches: components["schemas"]["EntryWithdrawalMatch"][];
+      notification: components["schemas"]["EntryWithdrawalNotification"];
+    };
+    WithdrawEntryRequest: {
+      /** @description One action for every match in the preview. */
+      matches: {
+        /** Format: uuid */
+        match_id: string;
+        action: components["schemas"]["EntryWithdrawalAction"];
+      }[];
+      /** @description The email to the opponents of removed matches. Nothing is sent when it is left out. */
+      notification?: components["schemas"]["EntryWithdrawalNotification"];
+    };
+    EntryWithdrawalResult: {
+      entry: components["schemas"]["Entry"];
+      /** @description Null when no email was requested, or when the sending failed. */
+      emails: {
+        /** Format: int32 */
+        sent: number;
+        /** Format: int32 */
+        failed: number;
+        /** Format: int32 */
+        skipped: number;
+      } | null;
+    };
     RegisterEntryRequest: {
       /** Format: uuid */
       edition_id: string;
@@ -1432,7 +1521,7 @@ export interface components {
       id: string;
       name: string;
       /** @enum {string} */
-      status?: "pending" | "approved";
+      status?: "pending" | "approved" | "withdrawn";
       manager_name?: string | null;
       /** Format: int32 */
       squad_count?: number;
@@ -3134,6 +3223,76 @@ export interface operations {
       401: components["responses"]["ProblemDetails"];
       403: components["responses"]["ProblemDetails"];
       404: components["responses"]["ProblemDetails"];
+      429: components["responses"]["TooManyRequests"];
+      500: components["responses"]["InternalServerError"];
+    };
+  };
+  preview_entry_withdrawal: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        entry_id: components["parameters"]["EntryId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Affected matches and suggested message */
+      200: {
+        headers: {
+          "Access-Control-Allow-Origin": components["headers"]["Access-Control-Allow-Origin"];
+          "RateLimit-Limit": components["headers"]["RateLimit-Limit"];
+          "RateLimit-Remaining": components["headers"]["RateLimit-Remaining"];
+          "RateLimit-Reset": components["headers"]["RateLimit-Reset"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EntryWithdrawalPreview"];
+        };
+      };
+      400: components["responses"]["ProblemDetails"];
+      401: components["responses"]["ProblemDetails"];
+      403: components["responses"]["ProblemDetails"];
+      404: components["responses"]["ProblemDetails"];
+      409: components["responses"]["ProblemDetails"];
+      429: components["responses"]["TooManyRequests"];
+      500: components["responses"]["InternalServerError"];
+    };
+  };
+  withdraw_entry: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        entry_id: components["parameters"]["EntryId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["WithdrawEntryRequest"];
+      };
+    };
+    responses: {
+      /** @description Team withdrawn */
+      200: {
+        headers: {
+          "Access-Control-Allow-Origin": components["headers"]["Access-Control-Allow-Origin"];
+          "RateLimit-Limit": components["headers"]["RateLimit-Limit"];
+          "RateLimit-Remaining": components["headers"]["RateLimit-Remaining"];
+          "RateLimit-Reset": components["headers"]["RateLimit-Reset"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EntryWithdrawalResult"];
+        };
+      };
+      400: components["responses"]["ProblemDetails"];
+      401: components["responses"]["ProblemDetails"];
+      403: components["responses"]["ProblemDetails"];
+      404: components["responses"]["ProblemDetails"];
+      409: components["responses"]["ProblemDetails"];
       429: components["responses"]["TooManyRequests"];
       500: components["responses"]["InternalServerError"];
     };

@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, ne } from "drizzle-orm";
 import type { Role, RoleScope } from "@/server/auth";
 import { db } from "@/server/db/client";
 import { entries, userRoles, users } from "@/server/db/schema";
@@ -132,7 +132,9 @@ export async function getEditionTeamManagerEmails(
   const teamRows = await db
     .select({ teamId: entries.teamId })
     .from(entries)
-    .where(eq(entries.editionId, editionId));
+    .where(
+      and(eq(entries.editionId, editionId), ne(entries.status, "withdrawn")),
+    );
 
   const teamIds = Array.from(
     new Set(teamRows.map((row) => row.teamId).filter(Boolean)),

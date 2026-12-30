@@ -280,6 +280,11 @@ export function LandingLayout({
 
   const stats = useMemo(() => computeMatchStats(data.matches), [data.matches]);
 
+  const registeredEntries = useMemo(
+    () => data.entries.filter((entry) => entry.status !== "withdrawn"),
+    [data.entries],
+  );
+
   return (
     <div className="space-y-6">
       {/* Tournament Stats Summary */}
@@ -306,10 +311,10 @@ export function LandingLayout({
       {data.matches.length === 0 ? (
         <CollapsibleSection
           title="Påmeldte lag"
-          count={data.entries.length}
+          count={registeredEntries.length}
           defaultOpen
         >
-          <RegisteredTeamsContent entries={data.entries} />
+          <RegisteredTeamsContent entries={registeredEntries} />
         </CollapsibleSection>
       ) : null}
 
@@ -396,13 +401,13 @@ export function LandingLayout({
       ) : null}
 
       {/* Registered Teams (collapsed once schedule is published) */}
-      {data.matches.length > 0 && data.entries.length > 0 ? (
+      {data.matches.length > 0 && registeredEntries.length > 0 ? (
         <CollapsibleSection
           title="Påmeldte lag"
-          count={data.entries.length}
+          count={registeredEntries.length}
           defaultOpen={false}
         >
-          <RegisteredTeamsContent entries={data.entries} />
+          <RegisteredTeamsContent entries={registeredEntries} />
         </CollapsibleSection>
       ) : null}
     </div>

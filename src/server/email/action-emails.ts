@@ -344,6 +344,114 @@ export async function sendEntryStatusEmails(input: {
   }
 }
 
+/** The subject and text that are suggested to the administrator. */
+export async function buildTeamWithdrawnMessage(input: {
+  editionId: string;
+  teamName: string;
+}): Promise<{ subject: string; message: string }> {
+  const editionContext = await getEditionContext(input.editionId);
+  if (!editionContext) {
+    throw new Error(`Edition ${input.editionId} does not exist`);
+  }
+
+  const { competitionName, competitionSlug, editionLabel, editionSlug } =
+    editionContext;
+  // Some editions are named "Julecup 2026" and some just "2026".
+  const tournament = editionLabel.includes(competitionName)
+    ? editionLabel
+    : `${competitionName} ${editionLabel}`;
+  const appUrl = baseAppUrl();
+  const organizerContact = formatOrganizerContactText(editionContext);
+
+  const paragraphs = [
+    "Hei!",
+    `${input.teamName} har trukket seg fra ${tournament}. Kampene mot ${input.teamName} som ikke er spilt, utgår.`,
+    appUrl
+      ? `Oppdatert kampoppsett: ${appUrl}/competitions/${competitionSlug}/${editionSlug}/scoreboard`
+      : null,
+    organizerContact,
+  ];
+
+  return {
+    subject: `${input.teamName} har trukket seg – ${tournament}`,
+    message: paragraphs.filter(isNonEmptyString).join("\n\n"),
+  };
+}
+
+/** Sends exactly the text the administrator has approved. */
+export async function sendTeamWithdrawnEmails(input: {
+  editionId: string;
+  withdrawnTeamId: string;
+  opponentEntryIds: string[];
+  subject: string;
+  message: string;
+}): Promise<EmailSendSummary | null> {
+  try {
+    const recipientsByEntry = await getEntryNotificationEmails(
+      input.opponentEntryIds,
+    );
+    const paragraphs = input.message
+      .split(/\n{2,}/)
+      .map(
+        (paragraph) =>
+          `<p>${escapeHtml(paragraph).replaceAll("\n", "<br />")}</p>`,
+      )
+      .join("\n");
+
+    return await sendEmailBatch(Array.from(recipientsByEntry.values()).flat(), {
+      subject: input.subject,
+      textBody: input.message,
+      htmlBody: `<div style="font-family: Arial, sans-serif; line-height: 1.6; color: #0f172a;">${paragraphs}</div>`,
+      context: {
+        kind: "team_withdrawn",
+        editionId: input.editionId,
+        teamId: input.withdrawnTeamId,
+      },
+    });
+  } catch (error) {
+    logger.error("team_withdrawn_email_failed", {
+      error,
+      editionId: input.editionId,
+      teamId: input.withdrawnTeamId,
+    });
+    return null;
+  }
+}
+
+/** Team managers and the team's contact address, for each entry. */
+export async function getEntryNotificationEmails(
+  entryIds: string[],
+): Promise<Map<string, string[]>> {
+  if (entryIds.length === 0) {
+    return new Map();
+  }
+
+  const rows = await db
+    .select({
+      entryId: entries.id,
+      teamId: teams.id,
+      contactEmail: teams.contactEmail,
+    })
+    .from(entries)
+    .innerJoin(teams, eq(teams.id, entries.teamId))
+    .where(inArray(entries.id, entryIds));
+  const managersByTeam = await getTeamManagersByTeamIds(
+    rows.map((row) => row.teamId),
+  );
+
+  return new Map(
+    rows.map((row) => [
+      row.entryId,
+      uniqueEmails([
+        ...(managersByTeam.get(row.teamId) ?? []).map(
+          (manager) => manager.email,
+        ),
+        row.contactEmail,
+      ]),
+    ]),
+  );
+}
+
 export async function sendMatchScheduleChangedEmails(input: {
   previousMatch: Match;
   updatedMatch: Match;
