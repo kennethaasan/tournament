@@ -93,7 +93,7 @@ export type ScoreboardEntryPlayer = {
 export type ScoreboardEntry = {
   id: string;
   name: string;
-  status?: "pending" | "approved";
+  status?: "pending" | "approved" | "withdrawn";
   managerName?: string | null;
   squadCount?: number;
   players?: ScoreboardEntryPlayer[];

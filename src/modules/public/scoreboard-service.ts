@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, exists, gt, inArray, or } from "drizzle-orm";
 import { createProblem } from "@/lib/errors/problem";
 import {
   buildBracketRoundMap,
@@ -28,6 +28,7 @@ import {
 } from "@/server/email/recipients";
 import type {
   ScoreboardData,
+  ScoreboardEntry,
   ScoreboardEntryPlayer,
   ScoreboardGroupTable,
   ScoreboardMatch,
@@ -207,9 +208,7 @@ export async function getPublicScoreboard(
   const entryList = Array.from(entryMap.values()).map((entry) => ({
     id: entry.id,
     name: entry.name,
-    ...(entry.status === "approved" || entry.status === "pending"
-      ? { status: entry.status as "approved" | "pending" }
-      : {}),
+    ...(isPublicEntryStatus(entry.status) ? { status: entry.status } : {}),
     ...(entry.managerName !== undefined
       ? { managerName: entry.managerName }
       : {}),
@@ -227,6 +226,14 @@ export async function getPublicScoreboard(
     overlayMessage: highlight,
     entries: entryList,
   };
+}
+
+function isPublicEntryStatus(
+  status: string | null | undefined,
+): status is NonNullable<ScoreboardEntry["status"]> {
+  return (
+    status === "approved" || status === "pending" || status === "withdrawn"
+  );
 }
 
 function normalizeSelector(selector: ScoreboardSelector): EditionSelector {
@@ -322,7 +329,24 @@ async function listEntriesFromDatabase(editionId: string): Promise<EntryRow[]> {
     .where(
       and(
         eq(entriesTable.editionId, editionId),
-        eq(entriesTable.status, "approved"),
+        or(
+          eq(entriesTable.status, "approved"),
+          // Withdrawn teams are shown as long as they have results that count.
+          and(
+            eq(entriesTable.status, "withdrawn"),
+            exists(
+              db
+                .select({ id: matchesTable.id })
+                .from(matchesTable)
+                .where(
+                  or(
+                    eq(matchesTable.homeEntryId, entriesTable.id),
+                    eq(matchesTable.awayEntryId, entriesTable.id),
+                  ),
+                ),
+            ),
+          ),
+        ),
       ),
     )
     .orderBy(asc(teams.name));

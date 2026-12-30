@@ -965,6 +965,61 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '404':
           $ref: '#/components/responses/ProblemDetails'
+  /api/entries/{entry_id}/withdrawal:
+    get:
+      tags:
+        - entries
+      summary: Preview what withdrawing a team affects
+      description: Lists the matches an approved team is part of, what can be done with each of them, and a suggested message to the opponents.
+      operationId: preview_entry_withdrawal
+      parameters:
+        - $ref: '#/components/parameters/EntryId'
+      responses:
+        <<: *standardErrorResponses
+        '200':
+          description: Affected matches and suggested message
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EntryWithdrawalPreview'
+          headers: *standardResponseHeaders
+        '403':
+          $ref: '#/components/responses/ProblemDetails'
+        '404':
+          $ref: '#/components/responses/ProblemDetails'
+        '409':
+          $ref: '#/components/responses/ProblemDetails'
+    post:
+      tags:
+        - entries
+      summary: Withdraw an approved team
+      description: >-
+        Sets the entry to withdrawn and applies one action to every match the team is part of, in one transaction.
+        Responds with 409 without changing anything when the matches differ from the current ones.
+      operationId: withdraw_entry
+      parameters:
+        - $ref: '#/components/parameters/EntryId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WithdrawEntryRequest'
+      responses:
+        <<: *standardErrorResponses
+        '200':
+          description: Team withdrawn
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EntryWithdrawalResult'
+          headers: *standardResponseHeaders
+        '403':
+          $ref: '#/components/responses/ProblemDetails'
+        '404':
+          $ref: '#/components/responses/ProblemDetails'
+        '409':
+          $ref: '#/components/responses/ProblemDetails'
   /api/entries/{entry_id}/squads:
     put:
       tags:
@@ -3009,6 +3064,203 @@ components:
           type: string
           maxLength: 2000
           pattern: ^.{0,2000}$
+    EntryWithdrawalAction:
+      type: string
+      description: >-
+        delete_unplayed and delete_played remove the match, clear takes the team out of it, and keep leaves it as it is.
+        Deleting is split in two so that a match that has started since the preview is not deleted by mistake.
+      enum:
+        - delete_unplayed
+        - delete_played
+        - clear
+        - keep
+    EntryWithdrawalMatch:
+      type: object
+      required:
+        - id
+        - code
+        - group_code
+        - venue_name
+        - kickoff_at
+        - status
+        - home_name
+        - away_name
+        - home_score
+        - away_score
+        - event_count
+        - allowed_actions
+        - opponent_name
+        - opponent_emails
+      properties:
+        id:
+          type: string
+          format: uuid
+          maxLength: 36
+        code:
+          type:
+            - string
+            - 'null'
+          maxLength: 64
+          pattern: ^.{0,64}$
+        group_code:
+          type:
+            - string
+            - 'null'
+          maxLength: 64
+          pattern: ^.{0,64}$
+        venue_name:
+          type:
+            - string
+            - 'null'
+          maxLength: 160
+          pattern: ^.{0,160}$
+        kickoff_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+          maxLength: 30
+        status:
+          $ref: '#/components/schemas/MatchStatus'
+        home_name:
+          type: string
+          maxLength: 160
+          pattern: ^.{0,160}$
+        away_name:
+          type: string
+          maxLength: 160
+          pattern: ^.{0,160}$
+        home_score:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 1000
+        away_score:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 1000
+        event_count:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 1000
+        allowed_actions:
+          type: array
+          description: More than one action means that the administrator must choose.
+          items:
+            $ref: '#/components/schemas/EntryWithdrawalAction'
+          maxItems: 2
+        opponent_name:
+          description: Null when no opponent has been decided.
+          type:
+            - string
+            - 'null'
+          maxLength: 160
+          pattern: ^.{0,160}$
+        opponent_emails:
+          type: array
+          items:
+            type: string
+            format: email
+            maxLength: 254
+          maxItems: 50
+    EntryWithdrawalNotification:
+      type: object
+      required:
+        - subject
+        - message
+      properties:
+        subject:
+          type: string
+          minLength: 1
+          maxLength: 200
+          pattern: ^.{1,200}$
+        message:
+          type: string
+          minLength: 1
+          maxLength: 5000
+          pattern: ^[\s\S]{1,5000}$
+    EntryWithdrawalPreview:
+      type: object
+      required:
+        - entry_id
+        - team_name
+        - matches
+        - notification
+      properties:
+        entry_id:
+          type: string
+          format: uuid
+          maxLength: 36
+        team_name:
+          type: string
+          maxLength: 160
+          pattern: ^.{0,160}$
+        matches:
+          type: array
+          items:
+            $ref: '#/components/schemas/EntryWithdrawalMatch'
+          maxItems: 200
+        notification:
+          $ref: '#/components/schemas/EntryWithdrawalNotification'
+    WithdrawEntryRequest:
+      type: object
+      required:
+        - matches
+      properties:
+        matches:
+          type: array
+          description: One action for every match in the preview.
+          items:
+            type: object
+            required:
+              - match_id
+              - action
+            properties:
+              match_id:
+                type: string
+                format: uuid
+                maxLength: 36
+              action:
+                $ref: '#/components/schemas/EntryWithdrawalAction'
+          maxItems: 200
+        notification:
+          description: The email to the opponents of removed matches. Nothing is sent when it is left out.
+          $ref: '#/components/schemas/EntryWithdrawalNotification'
+    EntryWithdrawalResult:
+      type: object
+      required:
+        - entry
+        - emails
+      properties:
+        entry:
+          $ref: '#/components/schemas/Entry'
+        emails:
+          description: Null when no email was requested, or when the sending failed.
+          type:
+            - object
+            - 'null'
+          required:
+            - sent
+            - failed
+            - skipped
+          properties:
+            sent:
+              type: integer
+              format: int32
+              minimum: 0
+              maximum: 10000
+            failed:
+              type: integer
+              format: int32
+              minimum: 0
+              maximum: 10000
+            skipped:
+              type: integer
+              format: int32
+              minimum: 0
+              maximum: 10000
     RegisterEntryRequest:
       type: object
       required:
@@ -3358,6 +3610,7 @@ components:
           enum:
             - pending
             - approved
+            - withdrawn
         manager_name:
           type:
             - string

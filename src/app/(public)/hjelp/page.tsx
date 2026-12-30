@@ -194,6 +194,21 @@ Fra utgaveoversikten har du tilgang til:
    - **Godkjenn**: Laget blir med i utgaven
    - **Avslå**: Påmeldingen avvises med begrunnelse
 
+### For administratorer: Trekke et lag
+
+Et godkjent lag som ikke kan stille, trekker du fra lagoversikten. Lagledere kan ikke trekke laget selv, og må ta kontakt med arrangøren.
+
+1. Gå til utgaveadministrasjon → **Lag**-fanen
+2. Klikk **Trekk lag** ved laget
+3. Se over kampene laget står i:
+   - **Gruppekamper som ikke er spilt**, slettes. Uten kamper forsvinner laget fra gruppetabellen.
+   - **Sluttspillkamper som ikke er spilt**, blir stående uten laget, slik at du kan sette inn et annet.
+   - **Kamper som er startet eller spilt**, bestemmer du over selv. Kamper du beholder, teller fortsatt i tabellen, og laget blir stående der. Kryss av for kampene du vil slette.
+4. Kryss av for **Send e-post til motstanderne** hvis de skal få beskjed. Du ser mottakerne, og kan endre teksten før den sendes. Uten avkrysning sendes ingenting.
+5. Klikk **Trekk laget**
+
+Laget som trekkes, får ingen e-post. Handlingen kan ikke angres.
+
 ### Påmeldingsstatus
 
 | Status | Beskrivelse |
@@ -201,7 +216,7 @@ Fra utgaveoversikten har du tilgang til:
 | Venter | Venter på godkjenning |
 | Godkjent | Godkjent og aktiv |
 | Avslått | Avslått av administrator |
-| Trukket | Trukket av lagleder |
+| Trukket | Trukket av administrator |
 
 ### Påmeldingsvindu
 
@@ -586,7 +601,7 @@ Ja, gå til utgaveinnstillinger og oppdater påmeldingsvinduet. Husk å informer
 
 **Hva skjer hvis et lag trekker seg?**
 
-Laglederen kan trekke påmeldingen. Administratoren kan også manuelt endre status til "trukket". Kamper mot laget kan settes som walkover.
+En administrator trekker laget fra lagoversikten. Kamper som ikke er spilt, tas ut av kampoppsettet, og du velger selv hva som skal skje med kamper som er startet eller spilt. Du kan også sende e-post til motstanderne. Se «Trekke et lag» under «Påmeldinger og lagregistrering».
 
 ### Kamper og resultater
 

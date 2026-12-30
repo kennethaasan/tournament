@@ -7,6 +7,14 @@ type RequestOptions = {
 
 export type EntryReview = components["schemas"]["EntryReview"];
 
+export type EntryWithdrawalPreview =
+  components["schemas"]["EntryWithdrawalPreview"];
+export type EntryWithdrawalMatch =
+  components["schemas"]["EntryWithdrawalMatch"];
+
+export const entryWithdrawalQueryKey = (entryId: string) =>
+  ["entry", entryId, "withdrawal"] as const;
+
 export const editionEntriesQueryKey = (editionId: string) =>
   ["edition", editionId, "entries"] as const;
 
@@ -43,6 +51,38 @@ export async function updateEntryStatus(
           entry_id: entryId,
         },
       },
+      body: payload,
+      credentials: "include",
+    },
+  );
+
+  return unwrapResponse({ data, error, response });
+}
+
+export async function fetchEntryWithdrawal(
+  entryId: string,
+  options: RequestOptions = {},
+): Promise<EntryWithdrawalPreview> {
+  const { data, error, response } = await apiClient.GET(
+    "/api/entries/{entry_id}/withdrawal",
+    {
+      params: { path: { entry_id: entryId } },
+      signal: options.signal,
+      credentials: "include",
+    },
+  );
+
+  return unwrapResponse({ data, error, response });
+}
+
+export async function withdrawEntry(
+  entryId: string,
+  payload: components["schemas"]["WithdrawEntryRequest"],
+): Promise<components["schemas"]["EntryWithdrawalResult"]> {
+  const { data, error, response } = await apiClient.POST(
+    "/api/entries/{entry_id}/withdrawal",
+    {
+      params: { path: { entry_id: entryId } },
       body: payload,
       credentials: "include",
     },

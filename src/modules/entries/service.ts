@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm";
+import { eq, or, sql } from "drizzle-orm";
 import { createProblem } from "@/lib/errors/problem";
 import { db, withTransaction } from "@/server/db/client";
 import {
@@ -549,6 +549,24 @@ export async function deleteEntry(entryId: string): Promise<void> {
         status: 400,
         detail:
           "Kun avviste eller trukket påmeldinger kan slettes. Avvis påmeldingen først.",
+      });
+    }
+
+    const remainingMatch = await tx.query.matches.findFirst({
+      columns: { id: true },
+      where: or(
+        eq(matches.homeEntryId, entryId),
+        eq(matches.awayEntryId, entryId),
+      ),
+    });
+
+    if (remainingMatch) {
+      throw createProblem({
+        type: "https://tournament.app/problems/entry-has-matches",
+        title: "Kan ikke slette påmeldingen",
+        status: 409,
+        detail:
+          "Laget står fortsatt i kampoppsettet. Slett kampene først, eller la påmeldingen stå som trukket.",
       });
     }
 

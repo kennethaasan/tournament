@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { createProblem } from "@/lib/errors/problem";
 import { deleteEntry, reviewEntry } from "@/modules/entries/service";
 import { assertEditionAdminAccess } from "@/server/api/edition-access";
+import { serializeEntry } from "@/server/api/entry-response";
 import { createApiHandler } from "@/server/api/handler";
 import { db } from "@/server/db/client";
 import { entries, notifications, teams, userRoles } from "@/server/db/schema";
@@ -49,12 +50,13 @@ export const PATCH = createApiHandler<RouteParams>(
 
     const payload = (await request.json()) as UpdateEntryBody;
 
-    if (!payload.status) {
+    // Withdrawals have their own endpoint, since they also affect matches.
+    if (payload.status !== "approved" && payload.status !== "rejected") {
       throw createProblem({
         type: "https://httpstatuses.com/400",
         title: "Ugyldig forespørsel",
         status: 400,
-        detail: "Status mangler i forespørselen.",
+        detail: "Status må være «approved» eller «rejected».",
       });
     }
 
@@ -65,13 +67,16 @@ export const PATCH = createApiHandler<RouteParams>(
       actorId: auth.user.id,
     });
 
-    await notifyTeamManagers(entry.teamId, edition.id, payload.status);
-    await sendEntryStatusEmails({
-      teamId: entry.teamId,
-      editionId: edition.id,
-      status: payload.status,
-      reason: payload.reason ?? null,
-    });
+    // Entries that are already decided are returned unchanged.
+    if (entry.status === "pending") {
+      await notifyTeamManagers(entry.teamId, edition.id, payload.status);
+      await sendEntryStatusEmails({
+        teamId: entry.teamId,
+        editionId: edition.id,
+        status: payload.status,
+        reason: payload.reason ?? null,
+      });
+    }
 
     return NextResponse.json(serializeEntry(updated), { status: 200 });
   },
@@ -159,22 +164,3 @@ export const DELETE = createApiHandler<RouteParams>(
     roles: ["competition_admin", "global_admin"],
   },
 );
-
-function serializeEntry(entry: typeof entries.$inferSelect) {
-  const metadata = (entry.metadata ?? {}) as Record<string, unknown>;
-
-  return {
-    id: entry.id,
-    team_id: entry.teamId,
-    edition_id: entry.editionId,
-    status: entry.status,
-    notes: entry.notes ?? null,
-    submitted_at: entry.submittedAt?.toISOString() ?? null,
-    approved_at: entry.approvedAt?.toISOString() ?? null,
-    rejected_at: entry.rejectedAt?.toISOString() ?? null,
-    decision_reason:
-      typeof metadata.decision_reason === "string"
-        ? metadata.decision_reason
-        : null,
-  };
-}

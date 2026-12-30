@@ -44,9 +44,11 @@ import {
 import { Input } from "@/ui/components/input";
 import { Label } from "@/ui/components/label";
 import { EditionHeader } from "../edition-dashboard";
+import { WithdrawTeamDialog } from "./withdraw-team-dialog";
 
 type EditionTeamsDashboardProps = {
   editionId: string;
+  canWithdrawTeams?: boolean;
 };
 
 type EntryStatus = EntryReview["entry"]["status"];
@@ -143,11 +145,16 @@ export function buildTeamsCsv(items: EntryReview[]): string {
 
 export function EditionTeamsDashboard({
   editionId,
+  canWithdrawTeams = false,
 }: EditionTeamsDashboardProps) {
   const queryClient = useQueryClient();
   const [showAddTeam, setShowAddTeam] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<EntryStatus | "all">("all");
+  const [teamToWithdraw, setTeamToWithdraw] = useState<{
+    entryId: string;
+    teamName: string;
+  } | null>(null);
   const [copiedCount, setCopiedCount] = useState<number | null>(null);
 
   const entriesQuery = useQuery({
@@ -255,6 +262,7 @@ export function EditionTeamsDashboard({
                     { value: "all", label: "Alle" },
                     { value: "approved", label: "Godkjent" },
                     { value: "pending", label: "Venter" },
+                    { value: "withdrawn", label: "Trukket" },
                   ] as const
                 ).map((option) => (
                   <button
@@ -458,6 +466,22 @@ export function EditionTeamsDashboard({
                         Tropp
                       </Link>
                     </Button>
+                    {canWithdrawTeams && entry.status === "approved" ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        aria-label={`Trekk ${item.team.name}`}
+                        onClick={() =>
+                          setTeamToWithdraw({
+                            entryId: entry.id,
+                            teamName: item.team.name,
+                          })
+                        }
+                      >
+                        Trekk lag
+                      </Button>
+                    ) : null}
                   </div>
                 </div>
               </article>
@@ -465,6 +489,15 @@ export function EditionTeamsDashboard({
           })}
         </div>
       )}
+
+      {teamToWithdraw ? (
+        <WithdrawTeamDialog
+          editionId={editionId}
+          entryId={teamToWithdraw.entryId}
+          teamName={teamToWithdraw.teamName}
+          onClose={() => setTeamToWithdraw(null)}
+        />
+      ) : null}
     </div>
   );
 }
