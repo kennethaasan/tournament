@@ -1,22 +1,34 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Component, type ReactNode } from "react";
-import type { JulemodusLayerProps } from "./julemodus-layer";
+import { Component, createContext, type ReactNode, useContext } from "react";
+import type { JulemodusPublicProps } from "./julemodus-public";
+import type { JulemodusScreenProps } from "./julemodus-screen";
 
-// Figures and stylesheet live in their own chunk, fetched only when the
-// "Jul" theme is showing.
-const JulemodusLayer = dynamic(
-  () => import("./julemodus-layer").then((module) => module.JulemodusLayer),
-  { ssr: false },
+// What to show while a chunk is on its way.
+const Waiting = createContext<ReactNode>(null);
+
+function ShowWaiting() {
+  return useContext(Waiting);
+}
+
+// Figures, fonts and stylesheets live in their own chunks, fetched only when
+// the "Jul" theme is showing.
+const Public = dynamic(
+  () => import("./julemodus-public").then((module) => module.JulemodusPublic),
+  { ssr: false, loading: ShowWaiting },
+);
+const Screen = dynamic(
+  () => import("./julemodus-screen").then((module) => module.JulemodusScreen),
+  { ssr: false, loading: ShowWaiting },
 );
 
 /**
- * The scoreboard matters more than the decorations: if they crash, or their
- * chunk cannot be fetched, the plain scoreboard carries on without them.
+ * The scores matter more than the fun: if julemodus crashes, or its chunk cannot
+ * be fetched, the plain scoreboard carries on without it.
  */
-class DecorationsBoundary extends Component<
-  { children: ReactNode },
+class PlainOnFailure extends Component<
+  { children: ReactNode; plain: ReactNode },
   { failed: boolean }
 > {
   override state = { failed: false };
@@ -26,14 +38,34 @@ class DecorationsBoundary extends Component<
   }
 
   override render() {
-    return this.state.failed ? null : this.props.children;
+    return this.state.failed ? this.props.plain : this.props.children;
   }
 }
 
-export function Julemodus(props: JulemodusLayerProps) {
+/** The public view in its Christmas jumper. */
+export function JulemodusPublicView({
+  children,
+  ...props
+}: JulemodusPublicProps) {
   return (
-    <DecorationsBoundary>
-      <JulemodusLayer {...props} />
-    </DecorationsBoundary>
+    <PlainOnFailure plain={children}>
+      <Waiting value={children}>
+        <Public {...props}>{children}</Public>
+      </Waiting>
+    </PlainOnFailure>
+  );
+}
+
+/** The whole big screen, with the plain one to fall back on. */
+export function JulemodusBigScreen({
+  plain,
+  ...props
+}: JulemodusScreenProps & { plain: ReactNode }) {
+  return (
+    <PlainOnFailure plain={plain}>
+      <Waiting value={plain}>
+        <Screen {...props} />
+      </Waiting>
+    </PlainOnFailure>
   );
 }

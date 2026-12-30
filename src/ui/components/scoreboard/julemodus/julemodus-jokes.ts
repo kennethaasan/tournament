@@ -1,9 +1,12 @@
+import { useEffect, useState } from "react";
+
 export const JULEMODUS_HEADLINE = "Nissene har tatt over tavla!";
 
 // No brand names.
 // Shown on a public screen with families watching: keep them kind, about nobody
 // in particular, and nothing that can be mistaken for a real announcement.
 export const JULEMODUS_ONE_LINERS = [
+  JULEMODUS_HEADLINE,
   "VAR = Veldig Artig Reinsdyr",
   "Sleden er senka. Forventningene er ikke.",
   "Nissen dømmer. Han har allerede sjekket lista to ganger.",
@@ -24,3 +27,17 @@ export const JULEMODUS_ONE_LINERS = [
 ] as const;
 
 export const JULEMODUS_JOKE_INTERVAL_MS = 12_000;
+
+export function useRotatingJoke(): string {
+  const [index, setIndex] = useState(0);
+
+  useEffect(() => {
+    const interval = setInterval(
+      () => setIndex((current) => (current + 1) % JULEMODUS_ONE_LINERS.length),
+      JULEMODUS_JOKE_INTERVAL_MS,
+    );
+    return () => clearInterval(interval);
+  }, []);
+
+  return JULEMODUS_ONE_LINERS[index] ?? JULEMODUS_ONE_LINERS[0];
+}

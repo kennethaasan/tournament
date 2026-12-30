@@ -14,6 +14,12 @@ vi.stubEnv("BETTER_AUTH_EMAIL_SENDER", "no-reply@example.com");
 vi.stubEnv("BETTER_AUTH_TRUSTED_ORIGINS", "http://localhost:3000");
 vi.stubEnv("NEXT_PUBLIC_APP_URL", "http://localhost:3000");
 
+// The Next.js compiler replaces these calls when it builds the app
+vi.mock("next/font/google", () => {
+  const font = () => ({ className: "", variable: "", style: {} });
+  return { Fredoka: font, Mountains_of_Christmas: font };
+});
+
 // Mock the database client
 vi.mock("@/server/db/client", async () => {
   const { pushSchema } = await import("drizzle-kit/api");

@@ -4,7 +4,7 @@ import type {
   ScoreboardData,
   ScoreboardMatch,
 } from "@/modules/public/scoreboard-types";
-import { JulemodusLayer } from "@/ui/components/scoreboard/julemodus/julemodus-layer";
+import { JulemodusPublic } from "@/ui/components/scoreboard/julemodus/julemodus-public";
 import {
   countGoals,
   detectGoals,
@@ -133,12 +133,18 @@ describe("the Jul theme", () => {
     expect(screen.getByLabelText("Velg sesongtema")).toHaveValue("christmas");
   });
 
-  test("decorates the big screen", async () => {
-    const { root, layer } = renderScoreboard("theme=jul&mode=screen");
+  test("has a big screen of its own", async () => {
+    const { root } = renderScoreboard("theme=jul&mode=screen");
 
-    await waitFor(() => expect(layer()).toBeInTheDocument());
+    expect(
+      await screen.findByRole("heading", { name: "Nissecupen 2026" }),
+    ).toBeInTheDocument();
     await waitFor(() =>
-      expect(root).toHaveAttribute("data-julemodus", "screen"),
+      expect(root?.querySelector(".xmas-screen")).toBeInTheDocument(),
+    );
+    expect(root).toHaveAttribute("data-julemodus", "screen");
+    expect(screen.getByRole("region", { name: "Live nå" })).toHaveTextContent(
+      "Nissefoss1Glitterdal0",
     );
   });
 
@@ -198,18 +204,22 @@ describe("goal celebration", () => {
         home: { entryId: null, name: "Tinselvik", score: goals },
       });
     const { rerender, unmount } = render(
-      <JulemodusLayer
+      <JulemodusPublic
         matches={[createMatch(0, 0), other(0)]}
         entryNames={noNames}
-      />,
+      >
+        Kamper
+      </JulemodusPublic>,
     );
     expect(screen.queryByText(/^Mål for/u)).toBeNull();
 
     rerender(
-      <JulemodusLayer
+      <JulemodusPublic
         matches={[createMatch(1, 0), other(1)]}
         entryNames={noNames}
-      />,
+      >
+        Kamper
+      </JulemodusPublic>,
     );
     expect(screen.getByText("Mål for Nissefoss!")).toBeInTheDocument();
 
