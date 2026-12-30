@@ -22,7 +22,8 @@ export type TeamManagerChangeAction =
   | "roster_member_removed"
   | "squad_member_added"
   | "squad_member_updated"
-  | "squad_member_removed";
+  | "squad_member_removed"
+  | "squad_list_imported";
 
 export type NotifyTeamManagerChangeInput = {
   auth: AuthContext;
@@ -42,6 +43,7 @@ const ACTION_TITLES: Record<TeamManagerChangeAction, string> = {
   squad_member_added: "Ny spiller lagt til i tropp av lagleder",
   squad_member_updated: "Spiller i tropp oppdatert av lagleder",
   squad_member_removed: "Spiller fjernet fra tropp av lagleder",
+  squad_list_imported: "Spillerliste lagt inn av lagleder",
 };
 
 function toAuditAction(

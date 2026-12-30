@@ -1030,6 +1030,36 @@ paths:
               schema:
                 $ref: '#/components/schemas/SquadMember'
           headers: *standardResponseHeaders
+  /api/squads/{squad_id}/members/import:
+    post:
+      tags:
+        - teams
+      summary: Save a whole player list
+      description: >-
+        Adds, updates and removes squad members in one transaction. Either every change is saved, or none of them are.
+        Returns 409 when two players would get the same jersey number, when a new player has the same name as an
+        existing one without allow_same_name, or when a player with goals or cards would be removed without
+        confirm_events. Team managers who may only add players get 403 if the list changes or removes existing players.
+      operationId: import_squad_members
+      parameters:
+        - $ref: '#/components/parameters/SquadId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ImportSquadMembersRequest'
+      responses:
+        <<: *standardErrorResponses
+        '200':
+          description: Player list saved
+          headers: *standardResponseHeaders
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportSquadMembersResponse'
+        '409':
+          $ref: '#/components/responses/ProblemDetails'
   /api/squads/{squad_id}/members/{member_id}:
     patch:
       tags:
@@ -3103,6 +3133,12 @@ components:
           nullable: true
           maxLength: 2000
           pattern: ^.{0,2000}$
+        event_count:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 2147483647
+          description: Number of goals, assists and cards the player is registered on. Only set when listing a squad.
     SquadMemberListResponse:
       type: object
       required:
@@ -3158,6 +3194,94 @@ components:
           nullable: true
           maxLength: 2000
           pattern: ^.{0,2000}$
+    ImportSquadMembersRequest:
+      type: object
+      required:
+        - players
+      properties:
+        players:
+          type: array
+          maxItems: 200
+          items:
+            $ref: '#/components/schemas/ImportSquadPlayer'
+        remove:
+          type: array
+          maxItems: 200
+          items:
+            type: object
+            required:
+              - member_id
+            properties:
+              member_id:
+                type: string
+                format: uuid
+                maxLength: 36
+              confirm_events:
+                type: boolean
+                description: Required to remove a player who is registered on a goal or card.
+    ImportSquadPlayer:
+      type: object
+      description: Set exactly one of member_id, membership_id and person.
+      properties:
+        member_id:
+          type: string
+          format: uuid
+          maxLength: 36
+          description: A player who is already in the squad.
+        membership_id:
+          type: string
+          format: uuid
+          maxLength: 36
+          description: A player on the team roster who is not in the squad yet.
+        person:
+          type: object
+          description: A new player, who is also added to the team roster.
+          required:
+            - first_name
+            - last_name
+          properties:
+            first_name:
+              type: string
+              minLength: 1
+              maxLength: 200
+              pattern: ^.{1,200}$
+            last_name:
+              type: string
+              minLength: 1
+              maxLength: 200
+              pattern: ^.{1,200}$
+        jersey_number:
+          type: integer
+          nullable: true
+          format: int32
+          minimum: 0
+          maximum: 999
+          description: Leave out to keep the number the player already has.
+        allow_same_name:
+          type: boolean
+          description: Confirms that a new player is another person than an existing player with the same name.
+    ImportSquadMembersResponse:
+      type: object
+      required:
+        - added
+        - updated
+        - removed
+      properties:
+        added:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 200
+        updated:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 200
+        removed:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 200
     CreatePersonRequest:
       type: object
       required:

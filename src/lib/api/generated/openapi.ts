@@ -592,6 +592,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/squads/{squad_id}/members/import": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Save a whole player list
+     * @description Adds, updates and removes squad members in one transaction. Either every change is saved, or none of them are. Returns 409 when two players would get the same jersey number, when a new player has the same name as an existing one without allow_same_name, or when a player with goals or cards would be removed without confirm_events. Team managers who may only add players get 403 if the list changes or removes existing players.
+     */
+    post: operations["import_squad_members"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/squads/{squad_id}/members/{member_id}": {
     parameters: {
       query?: never;
@@ -1347,6 +1367,11 @@ export interface components {
       /** @enum {string} */
       availability?: "available" | "doubtful" | "injured" | "suspended";
       notes?: string | null;
+      /**
+       * Format: int32
+       * @description Number of goals, assists and cards the player is registered on. Only set when listing a squad.
+       */
+      event_count?: number;
     };
     SquadMemberListResponse: {
       members: components["schemas"]["SquadMember"][];
@@ -1369,6 +1394,48 @@ export interface components {
       /** @enum {string} */
       availability?: "available" | "doubtful" | "injured" | "suspended";
       notes?: string | null;
+    };
+    ImportSquadMembersRequest: {
+      players: components["schemas"]["ImportSquadPlayer"][];
+      remove?: {
+        /** Format: uuid */
+        member_id: string;
+        /** @description Required to remove a player who is registered on a goal or card. */
+        confirm_events?: boolean;
+      }[];
+    };
+    /** @description Set exactly one of member_id, membership_id and person. */
+    ImportSquadPlayer: {
+      /**
+       * Format: uuid
+       * @description A player who is already in the squad.
+       */
+      member_id?: string;
+      /**
+       * Format: uuid
+       * @description A player on the team roster who is not in the squad yet.
+       */
+      membership_id?: string;
+      /** @description A new player, who is also added to the team roster. */
+      person?: {
+        first_name: string;
+        last_name: string;
+      };
+      /**
+       * Format: int32
+       * @description Leave out to keep the number the player already has.
+       */
+      jersey_number?: number | null;
+      /** @description Confirms that a new player is another person than an existing player with the same name. */
+      allow_same_name?: boolean;
+    };
+    ImportSquadMembersResponse: {
+      /** Format: int32 */
+      added: number;
+      /** Format: int32 */
+      updated: number;
+      /** Format: int32 */
+      removed: number;
     };
     CreatePersonRequest: {
       first_name: string;
@@ -3232,6 +3299,41 @@ export interface operations {
       };
       400: components["responses"]["ProblemDetails"];
       401: components["responses"]["ProblemDetails"];
+      429: components["responses"]["TooManyRequests"];
+      500: components["responses"]["InternalServerError"];
+    };
+  };
+  import_squad_members: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        squad_id: components["parameters"]["SquadId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ImportSquadMembersRequest"];
+      };
+    };
+    responses: {
+      /** @description Player list saved */
+      200: {
+        headers: {
+          "Access-Control-Allow-Origin": components["headers"]["Access-Control-Allow-Origin"];
+          "RateLimit-Limit": components["headers"]["RateLimit-Limit"];
+          "RateLimit-Remaining": components["headers"]["RateLimit-Remaining"];
+          "RateLimit-Reset": components["headers"]["RateLimit-Reset"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ImportSquadMembersResponse"];
+        };
+      };
+      400: components["responses"]["ProblemDetails"];
+      401: components["responses"]["ProblemDetails"];
+      409: components["responses"]["ProblemDetails"];
       429: components["responses"]["TooManyRequests"];
       500: components["responses"]["InternalServerError"];
     };

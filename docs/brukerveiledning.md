@@ -202,6 +202,21 @@ For hver utgave (f.eks. 2025, 2026) må du velge hvilke spillere fra stallen som
 3. Velg spillere fra **Stall** til høyre for å legge dem i årets tropp.
 4. Klikk **Endre** på spilleren i troppen for å sette draktnummer og posisjon.
 
+Er det spillere i stallen som ikke er i troppen, står navnene deres øverst på siden **Tropp**. Klikk **Legg alle i troppen** for å legge til alle samtidig. Trenere og støtteapparat tas ikke med, men kan legges til enkeltvis fra **Stall**.
+
+#### Lime inn en hel spillerliste
+Har du en ferdig liste, for eksempel fra en melding eller et lagskjema, kan du legge inn alle spillerne samtidig.
+
+1. Klikk **Lim inn spillerliste** på siden **Tropp**.
+2. Lim inn listen med én spiller per linje. Draktnummeret kan stå foran eller bak navnet, eller utelates.
+3. Klikk **Se over listen** og rett det som er feil. Spillere som allerede er i troppen eller stallen, blir gjenkjent, så de ikke legges inn to ganger. Ligner et navn på en som er registrert, må du velge om det er samme spiller.
+4. Under **I troppen, men ikke på listen** kan du krysse av for spillere som skal fjernes. De fjernes bare fra troppen, ikke fra stallen. Har en spiller mål eller kort, får du en advarsel.
+5. Klikk **Lagre listen**. Alt lagres samlet. Går noe galt, er ingenting endret.
+
+To spillere kan ikke ha samme draktnummer. Det vises før du lagrer. Står en spiller uten nummer på listen, beholder spilleren nummeret som er registrert.
+
+Når turneringen er i gang eller troppen er låst, kan lagledere bare legge til nye spillere. Endre numre og fjerne spillere må en administrator gjøre.
+
 > **Tips**: Du kan også velge spillere direkte når du registrerer kamphendelser. Hvis en spiller fra stallen velges i en kamp, men ikke er lagt til i troppen enda, vil systemet automatisk legge dem til. Du vil se en varseltrekant ved navnet deres i kamprapporten helt til de har fått tildelt et draktnummer i troppen.
 
 ### Draktnummer

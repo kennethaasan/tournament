@@ -6,6 +6,7 @@ import {
   createAndAddSquadMember,
   listSquadMembers,
 } from "@/modules/entries/service";
+import { countSquadMemberEvents } from "@/modules/entries/squad-import";
 import { assertSquadAccess } from "@/server/api/access";
 import { createApiHandler } from "@/server/api/handler";
 import {
@@ -47,6 +48,7 @@ export const GET = createApiHandler<RouteParams>(
       listSquadMembers(squadId),
       auth ? getSquadEditPolicy(squadId, auth) : Promise.resolve(null),
     ]);
+    const eventCounts = await countSquadMemberEvents(rows.map((row) => row.id));
 
     return NextResponse.json(
       {
@@ -59,6 +61,7 @@ export const GET = createApiHandler<RouteParams>(
           position: row.position ?? null,
           availability: row.availability,
           notes: row.notes ?? null,
+          event_count: eventCounts.get(row.id) ?? 0,
           person: {
             id: row.person.id,
             first_name: row.person.firstName,
