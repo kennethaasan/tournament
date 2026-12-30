@@ -407,6 +407,13 @@ Hendelser gir detaljert kampstatistikk og vises på scoreboard.
 2. Klikk **Fjern** (søppelbøtte-ikon)
 3. Klikk **Lagre hendelser**
 
+#### Når flere registrerer samme kamp
+
+Flere kan registrere resultat, målscorere og kort i samme kamp fra hver sin enhet. Har noen andre endret det samme etter at du åpnet kampen, blir ikke deres endringer overskrevet når du lagrer. Du får beskjed, og kampen lastes på nytt:
+
+- **Målscorere og kort**: Listen viser både det den andre har lagret, og endringene dine. Se etter hendelser som står to ganger, og lagre på nytt.
+- **Resultat og status**: Skjemaet viser det som er lagret. Rett det om nødvendig, og lagre på nytt.
+
 ### Slette kamp
 
 1. Åpne kampen i modalvinduet

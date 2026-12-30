@@ -16,6 +16,7 @@ import {
   updateMatch,
 } from "@/lib/api/matches-client";
 import { createProblem } from "@/lib/errors/problem";
+import { MATCH_EVENTS_CONFLICT_TYPE } from "@/lib/matches/problems";
 import { ResultsDashboard } from "../results-dashboard";
 import type { Match } from "../results-types";
 
@@ -35,6 +36,14 @@ vi.mock("@/lib/api/entries-client", async (importOriginal) => ({
 vi.mock("@/lib/api/venues-client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api/venues-client")>()),
   fetchEditionVenues: vi.fn(async () => []),
+}));
+
+vi.mock("@/lib/api/squads-client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/api/squads-client")>()),
+  ensureEntrySquad: vi.fn(async (entryId: string) => ({
+    id: `squad-${entryId}`,
+  })),
+  fetchSquadMembers: vi.fn(async () => []),
 }));
 
 vi.mock("sonner", () => ({
@@ -283,6 +292,120 @@ describe("ResultsDashboard with results registered on two devices", () => {
       status: "in_progress",
       home_score: { regulation: 2, extra_time: null, penalties: null },
       away_score: { regulation: 1, extra_time: null, penalties: null },
+    });
+  });
+
+  describe("with goals and cards", () => {
+    type MatchEvent = NonNullable<Match["events"]>[number];
+    let serverEvents: MatchEvent[];
+
+    function createEvent(overrides: Partial<MatchEvent>): MatchEvent {
+      return {
+        id: crypto.randomUUID(),
+        match_id: liveMatch.id,
+        team_side: "home",
+        event_type: "goal",
+        minute: 0,
+        stoppage_time: null,
+        squad_member_id: null,
+        ...overrides,
+      };
+    }
+
+    function addGoal(teamName: string, minute: string) {
+      fireEvent.click(screen.getByRole("button", { name: `Mål ${teamName}` }));
+      const input = screen.getAllByLabelText("Minutt").at(-1) as HTMLElement;
+      fireEvent.change(input, { target: { value: minute } });
+    }
+
+    function shownMinutes() {
+      return screen
+        .queryAllByLabelText<HTMLInputElement>("Minutt")
+        .map((input) => input.value);
+    }
+
+    beforeEach(() => {
+      serverEvents = [];
+      serverMatch = {
+        ...liveMatch,
+        home_entry_id: "entry-a",
+        away_entry_id: "entry-b",
+      };
+      vi.mocked(fetchMatch).mockImplementation(async () => ({
+        ...serverMatch,
+        events: serverEvents,
+      }));
+      // The same rule as the API: events must match what the change is based on.
+      const toKey = (events: Array<Partial<MatchEvent>> = []) =>
+        JSON.stringify(
+          events.map((event) => [event.team_side, event.minute]).sort(),
+        );
+      vi.mocked(updateMatch).mockImplementation(async (_matchId, payload) => {
+        if (payload.events) {
+          if (toKey(payload.expected?.events) !== toKey(serverEvents)) {
+            throw createProblem({
+              type: MATCH_EVENTS_CONFLICT_TYPE,
+              title: "Målscorere eller kort er endret på en annen enhet",
+              status: 409,
+              detail: "Kampen ble ikke lagret.",
+            });
+          }
+          serverEvents = payload.events.map((event) =>
+            createEvent(event as Partial<MatchEvent>),
+          );
+        }
+        serverMatch = {
+          ...serverMatch,
+          home_score: payload.score?.home ?? serverMatch.home_score,
+        };
+        return { ...serverMatch, events: serverEvents };
+      });
+    });
+
+    test("keeps the goals from both devices when they save the same match", async () => {
+      await renderDashboard();
+      await openEditor();
+      await screen.findByText(/Ingen hendelser registrert/);
+      addGoal("Team A", "12");
+
+      serverEvents = [createEvent({ team_side: "away", minute: 5 })];
+      fireEvent.click(
+        screen.getByRole("button", { name: "Lagre hendelser nå" }),
+      );
+
+      await screen.findByText(/Hendelsene ble endret på en annen enhet/);
+      expect(lastPayload()?.expected?.events).toEqual([]);
+      expect(shownMinutes()).toEqual(["5", "12"]);
+      expect(serverEvents).toHaveLength(1);
+
+      fireEvent.click(
+        screen.getByRole("button", { name: "Lagre hendelser nå" }),
+      );
+      await waitFor(() => expect(serverEvents).toHaveLength(2));
+      expect(serverEvents.map((event) => event.minute)).toEqual([5, 12]);
+      await waitFor(() =>
+        expect(
+          screen.queryByText(/Hendelsene ble endret på en annen enhet/),
+        ).toBeNull(),
+      );
+    });
+
+    test("keeps an unsaved score when only the events have changed", async () => {
+      await renderDashboard();
+      const homeInput = await openEditor();
+      await screen.findByText(/Ingen hendelser registrert/);
+      fireEvent.change(homeInput, { target: { value: "1" } });
+      addGoal("Team A", "12");
+
+      serverEvents = [createEvent({ event_type: "yellow_card", minute: 5 })];
+      saveEditor();
+
+      await screen.findByText(/Hendelsene ble endret på en annen enhet/);
+      expect(homeInput).toHaveValue(1);
+
+      saveEditor();
+      await waitFor(() => expect(serverEvents).toHaveLength(2));
+      expect(serverMatch.home_score?.regulation).toBe(1);
     });
   });
 });

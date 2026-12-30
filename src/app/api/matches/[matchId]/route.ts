@@ -6,9 +6,14 @@ import {
   logger,
   recordBusinessMetric,
 } from "@/lib/logger/powertools";
+import { MATCH_EVENTS_CONFLICT_TYPE } from "@/lib/matches/problems";
 import { createApiHandler } from "@/server/api/handler";
 import { userHasRole } from "@/server/auth";
-import { db, withTransaction } from "@/server/db/client";
+import {
+  db,
+  type TransactionClient,
+  withTransaction,
+} from "@/server/db/client";
 import { editions, entries, matchEvents, matches } from "@/server/db/schema";
 import {
   sendMatchDisputedEmails,
@@ -59,6 +64,7 @@ type UpdateMatchBody = {
     status?: "scheduled" | "in_progress" | "finalized" | "disputed";
     home_score?: ScoreBreakdownInput;
     away_score?: ScoreBreakdownInput;
+    events?: MatchEventInput[];
   };
 };
 
@@ -243,7 +249,13 @@ export const PATCH = createApiHandler<RouteParams>(
         }
       }
 
-      if (payload.events) {
+      if (
+        payload.events &&
+        (await shouldReplaceEvents(tx, matchId, {
+          next: payload.events,
+          expected: payload.expected?.events,
+        }))
+      ) {
         await tx.delete(matchEvents).where(eq(matchEvents.matchId, matchId));
 
         if (payload.events.length > 0) {
@@ -401,6 +413,69 @@ function createResultConflictProblem() {
     detail:
       "Endringen din ble ikke lagret. Kontroller resultatet som nå vises, og prøv igjen.",
   });
+}
+
+// All events are deleted and inserted again when they are saved. This rejects
+// a save that would remove events registered on another device.
+async function shouldReplaceEvents(
+  tx: TransactionClient,
+  matchId: string,
+  { next, expected }: { next: MatchEventInput[]; expected?: MatchEventInput[] },
+): Promise<boolean> {
+  if (!expected) {
+    return true;
+  }
+
+  // Simultaneous saves must compare with the events one after the other.
+  await tx
+    .select({ id: matches.id })
+    .from(matches)
+    .where(eq(matches.id, matchId))
+    .for("update");
+  const rows = await tx.query.matchEvents.findMany({
+    where: eq(matchEvents.matchId, matchId),
+  });
+  const stored = toEventsKey(
+    rows.map((row) => ({
+      team_side: row.teamSide,
+      event_type: row.eventType,
+      minute: row.minute ?? 0,
+      stoppage_time: row.stoppageTime,
+      squad_member_id: row.relatedMemberId,
+    })),
+  );
+
+  // Saving the events the match already has is harmless, for example when the
+  // response to the first attempt was lost.
+  if (stored === toEventsKey(next)) {
+    return false;
+  }
+  if (stored !== toEventsKey(expected)) {
+    throw createProblem({
+      type: MATCH_EVENTS_CONFLICT_TYPE,
+      title: "Målscorere eller kort er endret på en annen enhet",
+      status: 409,
+      detail:
+        "Kampen ble ikke lagret. Kontroller hendelsene som nå vises, og prøv igjen.",
+    });
+  }
+  return true;
+}
+
+// Events have no fixed order, and their ids change every time they are saved.
+function toEventsKey(events: MatchEventInput[]): string {
+  return events
+    .map((event) =>
+      JSON.stringify([
+        event.team_side,
+        event.event_type,
+        event.minute,
+        event.stoppage_time ?? null,
+        event.squad_member_id ?? null,
+      ]),
+    )
+    .sort()
+    .join();
 }
 
 // Rejects changes that are based on an outdated status or score.

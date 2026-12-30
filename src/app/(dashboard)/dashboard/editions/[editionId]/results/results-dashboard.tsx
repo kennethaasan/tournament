@@ -23,6 +23,7 @@ import {
   type Venue,
 } from "@/lib/api/venues-client";
 import { isProblemError } from "@/lib/errors/problem";
+import { MATCH_EVENTS_CONFLICT_TYPE } from "@/lib/matches/problems";
 import { cn } from "@/lib/utils/cn";
 import { Button } from "@/ui/components/button";
 import {
@@ -75,6 +76,7 @@ export function ResultsDashboard({ editionId }: { editionId: string }) {
   const [editingMatchId, setEditingMatchId] = useState<string | null>(null);
   const [updatingMatchId, setUpdatingMatchId] = useState<string | null>(null);
   const [conflictCount, setConflictCount] = useState(0);
+  const [eventsConflictCount, setEventsConflictCount] = useState(0);
   const [collapsedGroupKeys, setCollapsedGroupKeys] = useState<Set<string>>(
     () => new Set(),
   );
@@ -172,7 +174,11 @@ export function ResultsDashboard({ editionId }: { editionId: string }) {
             queryKey: matchDetailQueryKey(variables.matchId),
           }),
         ]);
-        setConflictCount((count) => count + 1);
+        setEventsConflictCount((count) => count + 1);
+        // An unsaved result is still valid when only the events have changed.
+        if (error.problem.type !== MATCH_EVENTS_CONFLICT_TYPE) {
+          setConflictCount((count) => count + 1);
+        }
         return;
       }
       toast.error(
@@ -937,6 +943,7 @@ export function ResultsDashboard({ editionId }: { editionId: string }) {
               isDeleting={deleteMutation.isPending}
               hasNextMatch={Boolean(nextMatch)}
               conflictCount={conflictCount}
+              eventsConflictCount={eventsConflictCount}
               onSave={(payload) => handleSaveMatch(activeMatch.id, payload)}
               onSaveAndNext={
                 nextMatch
