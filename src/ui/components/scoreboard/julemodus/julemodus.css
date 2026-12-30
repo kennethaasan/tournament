@@ -6,7 +6,8 @@
   --xmas-stage: 7rem;
   --xmas-gold: #ffd54a;
   --xmas-font:
-    "Comic Sans MS", "Comic Sans", "Chalkboard SE", "Comic Neue", cursive;
+    "Comic Sans MS", "Comic Sans", "Chalkboard SE", "Comic Neue",
+    var(--font-plus-jakarta), sans-serif;
   padding-top: var(--xmas-top);
   padding-bottom: var(--xmas-stage);
 }
@@ -278,7 +279,13 @@
   position: absolute;
   inset: auto 0 0;
   height: var(--xmas-stage);
-  background: linear-gradient(#fff 0 0) bottom / 100% 0.75rem no-repeat;
+  /* Snowdrifts of two sizes, so the ground does not look like a white bar */
+  background:
+    radial-gradient(ellipse at 50% 100%, #fff 69%, #0000 71%) 0 100% / 11rem
+    1.4rem repeat-x,
+    radial-gradient(ellipse at 50% 100%, #e6f0fa 69%, #0000 71%) 5rem 100% /
+    17rem 1.9rem repeat-x,
+    linear-gradient(#fff 0 0) bottom / 100% 0.4rem no-repeat;
 }
 
 .xmas-stage > * {

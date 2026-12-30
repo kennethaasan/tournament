@@ -561,11 +561,12 @@ function ScreenTopScorersTable({
             <EmptyState icon="scorers" title="Ingen mål enda" />
           </div>
         ) : (
-          <Table variant="compact" className={SCREEN_TABLE_CLASS}>
+          // Fixed, so a long name is cut short instead of pushing the goals out
+          <Table variant="compact" fixed className={SCREEN_TABLE_CLASS}>
             <TableHead sticky>
               <TableHeadRow variant="compact">
                 <TableHeaderCell variant="compact">Spiller</TableHeaderCell>
-                <TableHeaderCell variant="compact" width="30%" align="center">
+                <TableHeaderCell variant="compact" width="20%" align="center">
                   Mål
                 </TableHeaderCell>
               </TableHeadRow>

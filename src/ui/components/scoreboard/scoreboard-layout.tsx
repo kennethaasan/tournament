@@ -211,13 +211,16 @@ export function ScoreboardScreen({
         >
           {mode === "screen" ? (
             <>
-              <div>
-                <h1 className="font-display text-xl font-bold leading-tight tracking-tight">
+              {/* One line each, so a long name does not make the header taller */}
+              <div className="xl:max-w-64 xl:shrink-0">
+                <h1 className="font-display text-xl font-bold leading-tight tracking-tight xl:truncate">
                   {data.edition.competitionName}
                 </h1>
-                <p className="text-sm text-white/85">{data.edition.label}</p>
+                <p className="text-sm text-white/85 xl:truncate">
+                  {data.edition.label}
+                </p>
               </div>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-white/85">
+              <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm text-white/85">
                 {headerMeta ? <span>{headerMeta}</span> : null}
                 <span>
                   Oppdateres hvert {data.edition.scoreboardRotationSeconds}{" "}

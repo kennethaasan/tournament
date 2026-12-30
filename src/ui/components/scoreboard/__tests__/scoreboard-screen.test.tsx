@@ -447,6 +447,30 @@ describe("ScreenLayout", () => {
     expect(screen.getByText("Top Scorer")).toBeInTheDocument();
   });
 
+  test("keeps the goals visible next to a very long player name", () => {
+    render(
+      <ScreenLayout
+        overlayText=""
+        hasHighlight={false}
+        highlightAnimating={false}
+        matches={[]}
+        standings={[]}
+        tables={[]}
+        entryNames={defaultEntryNames}
+        scorers={[
+          createScorer({
+            name: "Nissefar Alexander Julius Grantoppen-Pepperkakebakeren",
+            goals: 7,
+          }),
+        ]}
+      />,
+    );
+
+    // A fixed table never grows past its panel, whatever the names are
+    const goals = screen.getByRole("cell", { name: "7" });
+    expect(goals.closest("table")).toHaveClass("table-fixed");
+  });
+
   test("hides top scorers panel when disabled by modules", () => {
     const scorers = [
       createScorer({ personId: "p1", name: "Hidden Scorer", goals: 7 }),

@@ -167,9 +167,11 @@ test.describe("UI/UX Visual Showcase", () => {
 
     // Mobile scoreboard (390x844, explicitly in audience landing mode)
     await page.setViewportSize(MOBILE_VIEWPORT);
-    await page.goto("/competitions/trondheim-cup/2025/scoreboard?mode=landing", {
-      waitUntil: "domcontentloaded",
-    });
+    // The theme is named, since the default one follows the calendar
+    await page.goto(
+      "/competitions/trondheim-cup/2025/scoreboard?mode=landing&theme=christmas",
+      { waitUntil: "domcontentloaded" },
+    );
     await expect(
       page.getByRole("heading", { name: /Trondheim Cup/i }),
     ).toBeVisible();
