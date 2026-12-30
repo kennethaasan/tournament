@@ -511,3 +511,62 @@ describe("matches route with results registered on two devices", () => {
     expect(sendMatchFinalizedEmails).not.toHaveBeenCalled();
   });
 });
+
+describe("matches route with goals and cards registered on two devices", () => {
+  const storedGoal = { team_side: "home", event_type: "goal", minute: 10 };
+  const goalFromA = { team_side: "home", event_type: "goal", minute: 20 };
+  const cardFromB = { team_side: "away", event_type: "red_card", minute: 30 };
+
+  async function findStoredMinutes() {
+    const rows = await db.query.matchEvents.findMany({
+      where: eq(matchEvents.matchId, MATCH_ID),
+    });
+    return rows
+      .map((row) => row.minute)
+      .sort((left, right) => (left ?? 0) - (right ?? 0));
+  }
+
+  test("the second device cannot overwrite what the first one saved", async () => {
+    const first = await patchMatch({
+      events: [storedGoal, goalFromA],
+      expected: { events: [storedGoal] },
+    });
+    expect(first.status).toBe(200);
+
+    const second = await patchMatch({
+      events: [storedGoal, cardFromB],
+      expected: { events: [storedGoal] },
+    });
+    expect(second.status).toBe(409);
+    expect((await second.json()).title).toBe(
+      "Målscorere eller kort er endret på en annen enhet",
+    );
+    expect(await findStoredMinutes()).toEqual([10, 20]);
+
+    // Based on the stored events, in any order, both devices are kept.
+    const retry = await patchMatch({
+      events: [storedGoal, goalFromA, cardFromB],
+      expected: { events: [goalFromA, storedGoal] },
+    });
+    expect(retry.status).toBe(200);
+    expect(await findStoredMinutes()).toEqual([10, 20, 30]);
+  });
+
+  test("accepts the same save twice", async () => {
+    const payload = {
+      events: [storedGoal, goalFromA],
+      expected: { events: [storedGoal] },
+    };
+
+    expect((await patchMatch(payload)).status).toBe(200);
+    expect((await patchMatch(payload)).status).toBe(200);
+    expect(await findStoredMinutes()).toEqual([10, 20]);
+  });
+
+  test("still replaces the events when no version is given", async () => {
+    const response = await patchMatch({ events: [cardFromB] });
+
+    expect(response.status).toBe(200);
+    expect(await findStoredMinutes()).toEqual([30]);
+  });
+});

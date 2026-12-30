@@ -2466,9 +2466,10 @@ components:
         expected:
           type: object
           description: >-
-            The status and score the change is based on. The update is rejected
-            with 409 when a given value differs from the stored match. Omitted
-            values are not checked.
+            The status, score and events the change is based on. The update is
+            rejected with 409 when a given value differs from the stored match.
+            Omitted values are not checked. The order of the events does not
+            matter, and saving the events the match already has is accepted.
           properties:
             status:
               $ref: '#/components/schemas/MatchStatus'
@@ -2476,6 +2477,12 @@ components:
               $ref: '#/components/schemas/ScoreBreakdown'
             away_score:
               $ref: '#/components/schemas/ScoreBreakdown'
+            events:
+              type: array
+              description: Only checked when `events` is also sent.
+              maxItems: 200
+              items:
+                $ref: '#/components/schemas/MatchEventInput'
     CreateDisputeRequest:
       type: object
       required:

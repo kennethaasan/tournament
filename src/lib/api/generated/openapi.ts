@@ -1138,11 +1138,13 @@ export interface components {
       };
       events?: components["schemas"]["MatchEventInput"][];
       admin_notes?: string;
-      /** @description The status and score the change is based on. The update is rejected with 409 when a given value differs from the stored match. Omitted values are not checked. */
+      /** @description The status, score and events the change is based on. The update is rejected with 409 when a given value differs from the stored match. Omitted values are not checked. The order of the events does not matter, and saving the events the match already has is accepted. */
       expected?: {
         status?: components["schemas"]["MatchStatus"];
         home_score?: components["schemas"]["ScoreBreakdown"];
         away_score?: components["schemas"]["ScoreBreakdown"];
+        /** @description Only checked when `events` is also sent. */
+        events?: components["schemas"]["MatchEventInput"][];
       };
     };
     CreateDisputeRequest: {

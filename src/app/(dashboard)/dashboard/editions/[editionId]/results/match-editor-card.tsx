@@ -38,6 +38,7 @@ import {
 } from "@/ui/components/alert-dialog";
 import { Badge } from "@/ui/components/badge";
 import { Button } from "@/ui/components/button";
+import { mergeEventRows, toEventInputs } from "./match-event-merge";
 import {
   buildRosterOptions,
   createEventDraft,
@@ -74,6 +75,8 @@ type MatchEditorCardProps = {
   hasNextMatch?: boolean;
   /** Increases when a save was rejected and the stored match must be shown. */
   conflictCount?: number;
+  /** Increases when a save was rejected and the stored events may be newer. */
+  eventsConflictCount?: number;
   onSave: (
     payload: components["schemas"]["UpdateMatchRequest"],
   ) => Promise<boolean>;
@@ -117,6 +120,7 @@ export function MatchEditorCard({
   isDeleting,
   hasNextMatch = false,
   conflictCount = 0,
+  eventsConflictCount = 0,
   onSave,
   onSaveAndNext,
   onDelete,
@@ -155,6 +159,12 @@ export function MatchEditorCard({
   const [eventsOpen] = useState(true);
   const [eventRows, setEventRows] = useState<MatchEventDraft[]>([]);
   const [eventsDirty, setEventsDirty] = useState(false);
+  // The stored events the rows started from, like `baseline` for the result.
+  const [eventsBaseline, setEventsBaseline] = useState<
+    MatchEventDraft[] | null
+  >(null);
+  const [eventsNotice, setEventsNotice] = useState<string | null>(null);
+  const lastEventsConflictCountRef = useRef(eventsConflictCount);
   const [eventsError, setEventsError] = useState<string | null>(null);
   const [eventsSaving, setEventsSaving] = useState(false);
   const [pendingEventFocusId, setPendingEventFocusId] = useState<string | null>(
@@ -211,6 +221,8 @@ export function MatchEditorCard({
     if (!isSameMatch) {
       setEventRows([]);
       setEventsDirty(false);
+      setEventsBaseline(null);
+      setEventsNotice(null);
       setEventsError(null);
       setPendingEventFocusId(null);
       setDeleteDialogOpen(false);
@@ -339,8 +351,53 @@ export function MatchEditorCard({
       return;
     }
     setEventRows(matchEventDrafts);
+    setEventsBaseline(matchEventDrafts);
+    setEventsNotice(null);
     setEventsDirty(false);
   }, [eventsOpen, eventsDirty, matchEventDrafts]);
+
+  useEffect(() => {
+    if (lastEventsConflictCountRef.current === eventsConflictCount) {
+      return;
+    }
+    if (!eventsDirty || !eventsBaseline || !matchEventDrafts) {
+      lastEventsConflictCountRef.current = eventsConflictCount;
+      return;
+    }
+
+    const memberIds = new Map(
+      [...homeMembersById.values(), ...awayMembersById.values()].map(
+        (member) => [member.membership_id, member.id],
+      ),
+    );
+    const merged = mergeEventRows({
+      baseline: eventsBaseline,
+      stored: matchEventDrafts,
+      rows: eventRows,
+      getPlayerKey: (row) =>
+        row.squadMemberId ??
+        memberIds.get(row.membershipId) ??
+        row.membershipId,
+    });
+    if (!merged) {
+      // The events from the other device have not arrived yet.
+      return;
+    }
+    lastEventsConflictCountRef.current = eventsConflictCount;
+    setEventRows(merged);
+    setEventsBaseline(matchEventDrafts);
+    setEventsNotice(
+      "Hendelsene ble endret på en annen enhet. Listen viser nå både det som er lagret der, og endringene dine. Se etter mål og kort som står to ganger, og lagre på nytt.",
+    );
+  }, [
+    eventsConflictCount,
+    eventsDirty,
+    eventsBaseline,
+    matchEventDrafts,
+    eventRows,
+    homeMembersById,
+    awayMembersById,
+  ]);
 
   useEffect(() => {
     if (!eventsOpen || eventRows.length === 0) {
@@ -610,6 +667,19 @@ export function MatchEditorCard({
     return payload;
   }
 
+  function addEventsToPayload(
+    payload: components["schemas"]["UpdateMatchRequest"],
+    events: MatchEventInput[],
+  ) {
+    payload.events = events;
+    if (eventsBaseline) {
+      payload.expected = {
+        ...payload.expected,
+        events: toEventInputs(eventsBaseline),
+      };
+    }
+  }
+
   function addEventRow() {
     const draft = createEventDraft();
     setEventRows((prev) => [...prev, draft]);
@@ -775,7 +845,7 @@ export function MatchEditorCard({
 
       const payload = buildMatchPayload(optionalScores);
       if (resolvedEvents) {
-        payload.events = resolvedEvents;
+        addEventsToPayload(payload, resolvedEvents);
       }
 
       const didSave = await handler(payload);
@@ -827,7 +897,7 @@ export function MatchEditorCard({
       }
 
       const payload = buildMatchPayload(optionalScores);
-      payload.events = resolvedEvents;
+      addEventsToPayload(payload, resolvedEvents);
 
       const didSave = await onSave(payload);
       if (!didSave) {
@@ -1402,6 +1472,15 @@ export function MatchEditorCard({
                     Annen hendelse
                   </button>
                 </div>
+
+                {eventsNotice ? (
+                  <p
+                    role="alert"
+                    className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-900 dark:text-amber-200"
+                  >
+                    {eventsNotice}
+                  </p>
+                ) : null}
 
                 {eventRows.length === 0 ? (
                   <p className="rounded-xl border border-dashed border-border py-6 text-center text-xs text-muted-foreground">
