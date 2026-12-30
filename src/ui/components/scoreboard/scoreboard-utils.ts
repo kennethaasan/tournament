@@ -6,11 +6,14 @@ import type {
 } from "./scoreboard-ui-types";
 import {
   SCREEN_BANNER_ROW_COST,
+  SCREEN_DENSE_TABLE_HEAD_HEIGHT_EM,
   SCREEN_LIVE_CARD_ROW_COST,
   SCREEN_LIVE_CARDS_PER_ROW,
   SCREEN_MATCH_ROWS,
   SCREEN_MIN_RESULT_ROWS,
   SCREEN_SECOND_TABLE_ROW_COST,
+  SCREEN_TABLE_HEAD_HEIGHT_EM,
+  SCREEN_TABLE_ROW_HEIGHT_EM,
 } from "./scoreboard-ui-types";
 
 export function isLiveMatch(status: ScoreboardMatch["status"]): boolean {
@@ -234,6 +237,28 @@ export function selectScreenMatches(
     (upcoming.length > 0 ? SCREEN_SECOND_TABLE_ROW_COST : 0);
 
   return { live, upcoming, results: finalized.slice(0, Math.max(0, rowsLeft)) };
+}
+
+/**
+ * Height of the group tables on the big screen, in em of their own text, so the
+ * text can be made small enough for all of them to fit.
+ */
+export function measureStandings(
+  rowsPerTable: number[],
+  dense = false,
+): {
+  tables: number;
+  heightEm: number;
+} {
+  const headHeightEm = dense
+    ? SCREEN_DENSE_TABLE_HEAD_HEIGHT_EM
+    : SCREEN_TABLE_HEAD_HEIGHT_EM;
+  const heightEm = rowsPerTable.reduce(
+    (total, rows) =>
+      total + headHeightEm + Math.max(rows, 1) * SCREEN_TABLE_ROW_HEIGHT_EM,
+    0,
+  );
+  return { tables: rowsPerTable.length, heightEm: Math.round(heightEm) };
 }
 
 export function formatCountdown(targetDate: Date): string {

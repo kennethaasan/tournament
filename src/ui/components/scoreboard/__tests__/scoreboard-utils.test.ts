@@ -14,6 +14,7 @@ import {
   formatVenueLabel,
   generateTeamColor,
   isLiveMatch,
+  measureStandings,
   parseSeasonTheme,
   parseThemeSource,
   seasonGradient,
@@ -648,5 +649,23 @@ describe("buildCompetitionGradient", () => {
     expect(result).toContain("radial-gradient");
     expect(result).toContain("#0B1F3A");
     expect(result).not.toContain("#F2F4FF 100%");
+  });
+});
+
+describe("measureStandings", () => {
+  it("adds up the headings and rows of every table", () => {
+    expect(measureStandings([4, 4])).toEqual({ tables: 2, heightEm: 21 });
+  });
+
+  it("takes less room per table when the headings are merged", () => {
+    const rows = [5, 5, 5, 5, 5];
+
+    expect(measureStandings(rows, true).heightEm).toBeLessThan(
+      measureStandings(rows).heightEm,
+    );
+  });
+
+  it("leaves a line for an empty table", () => {
+    expect(measureStandings([0])).toEqual(measureStandings([1]));
   });
 });

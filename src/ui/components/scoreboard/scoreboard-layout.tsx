@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useScoreboardPoll } from "@/ui/hooks/useScoreboardPoll";
+import { Julemodus } from "./julemodus/julemodus";
 import { FullHdFrame, ScoreboardBackground } from "./scoreboard-backdrop";
 import {
   ConnectionStatusIndicator,
@@ -115,6 +116,7 @@ export function ScoreboardScreen({
   }, [themePreference]);
 
   const useSeasonTheme = themeSource === "season";
+  const isJulemodus = useSeasonTheme && seasonFromPreference === "christmas";
 
   // Landing mode filters
   const [searchQuery, setSearchQuery] = useState("");
@@ -204,18 +206,21 @@ export function ScoreboardScreen({
       >
         <div
           className={
-            mode === "screen" ? "flex items-center gap-4" : "space-y-2"
+            mode === "screen" ? "flex min-w-0 items-center gap-4" : "space-y-2"
           }
         >
           {mode === "screen" ? (
             <>
-              <div>
-                <h1 className="font-display text-xl font-bold leading-tight tracking-tight">
+              {/* One line each, so a long name does not make the header taller */}
+              <div className="xl:max-w-64 xl:shrink-0">
+                <h1 className="font-display text-xl font-bold leading-tight tracking-tight xl:truncate">
                   {data.edition.competitionName}
                 </h1>
-                <p className="text-sm text-white/85">{data.edition.label}</p>
+                <p className="text-sm text-white/85 xl:truncate">
+                  {data.edition.label}
+                </p>
               </div>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-white/85">
+              <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm text-white/85">
                 {headerMeta ? <span>{headerMeta}</span> : null}
                 <span>
                   Oppdateres hvert {data.edition.scoreboardRotationSeconds}{" "}
@@ -274,7 +279,12 @@ export function ScoreboardScreen({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div
+          className={`flex flex-wrap items-center gap-2 ${
+            // One line, so a hidden header takes no more height than it needs
+            mode === "screen" ? "xl:shrink-0 xl:flex-nowrap" : ""
+          }`}
+        >
           <ModeToggle mode={mode} onChange={setMode} />
           <ThemeControls
             source={themeSource}
@@ -327,7 +337,10 @@ export function ScoreboardScreen({
   );
 
   return (
-    <div className="scoreboard-root relative min-h-screen">
+    <div
+      className="scoreboard-root relative min-h-screen"
+      data-julemodus={isJulemodus ? mode : undefined}
+    >
       <ScoreboardBackground
         primaryColor={theme.primaryColor}
         secondaryColor={theme.secondaryColor}
@@ -335,6 +348,9 @@ export function ScoreboardScreen({
         useSeasonTheme={useSeasonTheme}
         season={seasonFromPreference}
       />
+      {isJulemodus ? (
+        <Julemodus matches={data.matches} entryNames={entryNames} />
+      ) : null}
       <div className="relative z-10">
         {mode === "screen" ? <FullHdFrame>{content}</FullHdFrame> : content}
       </div>

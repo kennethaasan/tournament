@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { type CSSProperties, useMemo } from "react";
 import {
   EmptyState,
   StatusBadge,
@@ -20,6 +20,7 @@ import type {
   ScreenLayoutProps,
 } from "./scoreboard-ui-types";
 import {
+  SCREEN_DENSE_TABLES_FROM,
   SCREEN_GROUP_TABLES_LIMIT,
   SCREEN_STANDINGS_LIMIT,
   SCREEN_TOP_SCORERS_LIMIT,
@@ -30,6 +31,7 @@ import {
   formatMatchScore,
   formatVenueLabel,
   isLiveMatch,
+  measureStandings,
   selectScreenMatches,
 } from "./scoreboard-utils";
 
@@ -42,6 +44,11 @@ const SCREEN_TEXT_CLASS =
 // The tables size themselves from the text above, not from the compact variant.
 const SCREEN_TABLE_CLASS =
   "xl:text-[length:1em] xl:[&_thead_tr]:text-[length:0.7em] xl:[&_td]:px-[0.35em] xl:[&_td]:py-[0.25em] xl:[&_th]:px-[0.5em] xl:[&_th]:py-[0.35em]";
+// Nobody scrolls the column of group tables, so its text shrinks when there are
+// too many rows for the screen. The 6.5rem is the header and the
+// padding around the column, and the 0.5rem is the gap after each table.
+const SCREEN_STANDINGS_TEXT_CLASS =
+  "xl:text-[length:min(0.82em,(100vh-var(--screen-reserved,6.5rem)-var(--standings-tables)*0.5rem)/var(--standings-height))]";
 const SCREEN_HEADING_CLASS =
   "text-xs font-bold text-white xl:text-[length:0.85em]";
 
@@ -72,6 +79,16 @@ export function ScreenLayout({
   const visibleTables = useMemo(
     () => tables.slice(0, SCREEN_GROUP_TABLES_LIMIT),
     [tables],
+  );
+  const standingsSize = useMemo(
+    () =>
+      measureStandings(
+        visibleTables.length > 0
+          ? visibleTables.map((table) => table.standings.length)
+          : [visibleStandings.length],
+        visibleTables.length >= SCREEN_DENSE_TABLES_FROM,
+      ),
+    [visibleTables, visibleStandings],
   );
   const scheduledCount = useMemo(
     () => matches.filter((match) => match.status === "scheduled").length,
@@ -141,7 +158,15 @@ export function ScreenLayout({
 
         {/* Standings - sticky */}
         <div className="min-w-0">
-          <div className="sticky top-3 max-h-[calc(100vh-1rem)] space-y-2 overflow-auto xl:max-h-[calc(100vh-6.5rem)] xl:text-[length:0.82em]">
+          <div
+            className={`sticky top-3 max-h-[calc(100vh-1rem)] space-y-2 overflow-auto xl:max-h-[calc(100vh-6.5rem)] ${SCREEN_STANDINGS_TEXT_CLASS}`}
+            style={
+              {
+                "--standings-tables": standingsSize.tables,
+                "--standings-height": standingsSize.heightEm,
+              } as CSSProperties
+            }
+          >
             {visibleTables.length > 0 ? (
               <ScreenGroupTables
                 tables={visibleTables}
@@ -417,6 +442,7 @@ function ScreenGroupTables({ tables, entryNames }: ScreenGroupTablesProps) {
         <ScreenStandingsTable
           key={table.groupId}
           title={formatGroupTitle(table.groupCode, table.groupName)}
+          dense={tables.length >= SCREEN_DENSE_TABLES_FROM}
           standings={table.standings}
           entryNames={entryNames}
         />
@@ -429,18 +455,23 @@ type ScreenStandingsTableProps = {
   standings: ScoreboardStanding[];
   entryNames: Map<string, string>;
   title?: string;
+  /** Saves a line per table by using the title as the heading of the teams. */
+  dense?: boolean;
 };
 
 function ScreenStandingsTable({
   standings,
   entryNames,
   title = "Tabell",
+  dense = false,
 }: ScreenStandingsTableProps) {
   return (
     <section className="overflow-hidden rounded-lg border border-white/20 bg-white/5 shadow-xl backdrop-blur">
-      <div className="border-b border-white/10 px-2 py-1">
-        <h2 className={SCREEN_HEADING_CLASS}>{title}</h2>
-      </div>
+      {dense ? null : (
+        <div className="border-b border-white/10 px-2 py-1">
+          <h2 className={SCREEN_HEADING_CLASS}>{title}</h2>
+        </div>
+      )}
       <div className="overflow-auto">
         <Table variant="compact" fixed className={SCREEN_TABLE_CLASS}>
           <TableHead sticky>
@@ -448,7 +479,15 @@ function ScreenStandingsTable({
               <TableHeaderCell variant="compact" width="12%">
                 #
               </TableHeaderCell>
-              <TableHeaderCell variant="compact">Lag</TableHeaderCell>
+              <TableHeaderCell variant="compact">
+                {dense ? (
+                  <h2 className="truncate text-xs font-bold text-white xl:text-[length:1.3em]">
+                    {title}
+                  </h2>
+                ) : (
+                  "Lag"
+                )}
+              </TableHeaderCell>
               <TableHeaderCell variant="compact" width="14%" align="center">
                 K
               </TableHeaderCell>
@@ -522,11 +561,12 @@ function ScreenTopScorersTable({
             <EmptyState icon="scorers" title="Ingen mål enda" />
           </div>
         ) : (
-          <Table variant="compact" className={SCREEN_TABLE_CLASS}>
+          // Fixed, so a long name is cut short instead of pushing the goals out
+          <Table variant="compact" fixed className={SCREEN_TABLE_CLASS}>
             <TableHead sticky>
               <TableHeadRow variant="compact">
                 <TableHeaderCell variant="compact">Spiller</TableHeaderCell>
-                <TableHeaderCell variant="compact" width="30%" align="center">
+                <TableHeaderCell variant="compact" width="20%" align="center">
                   Mål
                 </TableHeaderCell>
               </TableHeadRow>

@@ -1,0 +1,705 @@
+/* Julemodus, the "Jul" season theme. Loaded together with the decorations, never
+   without. Every rule hangs on [data-julemodus] or an xmas- class. */
+
+[data-julemodus] {
+  --xmas-top: 10rem;
+  --xmas-stage: 7rem;
+  --xmas-gold: #ffd54a;
+  --xmas-font:
+    "Comic Sans MS", "Comic Sans", "Chalkboard SE", "Comic Neue",
+    var(--font-plus-jakarta), sans-serif;
+  padding-top: var(--xmas-top);
+  padding-bottom: var(--xmas-stage);
+}
+
+/* Panels are presents: loud paper, candy cane trim and labels in Comic Sans.
+   They stay opaque, which hides the decorations behind them. Dropping the blur
+   also spares a weak TV computer from blurring moving snow on every frame. */
+[data-julemodus] {
+  --xmas-paper: #a50f24;
+  --xmas-paper-2: #8f0a1d;
+  --xmas-cream: #fff1cf;
+}
+
+[data-julemodus] :is(.backdrop-blur, .backdrop-blur-sm) {
+  backdrop-filter: none;
+  background-color: var(--xmas-paper-2);
+  border-color: var(--xmas-gold);
+}
+
+[data-julemodus] :is(section, article, div).backdrop-blur,
+[data-julemodus] header.border-b {
+  --xmas-trim: clamp(3px, 0.46vh, 5px);
+  border: var(--xmas-trim) solid transparent;
+  border-radius: 1rem;
+  background:
+    linear-gradient(var(--xmas-paper), var(--xmas-paper-2)) padding-box,
+    repeating-linear-gradient(-45deg, #fff 0 10px, #e0142f 10px 20px) border-box;
+  font-family: var(--xmas-font);
+}
+
+/* Red and green paper by turns, and green where a panel is alone in its column */
+[data-julemodus] section.backdrop-blur:is(:nth-of-type(even), :only-child) {
+  --xmas-paper: #0b6b3a;
+  --xmas-paper-2: #07522b;
+}
+
+/* Matches being played now sit in a sunburst */
+[data-julemodus] article[aria-current] {
+  border-color: var(--xmas-gold);
+  background:
+    repeating-conic-gradient(#c4122f 0 12deg, #a80e26 12deg 24deg) padding-box,
+    repeating-linear-gradient(-45deg, #ffd54a 0 10px, #0b6b3a 10px 20px)
+    border-box;
+}
+
+[data-julemodus] header.border-b {
+  padding: 0.75rem 1rem;
+}
+
+/* Labels: gold lettering with snow on top and a bauble at the end */
+[data-julemodus] h2 {
+  color: var(--xmas-gold);
+  font-family: var(--xmas-font);
+  font-weight: 900;
+  text-shadow:
+    1px 1px 0 #000,
+    2px 2px 0 #0006;
+}
+
+[data-julemodus] section.backdrop-blur > :first-child:has(h2) {
+  background:
+    radial-gradient(circle at 50% -7px, #fff 10px, #0000 11px) 0 0 / 20px 5px
+    repeat-x,
+    repeating-linear-gradient(-45deg, #0003 0 14px, #0000 14px 28px);
+}
+
+/* Column headings on a gift tag */
+[data-julemodus] thead.backdrop-blur,
+[data-julemodus] thead {
+  background: var(--xmas-cream);
+}
+
+[data-julemodus] thead :is(tr, th, h2) {
+  color: #7a0818;
+  text-shadow: none;
+}
+
+[data-julemodus] tbody tr {
+  background-color: #0000;
+  border-color: #fff3;
+}
+
+[data-julemodus] tbody tr:nth-child(even) {
+  background-color: #0000002e;
+}
+
+/* Muted greys turn muddy on bright paper */
+[data-julemodus]
+  :is(tbody, li, article, .backdrop-blur)
+  [class*="text-white/"]:not(thead *) {
+  color: #fff6dd;
+}
+
+/* The place in the table is a bauble. The size follows the text, so it fits the
+   row however many tables there are. */
+[data-julemodus] td:first-child:is(.font-bold, .font-semibold) {
+  /* Room for the whole bauble where the column is as narrow as the number */
+  padding-inline: 0.55em;
+  text-align: center;
+  color: #4a0410;
+  background: radial-gradient(
+    circle at center,
+    #ffe78a 0.3em,
+    #f0a500 0.76em,
+    #0000 0.82em
+  );
+}
+
+[data-julemodus]
+  table:has(td:first-child:is(.font-bold, .font-semibold))
+  th:first-child {
+  padding-inline: 0;
+  text-align: center;
+}
+
+/* Points, goals and results in the lights of an old scoreboard */
+[data-julemodus] td:not(:first-child):is(.font-bold, .font-semibold) {
+  color: var(--xmas-gold);
+  text-shadow: 1px 1px 0 #000;
+}
+
+[data-julemodus] article .shrink-0.tabular-nums {
+  padding-inline: 0.45em;
+  border: 1px solid var(--xmas-gold);
+  border-radius: 0.3em;
+  background: #111;
+  color: var(--xmas-gold);
+}
+
+/* Cheap wrapping paper over the theme's own background, under its snow */
+[data-julemodus] > :first-child::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 50% 0, #e0142fcc, #0000 70%),
+    repeating-linear-gradient(45deg, #a50f24 0 3rem, #8c0b1d 3rem 6rem);
+}
+
+/* Same snow as the Christmas theme, but bigger and moved with transform. */
+[data-julemodus] .scoreboard-snow {
+  position: fixed;
+  inset: -1440px 0 0;
+  mix-blend-mode: normal;
+  background-image:
+    radial-gradient(3px 3px at 20px 30px, #fff 60%, transparent),
+    radial-gradient(4px 4px at 120px 80px, #fff 60%, transparent),
+    radial-gradient(6px 6px at 260px 140px, #ffffffd9 60%, transparent),
+    radial-gradient(5px 5px at 90px 330px, #fff 60%, transparent),
+    radial-gradient(8px 8px at 400px 210px, #ffffffd9 60%, transparent);
+  background-size:
+    180px 180px,
+    240px 240px,
+    360px 360px,
+    288px 480px,
+    480px 720px;
+  animation: none;
+  will-change: transform;
+}
+
+.xmas-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  color: #fff;
+  font-family: var(--xmas-font);
+}
+
+.xmas-frame {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+
+/* Fairy lights: one wire that stays put and two sets of bulbs that take turns. */
+.xmas-wire,
+.xmas-lights {
+  position: absolute;
+  inset: 0;
+}
+
+.xmas-wire {
+  height: 26px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='26'%3E%3Cpath d='M0 3q40 12 80 0t80 0' fill='none' stroke='%230b4d2a' stroke-width='3'/%3E%3C/svg%3E")
+    repeat-x;
+}
+
+.xmas-lights {
+  --xmas-bulb-1: #ff3b3b;
+  --xmas-bulb-2: #ffe14a;
+  --xmas-shift: 0px;
+  background-image:
+    radial-gradient(circle, #fff 1px, var(--xmas-bulb-1) 3px 6px, #0000 7px),
+    radial-gradient(circle, #fff 1px, var(--xmas-bulb-2) 3px 6px, #0000 7px),
+    radial-gradient(circle, #fff 1px, var(--xmas-bulb-1) 3px 6px, #0000 7px),
+    radial-gradient(circle, #fff 1px, var(--xmas-bulb-2) 3px 6px, #0000 7px),
+    radial-gradient(circle, #fff 1px, var(--xmas-bulb-2) 3px 6px, #0000 7px),
+    radial-gradient(circle, #fff 1px, var(--xmas-bulb-1) 3px 6px, #0000 7px);
+  background-repeat: repeat-x, repeat-x, repeat-y, repeat-y, repeat-y, repeat-y;
+  background-size:
+    160px 20px,
+    160px 20px,
+    14px 160px,
+    14px 160px,
+    14px 160px,
+    14px 160px;
+  background-position:
+    var(--xmas-shift) 5px,
+    calc(var(--xmas-shift) + 80px) 5px,
+    0 var(--xmas-shift),
+    0 calc(var(--xmas-shift) + 80px),
+    100% var(--xmas-shift),
+    100% calc(var(--xmas-shift) + 80px);
+}
+
+.xmas-lights--b {
+  --xmas-bulb-1: #39ff88;
+  --xmas-bulb-2: #35c8ff;
+  --xmas-shift: 40px;
+}
+
+/* Sign at the top */
+.xmas-top {
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--xmas-top);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 1.75rem 1.25rem 0.5rem;
+}
+
+.xmas-sign {
+  min-width: 0;
+  text-align: center;
+}
+
+.xmas-headline,
+.xmas-goal-text {
+  font-weight: 900;
+  line-height: 1.1;
+  color: var(--xmas-gold);
+  text-shadow:
+    2px 2px 0 #c4122f,
+    4px 4px 0 #06331d;
+}
+
+.xmas-headline {
+  font-size: clamp(1.6rem, 5vw, 3.5rem);
+}
+
+.xmas-joke {
+  margin-top: 0.4rem;
+  font-size: clamp(0.95rem, 2vw, 1.5rem);
+  font-weight: 700;
+  line-height: 1.2;
+  text-shadow: 0 2px 4px #000;
+}
+
+.xmas-dancer {
+  flex: none;
+  height: 90%;
+  max-height: 7rem;
+}
+
+/* Stage at the bottom */
+.xmas-stage {
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--xmas-stage);
+  /* Snowdrifts of two sizes, so the ground does not look like a white bar */
+  background:
+    radial-gradient(ellipse at 50% 100%, #fff 69%, #0000 71%) 0 100% / 11rem
+    1.4rem repeat-x,
+    radial-gradient(ellipse at 50% 100%, #e6f0fa 69%, #0000 71%) 5rem 100% /
+    17rem 1.9rem repeat-x,
+    linear-gradient(#fff 0 0) bottom / 100% 0.4rem no-repeat;
+}
+
+.xmas-stage > * {
+  position: absolute;
+  bottom: 0.3rem;
+}
+
+.xmas-pitch {
+  left: 4%;
+  width: min(24rem, 62%);
+  height: 80%;
+}
+
+.xmas-player {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 100%;
+}
+
+.xmas-player--right {
+  right: 0;
+  left: auto;
+  scale: -1 1;
+}
+
+.xmas-pass {
+  position: absolute;
+  inset: auto 4rem 0.2rem;
+  height: 1.5rem;
+}
+
+.xmas-ball {
+  height: 100%;
+}
+
+/* Bigger than the stage: they stand behind the tables and show as much of
+   themselves as the content above leaves room for. */
+.xmas-tree {
+  right: 3%;
+  height: 94%;
+}
+
+.xmas-giant {
+  display: none;
+  height: min(18rem, 30vh);
+}
+
+.xmas-giant--nisse {
+  right: 19%;
+}
+
+.xmas-giant--reindeer {
+  right: 32%;
+}
+
+.xmas-walk {
+  white-space: nowrap;
+  right: 24%;
+  height: 72%;
+}
+
+.xmas-walker {
+  display: inline-block;
+  height: 100%;
+}
+
+.xmas-sleigh {
+  right: 36%;
+  height: 78%;
+}
+
+/* Nisser who peek in where the content leaves room beside it */
+.xmas-peek {
+  display: none;
+  position: absolute;
+  height: 11rem;
+}
+
+.xmas-peek--left {
+  top: 34%;
+  left: 0.5rem;
+}
+
+.xmas-peek--right {
+  top: 58%;
+  right: 0.5rem;
+}
+
+@media (min-width: 1840px) {
+  [data-julemodus="landing"] .xmas-peek {
+    display: block;
+  }
+}
+
+/* Goal! */
+.xmas-goal {
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(0.5rem, 4vw, 4rem);
+  padding: 0 0.75rem;
+  background: repeating-linear-gradient(
+    -45deg,
+    #c4122f 0 40px,
+    #0b6b3a 40px 80px
+  );
+}
+
+.xmas-goal-text {
+  min-width: 0;
+  /* Never taller than the strip it stands in */
+  font-size: min(clamp(1.3rem, 4.2vw, 4rem), var(--xmas-stage) * 0.62);
+  text-align: center;
+  text-shadow:
+    0 0 0.5rem #000,
+    3px 3px 0 #000;
+}
+
+.xmas-jumper {
+  flex: none;
+  height: 84%;
+}
+
+.xmas-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, #ffd54acc, #ff8a0066 60%, #0000);
+}
+
+.xmas-confetti {
+  display: none;
+  position: absolute;
+  top: -2rem;
+  width: 1.2rem;
+  height: 1.9rem;
+}
+
+@media (max-width: 639px) {
+  [data-julemodus] {
+    --xmas-top: 6.5rem;
+    --xmas-stage: 5.5rem;
+  }
+
+  .xmas-top {
+    gap: 0.5rem;
+  }
+
+  .xmas-dancer {
+    height: 70%;
+  }
+}
+
+/* The big screen hides its header, so the sign takes over that space */
+[data-julemodus="screen"] {
+  --xmas-top: 7.5rem;
+  padding-top: 0;
+}
+
+[data-julemodus="screen"] header.border-b {
+  min-height: var(--xmas-top);
+}
+
+/* The big screen at the size where it must fit without scrolling. The sign moves
+   into the header's space, which is empty when the controls are hidden, and the
+   rows shrink to make room for the stage. */
+@media (min-width: 80rem) {
+  [data-julemodus="screen"] {
+    --xmas-top: 5.25rem;
+    --xmas-stage: clamp(3.25rem, 12vh - 2.1rem, 6rem);
+    --screen-reserved: calc(10.25rem + var(--xmas-stage));
+  }
+
+  [data-julemodus="screen"] header.border-b {
+    height: var(--xmas-top);
+    padding-block: 0;
+    border-radius: 0;
+  }
+
+  [data-julemodus="screen"] #screen-panel > div {
+    padding-inline: 1.75rem;
+    font-size: min(
+      1.5rem,
+      (100vh - 12.5rem - var(--xmas-stage)) *
+      0.028,
+      1.25vw
+    );
+  }
+
+  [data-julemodus="screen"] #screen-panel .sticky.overflow-auto {
+    max-height: calc(100vh - 7rem - var(--xmas-stage));
+  }
+
+  [data-julemodus="screen"] .xmas-tree {
+    height: min(20rem, 33vh);
+  }
+
+  [data-julemodus="screen"] .xmas-giant {
+    display: block;
+  }
+
+  [data-julemodus="screen"] .xmas-top {
+    gap: 2rem;
+    padding: 1.6rem 2rem 0;
+  }
+
+  [data-julemodus="screen"] .xmas-sign {
+    display: flex;
+    align-items: baseline;
+    gap: 2.5rem;
+  }
+
+  [data-julemodus="screen"] .xmas-headline {
+    font-size: 2.5rem;
+    white-space: nowrap;
+  }
+
+  [data-julemodus="screen"] .xmas-joke {
+    margin: 0;
+    font-size: 1.75rem;
+    white-space: nowrap;
+  }
+
+  /* Taller than the strip, so they look up from behind the tables */
+  [data-julemodus="screen"] .xmas-dancer {
+    align-self: flex-start;
+    height: 7rem;
+  }
+}
+
+/* Movement: only transform and opacity, and nothing blinks more than about once
+   a second. Without it the figures stand still where they are placed above. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-julemodus] .scoreboard-snow {
+    animation: xmas-snow 70s linear infinite;
+  }
+
+  .xmas-blink-a {
+    animation: xmas-blink 1.8s step-end infinite;
+  }
+
+  .xmas-blink-b {
+    animation: xmas-blink 1.8s step-end -0.9s infinite;
+  }
+
+  .xmas-dancer,
+  .xmas-giant,
+  .xmas-walker,
+  .xmas-player {
+    transform-origin: 50% 100%;
+    animation: xmas-waddle 1.4s ease-in-out infinite alternate;
+  }
+
+  .xmas-dancer--late,
+  .xmas-player--right {
+    animation-delay: -0.7s;
+  }
+
+  .xmas-pass {
+    animation: xmas-pass 1.4s linear infinite alternate;
+  }
+
+  .xmas-ball {
+    animation: xmas-bounce 0.7s cubic-bezier(0.2, 0.7, 0.4, 1) infinite
+      alternate;
+  }
+
+  .xmas-walk {
+    right: auto;
+    left: 0;
+    width: 100%;
+    animation: xmas-cross 48s linear -20s infinite;
+  }
+
+  .xmas-sleigh {
+    right: auto;
+    left: 0;
+    animation: xmas-drive 40s linear infinite;
+  }
+
+  .xmas-peek--left {
+    animation: xmas-peek-left 22s ease-in-out infinite;
+  }
+
+  .xmas-peek--right {
+    animation: xmas-peek-right 22s ease-in-out -11s infinite;
+  }
+
+  .xmas-layer:has(.xmas-goal) .xmas-giant,
+  .xmas-goal .xmas-jumper {
+    animation: xmas-jump 0.5s ease-out infinite alternate;
+  }
+
+  .xmas-goal .xmas-jumper--late {
+    animation-delay: -0.5s;
+  }
+
+  .xmas-goal-text {
+    animation: xmas-pulse 0.8s ease-in-out infinite alternate;
+  }
+
+  .xmas-glow {
+    animation: xmas-glow 2s ease-in-out infinite alternate;
+  }
+
+  .xmas-confetti {
+    display: block;
+    animation: xmas-fall 3.5s linear var(--xmas-delay) 2 backwards;
+  }
+}
+
+@keyframes xmas-snow {
+  to {
+    transform: translateY(1440px);
+  }
+}
+
+@keyframes xmas-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@keyframes xmas-waddle {
+  from {
+    transform: rotate(-7deg);
+  }
+  to {
+    transform: rotate(7deg);
+  }
+}
+
+@keyframes xmas-pass {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(calc(100% - 1.5rem));
+  }
+}
+
+@keyframes xmas-bounce {
+  to {
+    transform: translateY(-2.2rem) rotate(140deg);
+  }
+}
+
+@keyframes xmas-cross {
+  from {
+    transform: translateX(-16rem);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes xmas-drive {
+  0%,
+  20% {
+    transform: translateX(-100%);
+  }
+  50%,
+  100% {
+    transform: translateX(100vw);
+  }
+}
+
+@keyframes xmas-peek-left {
+  0%,
+  55%,
+  100% {
+    transform: translateX(-130%);
+  }
+  65%,
+  90% {
+    transform: rotate(8deg);
+  }
+}
+
+@keyframes xmas-peek-right {
+  0%,
+  55%,
+  100% {
+    transform: translateX(130%);
+  }
+  65%,
+  90% {
+    transform: rotate(-8deg);
+  }
+}
+
+@keyframes xmas-jump {
+  to {
+    transform: translateY(-14%) rotate(6deg);
+  }
+}
+
+@keyframes xmas-pulse {
+  to {
+    transform: scale(1.06);
+  }
+}
+
+@keyframes xmas-glow {
+  to {
+    opacity: 0.45;
+  }
+}
+
+@keyframes xmas-fall {
+  to {
+    transform: translateY(115vh) rotate(900deg);
+  }
+}
