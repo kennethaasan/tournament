@@ -371,49 +371,6 @@ describe("MatchEditorCard event sync", () => {
     expect(payload?.events?.[0]?.squad_member_id).toBe("squad-member-1");
   });
 
-  test("lists players alphabetically when picking a scorer", async () => {
-    matchDetailData = { ...baseMatch, events: [] };
-    const member = (id: string, name: string) => ({
-      membership_id: id,
-      person: { id, full_name: name },
-      role: "player",
-      status: "active",
-    });
-    rosterData = {
-      members: [
-        member("m-1", "Øyvind Test"),
-        member("m-2", "Carl Test"),
-        member("m-3", "Anders Test"),
-      ],
-    };
-    squadMembersData = [];
-
-    render(
-      <MatchEditorCard
-        match={baseMatch}
-        entries={entries}
-        entryMap={new Map(entries.map((entry) => [entry.entry.id, entry]))}
-        venues={[]}
-        isSaving={false}
-        isDeleting={false}
-        onSave={async () => true}
-        onDelete={async () => true}
-      />,
-    );
-
-    fireEvent.click(screen.getByRole("button", { name: /Annen hendelse/i }));
-
-    const playerSelect = await screen.findByRole("combobox", {
-      name: "Spiller",
-    });
-    expect(
-      within(playerSelect)
-        .getAllByRole("option")
-        .slice(1)
-        .map((option) => option.textContent),
-    ).toEqual(["Anders Test", "Carl Test", "Øyvind Test"]);
-  });
-
   test("requires confirmation before deleting a match", async () => {
     matchDetailData = { ...baseMatch, events: [] };
     const onDelete = vi.fn(async () => true);
@@ -456,6 +413,49 @@ describe("MatchEditorCard event sync", () => {
     await waitFor(() => {
       expect(onDelete).toHaveBeenCalledTimes(1);
     });
+  });
+
+  test("lists players alphabetically when picking a scorer", async () => {
+    matchDetailData = { ...baseMatch, events: [] };
+    const member = (id: string, name: string) => ({
+      membership_id: id,
+      person: { id, full_name: name },
+      role: "player",
+      status: "active",
+    });
+    rosterData = {
+      members: [
+        member("m-1", "Øyvind Test"),
+        member("m-2", "Carl Test"),
+        member("m-3", "Anders Test"),
+      ],
+    };
+    squadMembersData = [];
+
+    render(
+      <MatchEditorCard
+        match={baseMatch}
+        entries={entries}
+        entryMap={new Map(entries.map((entry) => [entry.entry.id, entry]))}
+        venues={[]}
+        isSaving={false}
+        isDeleting={false}
+        onSave={async () => true}
+        onDelete={async () => true}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /Annen hendelse/i }));
+
+    const playerSelect = await screen.findByRole("combobox", {
+      name: "Spiller",
+    });
+    expect(
+      within(playerSelect)
+        .getAllByRole("option")
+        .slice(1)
+        .map((option) => option.textContent),
+    ).toEqual(["Anders Test", "Carl Test", "Øyvind Test"]);
   });
 
   test("increments score with steppers, toggles 1-click status, and auto-syncs goal events", async () => {
