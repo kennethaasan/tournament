@@ -42,6 +42,7 @@ import {
   buildRosterOptions,
   createEventDraft,
   deriveOptionalScoreInputs,
+  getSelectableRosterOptions,
   hasAnyScoreValues,
   hasFormValueChanges,
   normalizeMatchStatus,
@@ -1478,13 +1479,15 @@ export function MatchEditorCard({
                                   <option value="">
                                     Velg spiller (valgfritt)
                                   </option>
-                                  {(row.eventType === "own_goal"
-                                    ? row.teamSide === "home"
-                                      ? awayRosterOptions
-                                      : homeRosterOptions
-                                    : row.teamSide === "home"
-                                      ? homeRosterOptions
-                                      : awayRosterOptions
+                                  {getSelectableRosterOptions(
+                                    row.eventType === "own_goal"
+                                      ? row.teamSide === "home"
+                                        ? awayRosterOptions
+                                        : homeRosterOptions
+                                      : row.teamSide === "home"
+                                        ? homeRosterOptions
+                                        : awayRosterOptions,
+                                    row.membershipId,
                                   ).map((opt) => (
                                     <option key={opt.value} value={opt.value}>
                                       {opt.label}

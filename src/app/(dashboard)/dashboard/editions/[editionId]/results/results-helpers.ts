@@ -263,9 +263,23 @@ export function buildRosterOptions(
       value: m.membership_id,
       label: jerseyNumber ? `${name} (#${jerseyNumber})` : name,
       jerseyNumber,
+      isRemoved: m.status === "inactive",
       warning: !jerseyNumber
         ? "Mangler draktnummer for denne utgaven"
         : undefined,
     };
   });
+}
+
+/**
+ * Players removed from the team cannot be picked, but stay visible on events
+ * where they are already registered.
+ */
+export function getSelectableRosterOptions(
+  options: RosterOption[],
+  selectedMembershipId: string,
+): RosterOption[] {
+  return options.filter(
+    (option) => !option.isRemoved || option.value === selectedMembershipId,
+  );
 }

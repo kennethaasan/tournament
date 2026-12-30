@@ -371,6 +371,97 @@ describe("MatchEditorCard event sync", () => {
     expect(payload?.events?.[0]?.squad_member_id).toBe("squad-member-1");
   });
 
+  test("hides removed players unless they are already registered on the event", async () => {
+    matchDetailData = {
+      ...baseMatch,
+      events: [
+        {
+          id: "event-1",
+          match_id: "match-1",
+          team_side: "home",
+          event_type: "goal",
+          minute: 3,
+          stoppage_time: null,
+          squad_member_id: "squad-member-removed",
+        },
+      ],
+    };
+    rosterData = {
+      members: [
+        {
+          membership_id: "member-active",
+          person: { id: "person-1", full_name: "Active Player" },
+          role: "player",
+          status: "active",
+        },
+        {
+          membership_id: "member-removed",
+          person: { id: "person-2", full_name: "Removed Scorer" },
+          role: "player",
+          status: "inactive",
+        },
+        {
+          membership_id: "member-removed-unused",
+          person: { id: "person-3", full_name: "Removed Player" },
+          role: "player",
+          status: "inactive",
+        },
+      ],
+    };
+    squadMembersData = [
+      {
+        id: "squad-member-removed",
+        squad_id: "squad-1",
+        membership_id: "member-removed",
+        person_id: "person-2",
+        jersey_number: 7,
+      },
+    ];
+
+    render(
+      <MatchEditorCard
+        match={baseMatch}
+        entries={entries}
+        entryMap={new Map(entries.map((entry) => [entry.entry.id, entry]))}
+        venues={[]}
+        isSaving={false}
+        isDeleting={false}
+        onSave={async () => true}
+        onDelete={async () => true}
+      />,
+    );
+
+    const registeredSelect = await screen.findByRole("combobox", {
+      name: "Spiller",
+    });
+    await waitFor(() => {
+      expect(registeredSelect).toHaveValue("member-removed");
+    });
+    expect(
+      within(registeredSelect).getByRole("option", { name: /Active Player/ }),
+    ).toBeInTheDocument();
+    expect(
+      within(registeredSelect).queryByRole("option", {
+        name: /Removed Player/,
+      }),
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Annen hendelse/i }));
+
+    const newSelect = screen
+      .getAllByRole("combobox", { name: "Spiller" })
+      .find((select) => (select as HTMLSelectElement).value === "");
+    if (!newSelect) {
+      throw new TypeError("Expected a player select for the new event");
+    }
+    expect(
+      within(newSelect).getByRole("option", { name: /Active Player/ }),
+    ).toBeInTheDocument();
+    expect(
+      within(newSelect).queryByRole("option", { name: /Removed/ }),
+    ).not.toBeInTheDocument();
+  });
+
   test("requires confirmation before deleting a match", async () => {
     matchDetailData = { ...baseMatch, events: [] };
     const onDelete = vi.fn(async () => true);
