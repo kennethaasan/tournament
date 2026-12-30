@@ -4,13 +4,12 @@ import type {
   ScoreboardData,
   ScoreboardMatch,
 } from "@/modules/public/scoreboard-types";
-import { HarryLayer } from "@/ui/components/scoreboard/harry/harry-layer";
-import { parseHarryMode } from "@/ui/components/scoreboard/harry/harry-mode";
+import { JulemodusLayer } from "@/ui/components/scoreboard/julemodus/julemodus-layer";
 import {
   countGoals,
   detectGoals,
   GOAL_CELEBRATION_MS,
-} from "@/ui/components/scoreboard/harry/use-goal-celebration";
+} from "@/ui/components/scoreboard/julemodus/use-goal-celebration";
 import { ScoreboardScreen } from "@/ui/components/scoreboard/scoreboard-layout";
 
 let query = "";
@@ -88,7 +87,7 @@ function renderScoreboard(search: string) {
   );
   return {
     root: container.querySelector(".scoreboard-root"),
-    layer: () => container.querySelector(".harry-layer"),
+    layer: () => container.querySelector(".xmas-layer"),
   };
 }
 
@@ -101,59 +100,50 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("parseHarryMode", () => {
-  test.each(["1", "true", "ja", " JA "])("%j turns it on", (value) => {
-    expect(parseHarryMode(value)).toBe(true);
+describe("the Jul theme", () => {
+  test.each([
+    ["another season is chosen", "season", "summer"],
+    ["the competition's own colours are chosen", "competition", "christmas"],
+  ])("leaves the scoreboard alone when %s", async (_name, source, season) => {
+    window.localStorage.setItem("scoreboard-theme-source", source);
+    window.localStorage.setItem("scoreboard-season-theme", season);
+    const { root, layer } = renderScoreboard("");
+
+    await waitFor(() => expect(root).not.toHaveAttribute("data-julemodus"));
+    expect(layer()).toBeNull();
   });
 
-  test.each([null, undefined, "", "0", "false", "nei", "2", "harry"])(
-    "%j leaves it off",
-    (value) => {
-      expect(parseHarryMode(value)).toBe(false);
-    },
-  );
-});
+  test.each([
+    ["2026-12-01T12:00:00Z", true],
+    ["2026-11-30T12:00:00Z", false],
+    ["2027-01-02T12:00:00Z", false],
+  ])("comes by itself in December: %s", (now, expected) => {
+    vi.useFakeTimers({ now: new Date(now), toFake: ["Date"] });
+    const { root } = renderScoreboard("");
 
-describe("scoreboard with ?harry=", () => {
-  test.each(["", "mode=screen", "harry=0", "harry=tull&mode=screen"])(
-    "is unchanged with %j",
-    async (search) => {
-      const { root, layer } = renderScoreboard(search);
-      // Give a wrongly started import time to show up
-      await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
-
-      expect(root).not.toHaveAttribute("data-harry");
-      expect(layer()).toBeNull();
-      expect(screen.getByLabelText("Velg temakilde")).toBeInTheDocument();
-    },
-  );
+    expect(root?.hasAttribute("data-julemodus")).toBe(expected);
+  });
 
   test("decorates the public view", async () => {
-    const { root, layer } = renderScoreboard("harry=1");
+    const { root, layer } = renderScoreboard("theme=jul");
 
     await waitFor(() => expect(layer()).toBeInTheDocument());
-    expect(root).toHaveAttribute("data-harry", "landing");
+    expect(root).toHaveAttribute("data-julemodus", "landing");
     expect(screen.getByText("Kampoversikt")).toBeInTheDocument();
+    expect(screen.getByLabelText("Velg sesongtema")).toHaveValue("christmas");
   });
 
-  test("combines with the big screen, whatever theme is stored", async () => {
-    window.localStorage.setItem("scoreboard-theme-source", "competition");
-    window.localStorage.setItem("scoreboard-season-theme", "summer");
-    const { root, layer } = renderScoreboard(
-      "theme=winter&mode=screen&harry=1",
-    );
+  test("decorates the big screen", async () => {
+    const { root, layer } = renderScoreboard("theme=jul&mode=screen");
 
     await waitFor(() => expect(layer()).toBeInTheDocument());
-    await waitFor(() => expect(root).toHaveAttribute("data-harry", "screen"));
-    expect(root?.querySelector(".scoreboard-snow--christmas")).not.toBeNull();
-    // The viewer's own choice is still there when harry mode is gone
-    expect(window.localStorage.getItem("scoreboard-season-theme")).toBe(
-      "summer",
+    await waitFor(() =>
+      expect(root).toHaveAttribute("data-julemodus", "screen"),
     );
   });
 
   test("hides the decorations from screen readers", async () => {
-    const { layer } = renderScoreboard("harry=1");
+    const { layer } = renderScoreboard("theme=jul");
 
     await waitFor(() => expect(layer()).toBeInTheDocument());
     expect(layer()).toHaveAttribute("aria-hidden", "true");
@@ -208,7 +198,7 @@ describe("goal celebration", () => {
         home: { entryId: null, name: "Tinselvik", score: goals },
       });
     const { rerender, unmount } = render(
-      <HarryLayer
+      <JulemodusLayer
         matches={[createMatch(0, 0), other(0)]}
         entryNames={noNames}
       />,
@@ -216,7 +206,7 @@ describe("goal celebration", () => {
     expect(screen.queryByText(/^Mål for/u)).toBeNull();
 
     rerender(
-      <HarryLayer
+      <JulemodusLayer
         matches={[createMatch(1, 0), other(1)]}
         entryNames={noNames}
       />,

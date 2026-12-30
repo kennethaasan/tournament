@@ -6,7 +6,7 @@ import type { ScoreboardMatch } from "../scoreboard-ui-types";
 export const GOAL_CELEBRATION_MS = 10_000;
 const MAX_WAITING_GOALS = 3;
 
-export type HarryGoal = {
+export type CelebratedGoal = {
   key: string;
   matchId: string;
   team: string;
@@ -35,8 +35,8 @@ export function detectGoals(
   previous: ReadonlyMap<string, GoalCount>,
   matches: ScoreboardMatch[],
   entryNames: ReadonlyMap<string, string>,
-): HarryGoal[] {
-  const goals: HarryGoal[] = [];
+): CelebratedGoal[] {
+  const goals: CelebratedGoal[] = [];
 
   for (const match of matches) {
     const before = previous.get(match.id);
@@ -68,9 +68,9 @@ export function detectGoals(
 export function useGoalCelebration(
   matches: ScoreboardMatch[],
   entryNames: ReadonlyMap<string, string>,
-): HarryGoal | null {
+): CelebratedGoal | null {
   const previousRef = useRef<Map<string, GoalCount> | null>(null);
-  const [queue, setQueue] = useState<HarryGoal[]>([]);
+  const [queue, setQueue] = useState<CelebratedGoal[]>([]);
 
   useEffect(() => {
     const goals = previousRef.current

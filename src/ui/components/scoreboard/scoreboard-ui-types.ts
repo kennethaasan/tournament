@@ -77,4 +77,10 @@ export const SCREEN_MIN_RESULT_ROWS = 4;
 export const SCREEN_TOP_SCORERS_LIMIT = 10;
 export const SCREEN_STANDINGS_LIMIT = 8;
 export const SCREEN_GROUP_TABLES_LIMIT = 6;
+export const SCREEN_DENSE_TABLES_FROM = 5;
+// A group table's title and column headings, and one of its rows. Measured in
+// the browser and rounded up.
+export const SCREEN_TABLE_HEAD_HEIGHT_EM = 3.1;
+export const SCREEN_DENSE_TABLE_HEAD_HEIGHT_EM = 1.9;
+export const SCREEN_TABLE_ROW_HEIGHT_EM = 1.85;
 export const CONTROLS_HIDE_DELAY_MS = 3000;

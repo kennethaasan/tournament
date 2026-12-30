@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useScoreboardPoll } from "@/ui/hooks/useScoreboardPoll";
-import { HARRY_PARAM, HarryMode, parseHarryMode } from "./harry/harry-mode";
+import { Julemodus } from "./julemodus/julemodus";
 import { FullHdFrame, ScoreboardBackground } from "./scoreboard-backdrop";
 import {
   ConnectionStatusIndicator,
@@ -115,9 +115,8 @@ export function ScoreboardScreen({
     return themePreference;
   }, [themePreference]);
 
-  // Harry mode builds on the Christmas theme, whatever theme is stored
-  const harryMode = parseHarryMode(searchParams?.get(HARRY_PARAM));
-  const useSeasonTheme = harryMode || themeSource === "season";
+  const useSeasonTheme = themeSource === "season";
+  const isJulemodus = useSeasonTheme && seasonFromPreference === "christmas";
 
   // Landing mode filters
   const [searchQuery, setSearchQuery] = useState("");
@@ -207,7 +206,7 @@ export function ScoreboardScreen({
       >
         <div
           className={
-            mode === "screen" ? "flex items-center gap-4" : "space-y-2"
+            mode === "screen" ? "flex min-w-0 items-center gap-4" : "space-y-2"
           }
         >
           {mode === "screen" ? (
@@ -277,17 +276,20 @@ export function ScoreboardScreen({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div
+          className={`flex flex-wrap items-center gap-2 ${
+            // One line, so a hidden header takes no more height than it needs
+            mode === "screen" ? "xl:shrink-0 xl:flex-nowrap" : ""
+          }`}
+        >
           <ModeToggle mode={mode} onChange={setMode} />
-          {harryMode ? null : (
-            <ThemeControls
-              source={themeSource}
-              onSourceChange={setThemeSource}
-              season={themePreference}
-              onSeasonChange={setThemePreference}
-              showSeason={useSeasonTheme}
-            />
-          )}
+          <ThemeControls
+            source={themeSource}
+            onSourceChange={setThemeSource}
+            season={themePreference}
+            onSeasonChange={setThemePreference}
+            showSeason={useSeasonTheme}
+          />
         </div>
       </header>
 
@@ -334,17 +336,17 @@ export function ScoreboardScreen({
   return (
     <div
       className="scoreboard-root relative min-h-screen"
-      data-harry={harryMode ? mode : undefined}
+      data-julemodus={isJulemodus ? mode : undefined}
     >
       <ScoreboardBackground
         primaryColor={theme.primaryColor}
         secondaryColor={theme.secondaryColor}
         backgroundImageUrl={theme.backgroundImageUrl}
         useSeasonTheme={useSeasonTheme}
-        season={harryMode ? "christmas" : seasonFromPreference}
+        season={seasonFromPreference}
       />
-      {harryMode ? (
-        <HarryMode matches={data.matches} entryNames={entryNames} />
+      {isJulemodus ? (
+        <Julemodus matches={data.matches} entryNames={entryNames} />
       ) : null}
       <div className="relative z-10">
         {mode === "screen" ? <FullHdFrame>{content}</FullHdFrame> : content}

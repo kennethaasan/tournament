@@ -81,6 +81,62 @@ export function Nisse({
   );
 }
 
+/** Barn nisse in a green and yellow farm coverall, with wellies and a fork. */
+export function BarnNisse({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 100 150" className={className} aria-hidden="true">
+      {/* Pitchfork */}
+      <path d="M12 34v112" stroke="#a8713a" strokeWidth="5" />
+      <path
+        d="M3 8v16q0 10 9 10t9-10V8M12 6v28"
+        stroke="#c9ced6"
+        strokeWidth="3.5"
+        strokeLinecap="round"
+        fill="none"
+      />
+      {/* Wellies */}
+      <path
+        d="M33 122h17v24H24q0-9 9-10zM51 122h17v14q9 1 9 10H51z"
+        fill="#14532d"
+      />
+      <path d="M33 122h17v5H33zM51 122h17v5H51z" fill="#ffd400" />
+      {/* Arms */}
+      <path
+        d="M28 86Q18 92 13 76M73 86q15 8 10 26"
+        stroke="#0a7a3b"
+        strokeWidth="13"
+        strokeLinecap="round"
+        fill="none"
+      />
+      <circle cx="12" cy="72" r="8" fill="#f6c59c" />
+      <circle cx="83" cy="116" r="8" fill="#f6c59c" />
+      {/* Coverall */}
+      <path d="M24 124q-5-48 26-48t26 48z" fill="#0a7a3b" />
+      <path d="M25 106h50l1 8H24z" fill="#ffd400" />
+      <path d="M50 84v40" stroke="#ffd400" strokeWidth="2.5" />
+      <path d="M58 94h11v9H58z" fill="#ffd400" />
+      {/* Face, beard and a straw */}
+      <circle cx="50" cy="56" r="22" fill="#f6c59c" />
+      <path
+        d="M27 58q3 40 23 44 20-4 23-44-8 10-23 10t-23-10z"
+        fill="#e8e2d2"
+      />
+      <path
+        d="M50 66q-14-6-18 4 10 5 18 1 8 4 18-1-4-10-18-4z"
+        fill="#cfc7b2"
+      />
+      <circle cx="41" cy="54" r="3" fill="#151525" />
+      <circle cx="59" cy="54" r="3" fill="#151525" />
+      <circle cx="50" cy="63" r="6" fill="#ef6a5a" />
+      <path d="M56 74l22-7" stroke="#ffd400" strokeWidth="2.5" />
+      {/* Hat */}
+      <path d="M26 46Q34 6 72 4q-8 8-3 16 6 12 5 26z" fill="#e0142f" />
+      <circle cx="74" cy="6" r="7" fill="#fff" />
+      <rect x="22" y="40" width="56" height="10" rx="5" fill="#ffd400" />
+    </svg>
+  );
+}
+
 export function Football({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 40 40" className={className} aria-hidden="true">
@@ -110,13 +166,13 @@ export function TackyTree({ className }: { className?: string }) {
         strokeDasharray="3 2"
         fill="none"
       />
-      <g className="harry-blink-a">
+      <g className="xmas-blink-a">
         <circle cx="60" cy="38" r="5" fill="#ffe14a" />
         <circle cx="46" cy="72" r="5" fill="#ff3b3b" />
         <circle cx="78" cy="104" r="6" fill="#35e0ff" />
         <circle cx="30" cy="110" r="5" fill="#ffe14a" />
       </g>
-      <g className="harry-blink-b">
+      <g className="xmas-blink-b">
         <circle cx="72" cy="66" r="5" fill="#35e0ff" />
         <circle cx="54" cy="102" r="6" fill="#ff3b3b" />
         <circle cx="94" cy="120" r="5" fill="#ffe14a" />
@@ -129,113 +185,115 @@ export function TackyTree({ className }: { className?: string }) {
   );
 }
 
-/** Lowered estate car with a tree on the roof, towing a decorated caravan. */
-export function LoweredEstate({ className }: { className?: string }) {
+/** Reindeer pulling a lowered sleigh, with a VAR bus in tow. */
+export function SleighAndVarBus({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 540 130" className={className} aria-hidden="true">
-      <ellipse cx="385" cy="121" rx="150" ry="8" fill="#39ff88" opacity=".6" />
-      {/* Caravan */}
+    <svg viewBox="0 0 560 130" className={className} aria-hidden="true">
+      <ellipse cx="292" cy="122" rx="86" ry="7" fill="#39ff88" opacity=".6" />
+      {/* VAR bus */}
       <path
-        d="M14 34q2-14 18-14h138q14 0 18 14l12 70H14z"
+        d="M10 30q0-12 12-12h148q14 0 18 14l10 40v34H10z"
         fill="#fff6e0"
         stroke="#c4122f"
         strokeWidth="4"
       />
-      <path d="M12 74h184l3 13H12z" fill="#12813f" />
-      <rect x="32" y="36" width="52" height="28" rx="6" fill="#5fd4ff" />
-      <rect x="112" y="34" width="34" height="68" rx="4" fill="#c4122f" />
-      <circle cx="139" cy="70" r="3" fill="#ffcf3f" />
+      <path d="M12 80h184v12H12z" fill="#12813f" />
+      <path d="M150 30h18q6 0 8 8l6 26h-32z" fill="#5fd4ff" />
+      <rect x="24" y="28" width="112" height="44" rx="5" fill="#111" />
       <text
-        x="58"
-        y="98"
-        fontSize="13"
+        x="80"
+        y="62"
+        fontSize="34"
         fontWeight="900"
         textAnchor="middle"
-        fill="#c4122f"
+        fill="#39ff88"
       >
-        HO HO HO
+        VAR
       </text>
-      <path d="M198 100h42v6h-42z" fill="#333" />
-      <g className="harry-blink-a">
-        <circle cx="30" cy="20" r="5" fill="#ff3b3b" />
-        <circle cx="86" cy="18" r="5" fill="#ffe14a" />
-        <circle cx="142" cy="18" r="5" fill="#39ff88" />
-      </g>
-      <g className="harry-blink-b">
-        <circle cx="58" cy="19" r="5" fill="#35e0ff" />
-        <circle cx="114" cy="18" r="5" fill="#ff4fc3" />
-        <circle cx="170" cy="20" r="5" fill="#ffe14a" />
-      </g>
-      {/* Tree strapped to the roof */}
-      <path
-        d="M268 38l-18-14 26 4-8-16 26 12 6-14 18 14 20-10 8 14 30-2-14 12z"
-        fill="#0f9447"
-      />
-      {/* Boxy body */}
-      <path
-        d="M236 108V60l18-24h136l38 28 82 8q14 2 14 14v22z"
-        fill="#d3122e"
-      />
-      <path d="M236 86h288v7H236z" fill="#ffcf3f" />
-      <path
-        d="M252 62l12-18h44v18zM316 62V44h40v18zM364 62V44h22l26 18z"
-        fill="#aeeaff"
-      />
-      {/* Driver */}
-      <path d="M366 46q6-14 20-12l-6 12z" fill="#e0142f" />
-      <circle cx="376" cy="54" r="8" fill="#f6c59c" />
-      <path d="M368 50h18v5h-18z" fill="#151525" />
-      <path d="M368 58h16l-8 6z" fill="#fffdf5" />
-      {/* Antlers on the door, red nose on the grille */}
-      <path
-        d="M330 44v-16m0 8l-8-6m8 2l8-6"
-        stroke="#8a5a2b"
-        strokeWidth="4"
-        strokeLinecap="round"
-        fill="none"
-      />
-      <circle cx="527" cy="84" r="8" fill="#ff3b3b" />
-      {/* Bonnet lamps, spoiler, exhaust */}
-      <circle
-        cx="488"
-        cy="66"
-        r="7"
-        fill="#fff7b0"
-        stroke="#111"
-        strokeWidth="2"
-      />
-      <circle
-        cx="470"
-        cy="65"
-        r="7"
-        fill="#fff7b0"
-        stroke="#111"
-        strokeWidth="2"
-      />
-      <path d="M432 104h102v9H432zM228 104h204v7H228z" fill="#1b1b1b" />
-      <rect x="292" y="93" width="70" height="14" rx="2" fill="#fff" />
+      <rect x="66" y="93" width="64" height="15" rx="2" fill="#fff" />
       <text
-        x="327"
-        y="104"
-        fontSize="11"
+        x="98"
+        y="105"
+        fontSize="13"
         fontWeight="900"
         textAnchor="middle"
         fill="#111"
       >
-        HARRY 1
+        N1SSE
       </text>
-      {/* Wheels with gold rims */}
-      {[112, 274, 468].map((x) => (
+      <g className="xmas-blink-a">
+        <circle cx="34" cy="16" r="6" fill="#ff3b3b" />
+        <circle cx="94" cy="14" r="6" fill="#ffe14a" />
+        <circle cx="154" cy="16" r="6" fill="#39ff88" />
+      </g>
+      <g className="xmas-blink-b">
+        <circle cx="64" cy="15" r="6" fill="#35e0ff" />
+        <circle cx="124" cy="15" r="6" fill="#ff4fc3" />
+      </g>
+      {[44, 160].map((x) => (
         <g key={x}>
-          <circle cx={x} cy="107" r="17" fill="#111" />
-          <circle cx={x} cy="107" r="10" fill="#ffcf3f" />
-          <path
-            d={`M${x - 9} 107h18M${x} 98v18`}
-            stroke="#8a6400"
-            strokeWidth="2.5"
-          />
+          <circle cx={x} cy="108" r="16" fill="#111" />
+          <circle cx={x} cy="108" r="9" fill="#ffcf3f" />
         </g>
       ))}
+      {/* Tow rope, sack and driver */}
+      <path d="M198 102h28" stroke="#ffcf3f" strokeWidth="4" />
+      <path d="M226 72q-8-46 22-42 30 2 24 44z" fill="#8a5a2b" />
+      <path
+        d="M236 34q10 6 24 0"
+        stroke="#ffcf3f"
+        strokeWidth="4"
+        fill="none"
+      />
+      <path d="M284 78q-2-30 20-30t22 30z" fill="#e0142f" />
+      <path d="M318 62l22 2" stroke="#e0142f" strokeWidth="10" />
+      <circle cx="306" cy="36" r="14" fill="#f6c59c" />
+      <path d="M292 38q2 26 16 28 12-4 13-26-8 8-29-2z" fill="#fffdf5" />
+      <path d="M294 31h28v7h-28z" fill="#151525" />
+      <path d="M291 28q2-24-24-24 22-8 36 0 12 8 18 24z" fill="#12813f" />
+      <rect x="289" y="24" width="34" height="7" rx="3.5" fill="#fff" />
+      <circle cx="266" cy="6" r="6" fill="#fff" />
+      {/* Sleigh, lowered, with racing stripes */}
+      <path
+        d="M218 56q8 18 30 18h78q18 0 24-18l12 4q-4 44-36 44h-74q-34 0-34-48z"
+        fill="#d3122e"
+      />
+      <path d="M224 80h134M228 88h124" stroke="#ffcf3f" strokeWidth="4" />
+      <path
+        d="M224 118h128q22 0 20-20M250 104v14M322 104v14"
+        stroke="#ffcf3f"
+        strokeWidth="5"
+        strokeLinecap="round"
+        fill="none"
+      />
+      {/* Reins */}
+      <path
+        d="M340 64q60 20 124-6M362 92h54"
+        stroke="#ff4fc3"
+        strokeWidth="3"
+        fill="none"
+      />
+      {/* Reindeer in full gallop, with shades */}
+      <path
+        d="M424 88l-18 30M434 90l4 30M484 90l-6 30M494 86l20 28"
+        stroke="#8a5a2b"
+        strokeWidth="9"
+        strokeLinecap="round"
+      />
+      <path d="M410 62l-12-8 4 16z" fill="#e3bd8b" />
+      <ellipse cx="454" cy="76" rx="48" ry="21" fill="#a56c35" />
+      <path d="M440 55h22v42h-22z" fill="#e0142f" />
+      <path d="M484 74l14-40 22 8-14 42z" fill="#a56c35" />
+      <ellipse cx="520" cy="42" rx="24" ry="13" fill="#a56c35" />
+      <circle cx="543" cy="42" r="7" fill="#ff2b2b" />
+      <path d="M508 32h28l-3 9h-22z" fill="#151525" />
+      <path
+        d="M504 30Q494 18 500 4M499 18l-12-8M512 28q0-14 12-24M516 15l-8-10"
+        stroke="#d9a35c"
+        strokeWidth="5"
+        strokeLinecap="round"
+        fill="none"
+      />
     </svg>
   );
 }
