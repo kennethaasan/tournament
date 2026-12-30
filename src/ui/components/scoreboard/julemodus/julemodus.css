@@ -104,7 +104,8 @@
 /* The place in the table is a bauble. The size follows the text, so it fits the
    row however many tables there are. */
 [data-julemodus] td:first-child:is(.font-bold, .font-semibold) {
-  padding-inline: 0;
+  /* Room for the whole bauble where the column is as narrow as the number */
+  padding-inline: 0.55em;
   text-align: center;
   color: #4a0410;
   background: radial-gradient(
