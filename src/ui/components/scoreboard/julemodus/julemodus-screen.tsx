@@ -458,7 +458,7 @@ function MatchList({
           const winner = winningSide(match);
           const penalties = match.home.penalties != null;
           const fitsFor = (side: "home" | "away") =>
-            (penalties ? 9 : 14) - (winner === side ? 1 : 0);
+            (penalties ? 9 : 13) - (winner === side ? 1 : 0);
           return (
             <li key={match.id}>
               <time dateTime={match.kickoffAt.toISOString()}>
@@ -532,7 +532,7 @@ function Scorers({ scorers, entryNames, wide = false }: ScorersProps) {
               {scorer.goals}
               <span className="sr-only"> mål</span>
             </span>
-            <Fit text={scorer.name || "Ukjent"} fits={wide ? 17 : 26} />
+            <Fit text={scorer.name || "Ukjent"} fits={wide ? 15.5 : 26} />
             <Fit
               className="xmas-club"
               text={entryNames.get(scorer.entryId) ?? ""}

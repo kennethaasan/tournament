@@ -22,6 +22,8 @@
   font-stretch: 82%;
   font-weight: 500;
   line-height: 1.1;
+  /* Without this, Linux rounds every letter to whole pixels and names get wider */
+  text-rendering: geometricPrecision;
 }
 
 .xmas-screen:not(:has(.xmas-heroes)) {
