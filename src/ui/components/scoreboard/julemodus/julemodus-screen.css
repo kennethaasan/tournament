@@ -1,0 +1,844 @@
+/* The big screen in julemodus: a knitted jumper with felt patches sewn on.
+
+   Everything is measured in --u, a hundredth of a 16:9 picture that fills the
+   window, so 1280x720 and 1920x1080 show the same thing and nothing scrolls.
+   The heights below add up to the 56.25 units such a picture is tall. */
+
+.xmas-screen {
+  --u: min(1vw, 1.7777vh);
+  --collar: 6.2;
+  --hero: 8.7;
+  --body: 34.2;
+  --ground: 4.5;
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 0.85);
+  overflow: hidden;
+  background: var(--xmas-knit) 0 0 / calc(var(--u) * 5);
+  color: var(--ink);
+  font-size: calc(var(--u) * 1.6);
+  font-stretch: 82%;
+  font-weight: 500;
+  line-height: 1.1;
+  /* Without this, Linux rounds every letter to whole pixels and names get wider */
+  text-rendering: geometricPrecision;
+}
+
+.xmas-screen:not(:has(.xmas-heroes)) {
+  --body: 43.7;
+}
+
+.xmas-screen:has(.xmas-heroes[data-count="5"]) {
+  --hero: 12.4;
+  --body: 30.5;
+}
+
+/* The normal header holds the controls. It lies on top while the mouse moves. */
+.scoreboard-root:has(.xmas-screen) header.border-b {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 20;
+  border: 0;
+  background: #06331d;
+}
+
+.xmas-screen > :not(.xmas-frame, .xmas-snow) {
+  position: relative;
+}
+
+.xmas-fit {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.xmas-fit > span {
+  font-size: calc(max(var(--fit), var(--fit-min, 0)) * 1em);
+}
+
+/* The lights hang along the collar only. Beside the patches they are clutter. */
+.xmas-screen .xmas-frame--lights {
+  inset: 0 0 auto;
+  z-index: 3;
+  height: 26px;
+  pointer-events: none;
+}
+
+/* Confetti falls behind the patches, never in front of a score */
+.xmas-screen .xmas-frame--confetti {
+  z-index: 0;
+}
+
+/* Collar: ribbed knit with the name, what the nisser say, and the time */
+.xmas-collar {
+  flex: none;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 1);
+  height: calc(var(--u) * var(--collar));
+  padding: calc(var(--u) * 1.1) calc(var(--u) * 2) 0;
+  background: repeating-linear-gradient(
+    90deg,
+    #042a18 0 calc(var(--u) * 0.12),
+    #0b5a34 calc(var(--u) * 0.45) calc(var(--u) * 0.6),
+    #042a18 calc(var(--u) * 0.95) calc(var(--u) * 1)
+  );
+  box-shadow: 0 calc(var(--u) * 0.2) 0 var(--gold);
+  color: #fff;
+}
+
+.xmas-title {
+  flex: none;
+  max-width: 36%;
+  font-family: var(--display);
+  font-size: calc(var(--u) * 3.7);
+  line-height: 1.2;
+  color: var(--gold);
+  text-shadow: calc(var(--u) * 0.14) calc(var(--u) * 0.14) 0 #7a0818;
+}
+
+.xmas-speaker {
+  flex: none;
+  align-self: flex-end;
+  height: calc(var(--u) * 7);
+  margin-bottom: calc(var(--u) * -2.6);
+}
+
+.xmas-bubble {
+  flex: 1;
+  padding: calc(var(--u) * 0.45) calc(var(--u) * 1.2);
+  border-radius: calc(var(--u) * 1.4);
+  background: #fff;
+  color: var(--ink);
+  font-size: calc(var(--u) * 1.75);
+  font-weight: 600;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.xmas-bubble--message {
+  background: var(--gold);
+  font-size: calc(var(--u) * 2);
+}
+
+.xmas-clock {
+  flex: none;
+  padding: 0 calc(var(--u) * 0.9);
+  border: calc(var(--u) * 0.2) solid var(--gold);
+  border-radius: calc(var(--u) * 0.8);
+  background: #120507;
+  color: var(--gold);
+  font-size: calc(var(--u) * 3.3);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Matches being played now: green velvet with gold trim and a bow */
+.xmas-heroes {
+  flex: none;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(var(--across, 2), minmax(0, 1fr));
+  gap: calc(var(--u) * 0.9);
+  height: calc(var(--u) * var(--hero));
+  padding: 0 calc(var(--u) * 1.4);
+}
+
+.xmas-heroes[data-count="1"] {
+  --across: 1;
+}
+
+.xmas-heroes[data-count="3"] {
+  --across: 3;
+}
+
+.xmas-heroes:is([data-count="4"], [data-count="5"]) {
+  --across: 4;
+}
+
+.xmas-hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  min-width: 0;
+  padding: calc(var(--u) * 0.35) calc(var(--u) * 1.2);
+  border: calc(var(--u) * 0.28) solid var(--gold);
+  border-radius: calc(var(--u) * 1.2);
+  --wrapping:
+    linear-gradient(
+      90deg,
+      #0000 82%,
+      var(--gold) 82% 82.4%,
+      #c4122f 82.4% 85.6%,
+      var(--gold) 85.6% 86%,
+      #0000 86%
+    ),
+    var(--velvet);
+  background: var(--wrapping);
+  box-shadow: 0 calc(var(--u) * 0.35) calc(var(--u) * 0.7) #0008;
+  color: #fff;
+  font-size: calc(var(--u) * 3.05);
+  font-weight: 600;
+}
+
+.xmas-hero::before,
+.xmas-patch::before,
+.xmas-tie::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--u) * -0.7) calc(var(--u) * 0.4) auto;
+  height: calc(var(--u) * 1.05);
+  background: var(--snow) 0 0 / auto 100% repeat-x;
+  pointer-events: none;
+}
+
+/* The match is a present, so it has a bow */
+.xmas-hero::after {
+  content: "";
+  position: absolute;
+  top: calc(var(--u) * -1.3);
+  left: 84%;
+  width: calc(var(--u) * 7);
+  height: calc(var(--u) * 3.6);
+  translate: -50%;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 140 72'%3E%3Cg fill='%23e0142f' stroke='%23ffcf4a' stroke-width='4' stroke-linejoin='round'%3E%3Cpath d='M66 34L44 70l14-4 8 4 8-30zM74 34l22 36-14-4-8 4-8-30z'/%3E%3Cpath d='M70 30Q34-8 8 10q-10 22 8 38 28 6 54-18zM70 30q36-38 62-20 10 22-8 38-28 6-54-18z'/%3E%3Ccircle cx='70' cy='31' r='11'/%3E%3C/g%3E%3Cpath d='M58 28Q36 14 20 20M82 28q22-14 38-8' fill='none' stroke='%237a0818' stroke-width='3'/%3E%3C/svg%3E")
+    50% / contain no-repeat;
+}
+
+.xmas-hero header {
+  max-width: 78%;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 0.8);
+  color: #ffe9b8;
+  font-size: calc(var(--u) * 1.5);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.xmas-badge {
+  padding: calc(var(--u) * 0.15) calc(var(--u) * 0.8);
+  border-radius: 99px;
+  background: var(--gold);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.xmas-badge--live {
+  background: #e0142f;
+  color: #fff;
+}
+
+.xmas-hero-team {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 0.8);
+}
+
+.xmas-hero-team > .xmas-fit {
+  flex: 1;
+}
+
+/* The score hangs on the tree */
+.xmas-bauble {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 1.04em;
+  height: 1.04em;
+  padding: 0 0.2em;
+  border-radius: 0.56em;
+  background: radial-gradient(circle at 32% 24%, #ff8d8d, #d3122e 34%, #8a0a1c);
+  box-shadow: 0 0 0 calc(var(--u) * 0.14) var(--gold);
+  line-height: 1;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.xmas-penalties {
+  flex: none;
+  color: var(--gold);
+  font-size: 0.6em;
+}
+
+.xmas-champion {
+  color: var(--gold);
+  font-family: var(--display);
+  font-size: 1.7em;
+  line-height: 1.1;
+}
+
+/* A match on its own gets the whole width, with the score in the middle */
+.xmas-heroes[data-count="1"] .xmas-hero {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: auto 1fr;
+  gap: 0 calc(var(--u) * 4.4);
+  background:
+    linear-gradient(
+      90deg,
+      #0000 48.6%,
+      var(--gold) 48.6% 48.75%,
+      #c4122f 48.75% 51.25%,
+      var(--gold) 51.25% 51.4%,
+      #0000 51.4%
+    ),
+    var(--velvet);
+  font-size: calc(var(--u) * 4.2);
+}
+
+.xmas-heroes[data-count="1"] .xmas-hero::after {
+  left: 50%;
+}
+
+.xmas-heroes[data-count="1"] .xmas-hero header {
+  grid-column: 1 / -1;
+  max-width: 46%;
+}
+
+.xmas-heroes[data-count="1"] .xmas-hero-team:last-child {
+  flex-direction: row-reverse;
+}
+
+.xmas-heroes[data-count="1"] .xmas-hero-team:nth-last-child(2) {
+  text-align: right;
+}
+
+.xmas-heroes:is([data-count="3"], [data-count="4"], [data-count="5"])
+  .xmas-hero {
+  padding-inline: calc(var(--u) * 0.9);
+  font-size: calc(var(--u) * 2.45);
+}
+
+.xmas-heroes[data-count="5"] .xmas-hero {
+  padding-block: calc(var(--u) * 0.2) 0;
+  font-size: calc(var(--u) * 1.7);
+}
+
+.xmas-heroes[data-count="5"] .xmas-hero header {
+  font-size: calc(var(--u) * 1.1);
+}
+
+/* Felt patches with stitches along the edge and snow on top */
+.xmas-body {
+  flex: none;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 57fr) minmax(0, 40fr);
+  gap: calc(var(--u) * 1.2);
+  height: calc(var(--u) * var(--body));
+  padding: calc(var(--u) * 0.3) calc(var(--u) * 1.6) 0;
+}
+
+.xmas-column {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 1.1);
+  min-width: 0;
+  min-height: 0;
+}
+
+.xmas-patch {
+  --label: var(--red);
+  position: relative;
+  min-width: 0;
+  border: calc(var(--u) * 0.16) dashed var(--label);
+  border-radius: calc(var(--u) * 0.9);
+  background: var(--felt);
+  box-shadow:
+    0 0 0 calc(var(--u) * 0.22) var(--felt),
+    0 calc(var(--u) * 0.4) calc(var(--u) * 0.8) #000a;
+}
+
+.xmas-patch--green,
+.xmas-groups > :nth-child(4n + 2),
+.xmas-groups > :nth-child(4n + 3) {
+  --label: var(--green);
+}
+
+.xmas-patch > h2,
+.xmas-patch thead {
+  background: var(--label);
+  color: #fff;
+}
+
+.xmas-patch h2,
+.xmas-round h2 {
+  font-family: var(--display);
+  font-size: calc(var(--u) * 1.85);
+  line-height: 1.2;
+}
+
+.xmas-patch > h2 {
+  flex: none;
+  padding: calc(var(--u) * 0.4) calc(var(--u) * 0.9) calc(var(--u) * 0.1);
+  border-radius: calc(var(--u) * 0.7) calc(var(--u) * 0.7) 0 0;
+}
+
+.xmas-place {
+  display: grid;
+  place-items: center;
+  width: 1.32em;
+  height: 1.32em;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 26%, #fff3c4, #ffcf4a 40%, #d08a00);
+  color: var(--ink);
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* Group tables: --teams rows share what the headings and top scorers leave */
+.xmas-groups {
+  --line: calc(
+    var(--u) *
+    min(2.35, (var(--body) - 10 - var(--lines) * 3.35) / var(--teams))
+  );
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  align-items: start;
+  gap: calc(var(--u) * 1.05) calc(var(--u) * 1.1);
+}
+
+.xmas-groups table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: min(calc(var(--u) * 1.65), var(--line) * 0.78);
+  font-variant-numeric: tabular-nums;
+}
+
+.xmas-groups thead {
+  font-size: calc(var(--u) * 1.3);
+}
+
+.xmas-groups th {
+  height: calc(var(--u) * 2.35);
+  padding: calc(var(--u) * 0.35) 0 0;
+  font-weight: 600;
+}
+
+.xmas-groups th:first-child {
+  padding-left: calc(var(--u) * 0.9);
+  border-top-left-radius: calc(var(--u) * 0.7);
+  text-align: left;
+}
+
+.xmas-groups th:last-child {
+  border-top-right-radius: calc(var(--u) * 0.7);
+}
+
+.xmas-groups td {
+  height: var(--line);
+  padding: 0;
+  text-align: center;
+}
+
+.xmas-col-place {
+  width: calc(var(--u) * 2.9);
+}
+
+.xmas-col-number {
+  width: calc(var(--u) * 2.5);
+}
+
+.xmas-groups[data-columns="3"] .xmas-col-number {
+  width: calc(var(--u) * 2);
+}
+
+.xmas-groups td:first-child {
+  padding-left: calc(var(--u) * 0.45);
+}
+
+.xmas-groups td:nth-child(2) {
+  text-align: left;
+}
+
+.xmas-groups td:last-child {
+  color: var(--red);
+  font-size: 1.12em;
+  font-weight: 700;
+}
+
+.xmas-groups tr:nth-child(even) td,
+.xmas-matches > :nth-child(even) {
+  background: var(--felt-2);
+}
+
+/* Lists: the rows share the height, but never get taller than they should */
+.xmas-column > .xmas-patch {
+  display: flex;
+  flex-direction: column;
+  flex: var(--items) 1 calc(var(--u) * 2.6);
+  min-height: 0;
+  max-height: calc(var(--u) * (3 + var(--items) * 3));
+}
+
+.xmas-matches,
+.xmas-scorers {
+  flex: 1;
+  display: grid;
+  grid-auto-rows: minmax(0, 1fr);
+  min-height: 0;
+}
+
+.xmas-matches > li {
+  display: grid;
+  grid-template-columns:
+    calc(var(--u) * 3.8) calc(var(--u) * 3.6) calc(var(--u) * 3.4)
+    minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: calc(var(--u) * 0.45);
+  padding: 0 calc(var(--u) * 0.7);
+  font-variant-numeric: tabular-nums;
+}
+
+.xmas-matches time {
+  color: var(--red);
+  font-weight: 700;
+}
+
+.xmas-venue {
+  font-size: 0.82em;
+}
+
+.xmas-tag {
+  padding: 0.12em 0.2em;
+  border-radius: 0.4em;
+  background: var(--green);
+  color: #fff;
+  font-size: 0.82em;
+  font-weight: 700;
+  text-align: center;
+}
+
+.xmas-matches > li > :nth-child(4) {
+  text-align: right;
+}
+
+.xmas-result {
+  min-width: calc(var(--u) * 3.4);
+  padding: 0.1em 0.3em;
+  border-radius: 0.4em;
+  background: #2a0509;
+  color: var(--gold);
+  font-weight: 700;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.xmas-result small {
+  margin-left: 0.3em;
+  font-size: 0.68em;
+}
+
+.xmas-result--open {
+  min-width: calc(var(--u) * 1.2);
+  background: none;
+  color: var(--red);
+}
+
+.xmas-won {
+  font-weight: 700;
+}
+
+.xmas-scorers > li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 0.7fr);
+  align-items: center;
+  gap: calc(var(--u) * 0.7);
+  padding: 0 calc(var(--u) * 0.8);
+}
+
+.xmas-club {
+  color: #7d3a30;
+  font-size: 0.8em;
+}
+
+.xmas-patch--wide .xmas-scorers {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.xmas-patch--wide .xmas-scorers > li {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: center;
+  gap: 0 calc(var(--u) * 0.5);
+  padding: 0 calc(var(--u) * 0.6);
+  font-size: calc(var(--u) * 1.45);
+}
+
+.xmas-patch--wide .xmas-place {
+  grid-row: span 2;
+  font-size: 1.15em;
+}
+
+/* The way to the final */
+.xmas-body--knockout {
+  grid-template-columns: minmax(0, 60fr) minmax(0, 37fr);
+}
+
+.xmas-rounds {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: calc(var(--u) * 1.3);
+  min-height: 0;
+}
+
+.xmas-round {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.xmas-round h2 {
+  color: #fff;
+  font-size: calc(var(--u) * 2.3);
+  padding-block: calc(var(--u) * 0.2) calc(var(--u) * 0.6);
+  text-align: center;
+  text-shadow: 0 calc(var(--u) * 0.15) 0 #4a0410;
+}
+
+.xmas-round ol {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  gap: calc(var(--u) * 0.5);
+  min-height: 0;
+}
+
+.xmas-round[data-columns="2"] {
+  grid-column: span 2;
+}
+
+.xmas-round[data-columns="2"] ol {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: space-around;
+  gap: calc(var(--u) * 0.5) calc(var(--u) * 1.3);
+}
+
+.xmas-tie {
+  position: relative;
+  padding: calc(var(--u) * 0.6) calc(var(--u) * 0.8) calc(var(--u) * 0.3);
+  border-radius: calc(var(--u) * 0.8);
+  background: var(--felt);
+  box-shadow: 0 calc(var(--u) * 0.3) calc(var(--u) * 0.6) #000a;
+}
+
+.xmas-tie small {
+  font-size: 0.8em;
+}
+
+.xmas-tie > p {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 0.5);
+  height: calc(var(--u) * 2.2);
+  font-size: calc(var(--u) * 1.75);
+}
+
+.xmas-tie > p:first-child {
+  justify-content: space-between;
+  height: calc(var(--u) * 1.7);
+  color: #7d3a30;
+  font-size: calc(var(--u) * 1.25);
+  font-weight: 600;
+}
+
+.xmas-tie time {
+  color: var(--red);
+  font-size: 1.2em;
+  font-weight: 700;
+}
+
+.xmas-tie .xmas-fit {
+  flex: 1;
+}
+
+.xmas-tie b {
+  min-width: 1.3em;
+  text-align: right;
+}
+
+.xmas-tie[data-live] {
+  background: #ffe08a;
+  box-shadow: 0 0 0 calc(var(--u) * 0.3) var(--gold);
+}
+
+.xmas-tie[data-final] {
+  padding-block: calc(var(--u) * 1.2);
+  border: calc(var(--u) * 0.3) solid var(--gold);
+  background: var(--velvet);
+  color: #fff;
+}
+
+.xmas-tie[data-final] :is(time, p:first-child) {
+  color: var(--gold);
+}
+
+/* The ground takes whatever is left, so taller windows get taller nisser */
+.xmas-screen .xmas-ground {
+  inset: auto;
+  flex: 1;
+  min-height: calc(var(--u) * var(--ground));
+  background-size: auto calc(var(--u) * 6);
+}
+
+/* A tall window has a lot of ground, but the figures keep their distance */
+.xmas-screen .xmas-ground > :not(.xmas-goal, .xmas-snowdrift) {
+  max-height: calc(var(--u) * 8);
+}
+
+/* No room for ribbon on narrow cards */
+.xmas-heroes:is([data-count="3"], [data-count="4"], [data-count="5"])
+  .xmas-hero::after {
+  display: none;
+}
+
+.xmas-heroes:is([data-count="3"], [data-count="4"], [data-count="5"])
+  .xmas-hero {
+  background: var(--velvet);
+}
+
+/* Narrow or upright windows cannot hold everything, so they scroll instead */
+@media (max-width: 63.99rem), (max-aspect-ratio: 5 / 4) {
+  .xmas-screen {
+    --u: clamp(10px, 2.2vw, 15px);
+    overflow-y: auto;
+  }
+
+  .xmas-collar {
+    flex-wrap: wrap;
+    justify-content: center;
+    height: auto;
+    padding-bottom: calc(var(--u) * 0.8);
+  }
+
+  .xmas-title {
+    max-width: 100%;
+  }
+
+  .xmas-speaker {
+    display: none;
+  }
+
+  .xmas-bubble {
+    order: 1;
+    flex-basis: 100%;
+  }
+
+  .xmas-heroes,
+  .xmas-body {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+  }
+
+  .xmas-heroes[data-count] .xmas-hero {
+    flex: none;
+    gap: calc(var(--u) * 0.6);
+    padding-block: calc(var(--u) * 0.9);
+    font-size: calc(var(--u) * 2.4);
+  }
+
+  .xmas-hero header {
+    font-size: calc(var(--u) * 1.4);
+  }
+
+  .xmas-heroes[data-count="1"] .xmas-hero {
+    grid-template-columns: minmax(0, 1fr);
+    background: var(--wrapping);
+  }
+
+  .xmas-heroes[data-count="1"] .xmas-hero::after {
+    left: 84%;
+  }
+
+  .xmas-heroes[data-count="1"] .xmas-hero header {
+    max-width: 80%;
+  }
+
+  .xmas-heroes[data-count="1"] .xmas-hero-team:last-child {
+    flex-direction: row;
+  }
+
+  .xmas-heroes[data-count="1"] .xmas-hero-team:nth-last-child(2) {
+    text-align: left;
+  }
+
+  .xmas-groups {
+    --line: calc(var(--u) * 2.6);
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .xmas-column > .xmas-patch {
+    flex: none;
+    max-height: none;
+  }
+
+  .xmas-matches,
+  .xmas-scorers,
+  .xmas-patch--wide .xmas-scorers {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: minmax(calc(var(--u) * 3), auto);
+  }
+
+  .xmas-rounds {
+    grid-auto-flow: row;
+  }
+
+  .xmas-screen .xmas-ground {
+    flex: none;
+    height: calc(var(--u) * 8);
+  }
+}
+
+/* On a phone the teams get a line of their own, so long names can be larger */
+@media (max-width: 40rem) {
+  .xmas-matches,
+  .xmas-scorers {
+    --fit-min: 0.85;
+  }
+
+  .xmas-matches > li {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: calc(var(--u) * 0.2) calc(var(--u) * 0.6);
+    padding-block: calc(var(--u) * 0.5);
+  }
+
+  .xmas-patch--wide .xmas-scorers > li {
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 0.8fr);
+    font-size: inherit;
+  }
+
+  .xmas-patch--wide .xmas-place {
+    grid-row: auto;
+  }
+
+  .xmas-matches .xmas-tag {
+    justify-self: end;
+    min-width: calc(var(--u) * 3.4);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .xmas-hero[data-scored] {
+    animation: xmas-cheer 0.5s ease-in-out 20 alternate;
+  }
+}
+
+@keyframes xmas-cheer {
+  to {
+    transform: scale(1.012) rotate(0.3deg);
+  }
+}

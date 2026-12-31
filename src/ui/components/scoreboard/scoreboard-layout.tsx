@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useScoreboardPoll } from "@/ui/hooks/useScoreboardPoll";
-import { Julemodus } from "./julemodus/julemodus";
+import { JulemodusBigScreen, JulemodusPublicView } from "./julemodus/julemodus";
 import { FullHdFrame, ScoreboardBackground } from "./scoreboard-backdrop";
 import {
   ConnectionStatusIndicator,
@@ -28,6 +28,7 @@ import type {
   MatchSortOption,
   MatchStatusFilter,
   ScoreboardScreenProps,
+  ScreenLayoutProps,
 } from "./scoreboard-ui-types";
 import {
   deriveOverlayMessage,
@@ -184,6 +185,22 @@ export function ScoreboardScreen({
     data.overlayMessage || data.matches.find((match) => match.highlight),
   );
 
+  const screenProps: ScreenLayoutProps = {
+    overlayText,
+    hasHighlight,
+    highlightAnimating,
+    showTopScorers,
+    matches: data.matches,
+    standings: data.standings,
+    tables: data.tables,
+    scorers: data.topScorers,
+    entryNames,
+  };
+  const { competitionName, label } = data.edition;
+  const screenTitle = label.includes(competitionName)
+    ? label
+    : `${competitionName} ${label}`;
+
   const content = (
     <div
       className={`mx-auto text-white ${
@@ -303,17 +320,16 @@ export function ScoreboardScreen({
         aria-labelledby={mode === "screen" ? "screen-tab" : "landing-tab"}
       >
         {mode === "screen" ? (
-          <ScreenLayout
-            overlayText={overlayText}
-            hasHighlight={hasHighlight}
-            highlightAnimating={highlightAnimating}
-            showTopScorers={showTopScorers}
-            matches={data.matches}
-            standings={data.standings}
-            tables={data.tables}
-            scorers={data.topScorers}
-            entryNames={entryNames}
-          />
+          isJulemodus ? (
+            <JulemodusBigScreen
+              {...screenProps}
+              title={screenTitle}
+              timeZone={data.edition.timezone || "Europe/Oslo"}
+              plain={<ScreenLayout {...screenProps} />}
+            />
+          ) : (
+            <ScreenLayout {...screenProps} />
+          )
         ) : (
           <LandingLayout
             data={data}
@@ -348,11 +364,16 @@ export function ScoreboardScreen({
         useSeasonTheme={useSeasonTheme}
         season={seasonFromPreference}
       />
-      {isJulemodus ? (
-        <Julemodus matches={data.matches} entryNames={entryNames} />
-      ) : null}
       <div className="relative z-10">
-        {mode === "screen" ? <FullHdFrame>{content}</FullHdFrame> : content}
+        {mode === "screen" ? (
+          <FullHdFrame>{content}</FullHdFrame>
+        ) : isJulemodus ? (
+          <JulemodusPublicView matches={data.matches} entryNames={entryNames}>
+            {content}
+          </JulemodusPublicView>
+        ) : (
+          content
+        )}
       </div>
     </div>
   );
