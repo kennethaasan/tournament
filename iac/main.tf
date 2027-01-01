@@ -126,7 +126,7 @@ resource "aws_sqs_queue" "lambda_dlq" {
 
 module "acm" {
   source    = "terraform-aws-modules/acm/aws"
-  version   = "6.1.0"
+  version   = "6.3.1"
   providers = { aws = aws.us_east_1 }
 
   domain_name               = var.app_domain
